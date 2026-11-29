@@ -68,6 +68,8 @@ const micBtn = document.getElementById("micBtn");
 let mediaRecorder;
 let audioChunks = [];
 let estaGrabando = false;
+let estaGrabando = false;
+let grabacionTimeout = null; // ← nueva: controla el límite de 90s
 
 micBtn.addEventListener("click", async () => {
   if (estaGrabando) {
@@ -140,6 +142,16 @@ micBtn.addEventListener("click", async () => {
 
     // Iniciar grabación
     mediaRecorder.start();
+        // Iniciar grabación
+    mediaRecorder.start();
+    estaGrabando = true;
+    micBtn.classList.add("recording");
+    userInput.placeholder = " Grabando... haz click de nuevo para terminar.";
+
+    // ═══ LÍMITE ESTRICTO: 90 segundos máximo por grabación ═══
+    grabacionTimeout = setTimeout(() => {
+      if (estaGrabando) detenerGrabacion();
+    }, 90000);
     estaGrabando = true;
     micBtn.classList.add("recording");
     userInput.placeholder = " Grabando... haz click de nuevo para terminar.";
@@ -155,6 +167,7 @@ function detenerGrabacion() {
     mediaRecorder.stop();
     estaGrabando = false;
     micBtn.classList.remove("recording");
+    clearTimeout(grabacionTimeout); // ← nueva línea
   }
 }
 const chat = document.getElementById("chat");
