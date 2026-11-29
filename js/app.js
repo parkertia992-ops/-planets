@@ -896,6 +896,17 @@ if (typeof NEPTUNO !== "undefined" && planetaActual === NEPTUNO) {
   return todas.slice(0, 2); // fallback más conservador
 }
 
+// ═══ Mapea el objeto planetaActual a la clave que espera el backend (chat.js) ═══
+function clavePlaneta() {
+  if (planetaActual === TIERRA) return "tierra";
+  if (planetaActual === MERCURIO) return "mercurio";
+  if (planetaActual === SATURNO) return "saturno";
+  if (planetaActual === VENUS) return "venus";
+  if (typeof MARTES !== "undefined" && planetaActual === MARTES) return "martes";
+  if (typeof NEPTUNO !== "undefined" && planetaActual === NEPTUNO) return "neptuno";
+  return "tierra";
+}
+
 async function sendMessage(text, esReintento = false) {
   enviando = true;
 
@@ -905,10 +916,83 @@ async function sendMessage(text, esReintento = false) {
     messages.push({ role: "user", content: text });
   }
 
-  // Respuesta libre (sin burbuja)
   const aiDiv = addMessage("...", "ai");
   let reply = "";
 
-  enviando = false;
-  chat.scrollTop = chat.scrollHeight;
+  try {
+    // 1. Si la pregunta necesita libros de referencia, los trae
+    const links = elegirLibros(text);
+    let contexto = "";
+    if (links.length > 0) {
+      contexto = await leerPaginas(links);
+    }
+    const mensajeFinal = contexto ? `${contexto}\n\nPregunta del usuario: ${text}` : text;
+
+    // 2. Historial (sin el mensaje que ya va aparte en "mensaje")
+    const historial = messages
+      .filter(m => m.role !== "system")
+      .slice(0, -1)
+      .map(m => ({ role: m.role, content: m.content }));
+
+    // 3. Llamada al backend en streaming
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mensaje: mensajeFinal, planeta: clavePlaneta(), historial })
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.msg || `Error ${res.status}`);
+    }
+
+    aiDiv.classList.remove("cargando");
+    aiDiv.innerHTML = "";
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder("utf-8");
+    let buffer = "";
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      const lineas = buffer.split("\n");
+      buffer = lineas.pop(); // guarda el pedazo incompleto para el próximo chunk
+
+      for (const linea of lineas) {
+        const l = linea.trim();
+        if (!l.startsWith("data:")) continue;
+        const data = l.slice(5).trim();
+        if (data === "[DONE]") continue;
+        try {
+          const json = JSON.parse(data);
+          const trozo = json.choices?.[0]?.delta?.content || "";
+          if (trozo) {
+            reply += trozo;
+            aiDiv.innerHTML = renderMates(renderMarkdown(reply));
+            chat.scrollTop = chat.scrollHeight;
+          }
+        } catch { /* chunk incompleto, se ignora */ }
+      }
+    }
+
+    if (!reply.trim()) reply = "No obtuve respuesta, intenta de nuevo.";
+
+    messages.push({ role: "assistant", content: reply });
+    barraAcciones(aiDiv, messages.length - 1);
+
+    if (typeof guardarConversacion === "function" && typeof usuarioActual !== "undefined" && usuarioActual) {
+      guardarConversacion(messages.filter(m => m.role !== "system"), clavePlaneta());
+    }
+
+  } catch (err) {
+    console.error("Error en sendMessage:", err);
+    aiDiv.classList.remove("cargando");
+    aiDiv.textContent = "Tuve un problema conectando con el servidor. Intenta de nuevo.";
+  } finally {
+    enviando = false;
+    chat.scrollTop = chat.scrollHeight;
+  }
 }
