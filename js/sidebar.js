@@ -215,6 +215,8 @@ authBtn.addEventListener("click", async () => {
 
 authPass.addEventListener("keydown", (e) => { if (e.key === "Enter") authBtn.click(); });
 
+document.getElementById("logoutBtn").addEventListener("click", salir);
+const googleBtn = document.getElementById("googleLoginBtn");
 if (googleBtn) googleBtn.addEventListener("click", entrarConGoogle);
 document.getElementById("nuevaConvBtn").addEventListener("click", nuevaConversacion);
 
