@@ -22,18 +22,6 @@ async function entrar(email, password) {
   return data;
 }
 
-// ═══════ LOGIN CON GOOGLE ═══════
-async function entrarConGoogle() {
-  const { error } = await db.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: window.location.origin + "/" } // vuelve a tu app después del login
-  });
-  if (error) console.error("Google:", error);
-}
-
-async function salir() {
-  await db.auth.signOut({ scope: "local" }); // solo este dispositivo
-}
 
 // ── CONVERSACIONES ──
 async function listarConversaciones() {
