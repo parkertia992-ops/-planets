@@ -22,6 +22,9 @@ async function entrar(email, password) {
   return data;
 }
 
+async function salir() {
+  await db.auth.signOut({ scope: "local" });
+}
 
 // ── CONVERSACIONES ──
 async function listarConversaciones() {
