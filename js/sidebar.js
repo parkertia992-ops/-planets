@@ -19,29 +19,22 @@ async function pintarSidebar() {
     return;
   }
   for (const c of convs) {
-
-
-        
-
     const item = document.createElement("div");
     item.className = "conv-item" + (c.id === conversacionActualId ? " activa" : "");
     item.innerHTML = `<span class="conv-titulo"></span><button class="conv-borrar" title="Borrar">×</button>`;
     const spanTitulo = item.querySelector(".conv-titulo");
     spanTitulo.textContent = c.titulo;
 
-    // ── Click simple: abre directo, sin esperas ──
     item.addEventListener("click", (e) => {
       if (e.target.closest(".conv-borrar") || e.target.closest(".conv-rename")) return;
       abrirConversacion(c.id);
     });
 
-    // ── Click derecho: menú contextual ──
     item.addEventListener("contextmenu", (e) => {
       e.preventDefault();
       mostrarMenuConv(e.clientX, e.clientY, c, item, spanTitulo);
     });
 
-    // ── La × sigue borrando directo ──
     item.querySelector(".conv-borrar").addEventListener("click", async (e) => {
       e.stopPropagation();
       await borrarConversacion(c.id);
@@ -69,7 +62,6 @@ function mostrarMenuConv(x, y, conv, item, spanTitulo) {
   `;
   document.body.appendChild(menuConv);
 
-  // Que no se salga de la pantalla
   const r = menuConv.getBoundingClientRect();
   menuConv.style.left = Math.min(x, window.innerWidth - r.width - 8) + "px";
   menuConv.style.top = Math.min(y, window.innerHeight - r.height - 8) + "px";
@@ -118,7 +110,6 @@ function mostrarMenuConv(x, y, conv, item, spanTitulo) {
   });
 }
 
-// Cerrar el menú: click fuera, Escape, scroll o resize
 document.addEventListener("click", (e) => {
   if (menuConv && !e.target.closest(".conv-menu")) cerrarMenuConv();
 });
@@ -132,7 +123,6 @@ async function abrirConversacion(id) {
   if (!conv) return;
   conversacionActualId = conv.id;
 
-  // Restaurar planeta
   const mapa = { tierra: typeof TIERRA !== "undefined" ? TIERRA : null,
     mercurio: typeof MERCURIO !== "undefined" ? MERCURIO : null,
     saturno: typeof SATURNO !== "undefined" ? SATURNO : null,
@@ -144,7 +134,6 @@ async function abrirConversacion(id) {
     if (typeof actualizarColorBarra === "function") actualizarColorBarra();
   }
 
-  // Restaurar messages y chat
   messages.length = 0;
   messages.push({ role: "system", content: planetaActual.instrucciones });
   for (const m of conv.mensajes) messages.push(m);
@@ -152,11 +141,10 @@ async function abrirConversacion(id) {
   chat.innerHTML = "";
   const bienvenida = document.getElementById("bienvenida");
   if (bienvenida) bienvenida.remove();
-  let idxRestaurado = 1; // messages ya tiene el system
+  let idxRestaurado = 1;
   for (const m of conv.mensajes) {
     if (m.role === "user") {
-            idxRestaurado++;
-        
+      idxRestaurado++;
       const burbuja = addMessage(m.content, "user");
       burbuja.parentElement.dataset.idx = idxRestaurado;
     }
@@ -216,8 +204,6 @@ authBtn.addEventListener("click", async () => {
 authPass.addEventListener("keydown", (e) => { if (e.key === "Enter") authBtn.click(); });
 
 document.getElementById("logoutBtn").addEventListener("click", salir);
-const googleBtn = document.getElementById("googleLoginBtn");
-if (googleBtn) googleBtn.addEventListener("click", entrarConGoogle);
 document.getElementById("nuevaConvBtn").addEventListener("click", nuevaConversacion);
 
 // Toggle sidebar en móvil
@@ -242,6 +228,6 @@ db.auth.onAuthStateChange((evento, session) => {
     chat.innerHTML = "";
     messages.length = 0;
     messages.push({ role: "system", content: planetaActual.instrucciones });
-        if (typeof mostrarBienvenida === "function") mostrarBienvenida();
+    if (typeof mostrarBienvenida === "function") mostrarBienvenida();
   }
 });
