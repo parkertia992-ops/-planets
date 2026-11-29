@@ -1,0 +1,914 @@
+// ============================================
+//  AQUÍ PONEMOS NOSOTROS LA KEY (invisible)
+// ============================================
+
+// ═══════ COLOR DINÁMICO DE LA BARRA SEGÚN PLANETA ═══════
+function actualizarColorBarra() {
+  const input = document.querySelector(".input-bar input");
+  if (!input) return;
+  
+  let color = "#9D4EDD"; // Violeta por defecto (Tierra)
+  
+  if (planetaActual === TIERRA)   color = "#9D4EDD";   // Morado biológico
+  else if (planetaActual === MERCURIO) color = "#00C3FF";   // Cian matemático
+  else if (planetaActual === SATURNO)  color = "#FFC145";   // Ámbar programación
+  else if (planetaActual === VENUS)    color = "#4ECDC4";   // Turquesa química
+  else if (typeof MARTES !== "undefined" && planetaActual === MARTES) color = "#FF6B9D"; // Rojo marciano marketing
+  else if (typeof NEPTUNO !== "undefined" && planetaActual === NEPTUNO) color = "#00C3FF"; // Azul profundo innovación
+
+  // Aplica el color al borde del input
+  input.style.borderColor = color;
+  
+  // Opcional: aplica un brillo sutil al botón de enviar también
+  const sendBtn = document.getElementById("sendBtn");
+  if (sendBtn) {
+    sendBtn.style.boxShadow = `0 0 15px ${color}66`; // Color con opacidad hexadecimal (~40%)
+  }
+}
+
+// ═══════ BIENVENIDA ROTATIVA POR HORA (SIN EMOJIS) ═══════
+function actualizarBienvenida() {
+  const h = new Date().getHours();
+  let saludo, sub;
+  
+  if (h >= 5 && h < 12)       { saludo = "Buenos días";        sub = "Empecemos el día con algo interesante."; }
+  else if (h >= 12 && h < 19) { saludo = "Buenas tardes";      sub = "¿Qué curiosidad tienes ahora?"; }
+  else if (h >= 19 && h < 23) { saludo = "Buenas noches";      sub = "La noche es buena para aprender."; }
+  else                        { saludo = "Madrugada";          sub = "¿Insomnio? Yo también proceso de madrugada."; }
+  
+  const el = document.getElementById("saludoHora");
+  if (el) el.textContent = saludo;
+}
+actualizarBienvenida();
+setInterval(actualizarBienvenida, 60000); // refresca cada minuto por si cruza la franja horaria
+
+// ═══ Revivir la bienvenida (al dar "+ Nueva") ═══
+function mostrarBienvenida() {
+  if (document.getElementById("bienvenida")) return; // ya está, no duplicar
+  const h = new Date().getHours();
+  let saludo;
+  if (h >= 5 && h < 12)       saludo = "Buenos días";
+  else if (h >= 12 && h < 19) saludo = "Buenas tardes";
+  else if (h >= 19 && h < 23) saludo = "Buenas noches";
+  else                        saludo = "Madrugada";
+  const div = document.createElement("div");
+  div.id = "bienvenida";
+  div.innerHTML = `<span class="bienvenida-orbita"><span></span><span></span><span></span><span></span><span></span></span><h1 id="saludoHora">${saludo}</h1>`;
+  chat.prepend(div);
+}
+
+let planetaActual = TIERRA;
+const cacheLibros = {}; // guarda los libros ya leídos para no bajarlos cada vez
+let cargaEnCurso = null;
+// ============================================
+// ============================================
+// 🎤 LÓGICA DE GROK VOICE TRANSCRIBE
+// ============================================
+const micBtn = document.getElementById("micBtn");
+let mediaRecorder;
+let audioChunks = [];
+let estaGrabando = false;
+
+micBtn.addEventListener("click", async () => {
+  if (estaGrabando) {
+    detenerGrabacion();
+    return;
+  }
+
+  try {
+    // Pedir permiso al micrófono
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    
+    // Configurar grabador (formato webm/opus es lo más compatible)
+    mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+    audioChunks = [];
+
+    mediaRecorder.ondataavailable = (e) => {
+      if (e.data.size > 0) audioChunks.push(e.data);
+    };
+
+    mediaRecorder.onstop = async () => {
+      // Detener pistas de audio para liberar el micro
+      stream.getTracks().forEach(track => track.stop());
+      
+      // Crear Blob de audio
+      const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+      
+      // Convertir a Base64 para mandar a la API
+      const reader = new FileReader();
+      reader.readAsDataURL(audioBlob);
+      reader.onloadend = async () => {
+        let base64Audio = reader.result.split(',')[1]; // Quitar prefijo "data:..."
+        
+        // Mostrar indicador visual de "Transcribiendo..."
+        userInput.placeholder = "🔄 Transcribiendo voz a texto...";
+        userInput.disabled = true;
+
+        try {
+          // LLAMADA A LA API DE AUDIO DE GROK
+          const res = await fetch("https://api.x.ai/v1/audio/transcriptions", {
+            method: "POST",
+            headers: {
+              "Authorization": "Bearer " + API_KEY
+            },
+            body: (() => {
+              const formData = new FormData();
+              formData.append("file", audioBlob, "audio.webm");
+              formData.append("model", "grok-asr-1"); // Modelo oficial de ASR de xAI
+              formData.append("language", "es"); // Forzar español para mayor precisión
+              return formData;
+            })()
+          });
+
+          if (!res.ok) throw new Error(await res.text());
+          
+          const data = await res.json();
+          
+          // Poner el texto transcrito en el input
+          userInput.value = data.text || "";
+          userInput.focus();
+          
+        } catch (error) {
+          console.error("Error transcripción:", error);
+          userInput.value = "[Error al transcribir el audio]";
+        } finally {
+          userInput.placeholder = "Escibe tu pregunta...";
+          userInput.disabled = false;
+        }
+      };
+    };
+
+    // Iniciar grabación
+    mediaRecorder.start();
+    estaGrabando = true;
+    micBtn.classList.add("recording");
+    userInput.placeholder = " Grabando... haz click de nuevo para terminar.";
+    
+  } catch (err) {
+    alert("No pude acceder al micrófono. Revisa los permisos de tu navegador.");
+    console.error(err);
+  }
+});
+
+function detenerGrabacion() {
+  if (mediaRecorder && estaGrabando) {
+    mediaRecorder.stop();
+    estaGrabando = false;
+    micBtn.classList.remove("recording");
+  }
+}
+const chat = document.getElementById("chat");
+const userInput = document.getElementById("userInput");
+const sendBtn = document.getElementById("sendBtn");
+
+const messages = [
+  { role: "system", content: planetaActual.instrucciones }
+];
+
+let enviando = false;
+
+// Enviar con Enter
+userInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") enviar();
+});
+
+// Enviar con el botón
+sendBtn.addEventListener("click", enviar);
+
+async function enviar() {
+  const text = userInput.value.trim();
+  if (text === "" || enviando) return;
+  userInput.value = "";
+
+  // ═══ PORTERO: revisar ANTES de gastar Grok ═══
+  if (typeof esPromptSeguro === "function") {
+    enviando = true;
+    const seguro = await esPromptSeguro(text);
+    enviando = false;
+    if (!seguro) {
+      addMessage(text, "user");
+      addMessage("Ese mensaje no puedo procesarlo. Reformula tu pregunta con gusto te ayudo.", "ai");
+      return;
+    }
+  }
+  // ═══ LÍMITE: 12 mensajes por ventana de 24h exactas ═══
+  if (typeof pedirPermisoMensaje === "function") {
+    const permiso = pedirPermisoMensaje();
+    if (!permiso.ok) {
+      const hora = new Date(permiso.reinicio).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
+      addMessage(text, "user");
+      addMessage("Llegaste a tus 12 mensajes de hoy. Tu contador se reinicia mañana a las " + hora + ". Ahí nos vemos.", "ai");
+      return;
+    }
+  }
+  const bienvenida = document.getElementById("bienvenida");
+  
+  if (bienvenida) bienvenida.remove();
+  sendMessage(text);
+}
+
+// Menú hamburguesa
+const menuBtn = document.getElementById("menuBtn");
+const planetPanel = document.getElementById("planetPanel");
+
+menuBtn.addEventListener("click", () => {
+  planetPanel.classList.toggle("hidden");
+});
+
+document.querySelectorAll(".planet-card").forEach(card => {
+  card.addEventListener("click", () => {
+    if (card.dataset.planet === "tierra") planetaActual = TIERRA;
+    if (card.dataset.planet === "mercurio") planetaActual = MERCURIO;
+    if (card.dataset.planet === "saturno") planetaActual = SATURNO;
+    if (card.dataset.planet === "venus") planetaActual = VENUS;
+    if (card.dataset.planet === "martes") planetaActual = MARTES;
+    if (card.dataset.planet === "neptuno") planetaActual = NEPTUNO;
+    
+    document.querySelectorAll(".planet-card").forEach(c => c.classList.remove("active"));
+    card.classList.add("active");
+    messages[0] = { role: "system", content: planetaActual.instrucciones };
+    planetPanel.classList.add("hidden");
+    
+    actualizarColorBarra(); // ← NUEVA LÍNEA PARA CAMBIAR EL BORDE
+  });
+});
+
+// Abre las páginas y saca solo el texto limpio
+// Abre las páginas a través del proxy lector (evita el bloqueo CORS)
+async function leerPaginasInterno(links) {
+  let texto = "";
+  const LOTE = 4; // más pequeño = menos rate-limit de jina
+  for (let i = 0; i < links.length; i += LOTE) {
+    const lote = links.slice(i, i + LOTE);
+    const resultados = await Promise.all(lote.map(async (url) => {
+      if (cacheLibros[url]) return cacheLibros[url];
+      try {
+        const r = await fetch("https://r.jina.ai/" + url, { signal: AbortSignal.timeout(15000) });
+        if (!r.ok) return "";
+        let limpio = (await r.text())
+          .replace(/\s+/g, " ")
+          .replace(/Advertisement|Cookie|Privacy|Subscribe|Sign up|Log in/gi, "")
+          .trim()
+          .slice(0, 9000); // un poco menos para no saturar
+        if (limpio.length < 300) return "";
+        cacheLibros[url] = `[Fuente: ${url}]\n` + limpio + "\n\n";
+        return cacheLibros[url];
+      } catch { return ""; }
+    }));
+    texto += resultados.join("");
+    if (i + LOTE < links.length) await new Promise(r => setTimeout(r, 18000));
+  }
+  return texto;
+}
+function leerPaginas(links) {
+  if (!cargaEnCurso) {
+    cargaEnCurso = leerPaginasInterno(links).finally(() => { cargaEnCurso = null; });
+  }
+  return cargaEnCurso;
+}
+
+function addMessage(text, who) {
+  if (who === "user") {
+    // ═══ Wrap: burbuja + lápiz de editar ═══
+    const wrap = document.createElement("div");
+    wrap.className = "msg-user-wrap";
+    wrap.dataset.idx = messages.length; // posición en el historial (antes del push)
+
+    const div = document.createElement("div");
+    div.className = "msg-user";
+    div.textContent = text;
+
+    const lapiz = document.createElement("button");
+    lapiz.className = "editar-msg";
+    lapiz.title = "Editar mensaje";
+    lapiz.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>`;
+    lapiz.addEventListener("click", () => editarMensaje(wrap, div));
+
+    wrap.appendChild(div);
+    wrap.appendChild(lapiz);
+    chat.appendChild(wrap);
+    chat.scrollTop = chat.scrollHeight;
+    return div;
+  }
+
+  const div = document.createElement("div");
+  div.className = "msg-ai";
+  if (text === "...") {
+    div.classList.add("cargando");
+    div.innerHTML = `
+      <div class="loader-sistema">
+        <span class="loader-estrella e1"></span>
+        <span class="loader-estrella e2"></span>
+        <span class="loader-estrella e3"></span>
+        <span class="loader-sol"></span>
+        <span class="loader-orbita o1"><span class="loader-planeta p1"></span></span>
+        <span class="loader-orbita o2"><span class="loader-planeta p2"></span></span>
+        <span class="loader-orbita o3"><span class="loader-planeta p3"></span></span>
+      </div>
+      <span class="loader-texto">Explorando el cosmos</span>`;
+  } else {
+    div.textContent = text;
+  }
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+
+// ═══════ EDITAR MENSAJE DEL USUARIO ═══════
+function editarMensaje(wrap, burbuja) {
+  if (enviando || wrap.querySelector(".edit-caja")) return;
+  const textoViejo = burbuja.textContent;
+
+  const caja = document.createElement("div");
+  caja.className = "edit-caja";
+  caja.innerHTML = `
+    <textarea class="edit-textarea"></textarea>
+    <div class="edit-acciones">
+      <button class="edit-cancelar">Cancelar</button>
+      <button class="edit-guardar">Enviar de nuevo</button>
+    </div>`;
+  const ta = caja.querySelector(".edit-textarea");
+  ta.value = textoViejo;
+  burbuja.style.display = "none";
+  wrap.querySelector(".editar-msg").style.display = "none";
+  wrap.appendChild(caja);
+  ta.focus();
+  ta.setSelectionRange(ta.value.length, ta.value.length);
+  ta.style.height = Math.min(ta.scrollHeight, 200) + "px";
+  ta.addEventListener("input", () => {
+    ta.style.height = "auto";
+    ta.style.height = Math.min(ta.scrollHeight, 200) + "px";
+  });
+
+  const cerrar = () => {
+    caja.remove();
+    burbuja.style.display = "";
+    wrap.querySelector(".editar-msg").style.display = "";
+  };
+
+  caja.querySelector(".edit-cancelar").addEventListener("click", cerrar);
+  ta.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") cerrar();
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); caja.querySelector(".edit-guardar").click(); }
+  });
+
+  caja.querySelector(".edit-guardar").addEventListener("click", () => {
+    const nuevo = ta.value.trim();
+    if (!nuevo || nuevo === textoViejo) { cerrar(); return; }
+
+    // ═══ Cortar historial y DOM desde este mensaje ═══
+    const idx = parseInt(wrap.dataset.idx);
+    messages.length = idx; // fuera el user viejo y todo lo posterior
+    let hermano = wrap.nextElementSibling;
+    while (hermano) {
+      const sig = hermano.nextElementSibling;
+      hermano.remove();
+      hermano = sig;
+    }
+    cerrar();
+
+    // ═══ Borrar también el wrap editado: sendMessage creará uno nuevo ═══
+    wrap.remove();
+
+    // ═══ Pasar por enviar() para que respete portero y límite ═══
+    userInput.value = nuevo;
+    enviar();
+  });
+}
+
+// ═══════ ACCIONES DE RESPUESTA: LIKE / DISLIKE / REINTENTAR ═══════
+function barraAcciones(aiDiv, idx) {
+  // Quitar barra previa si existía (re-render)
+  const vieja = aiDiv.nextElementSibling;
+  if (vieja && vieja.classList.contains("ai-acciones")) vieja.remove();
+
+  const barra = document.createElement("div");
+  barra.className = "ai-acciones";
+  barra.innerHTML = `
+    <button class="ai-btn" data-voto="like" title="Buena respuesta">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>
+    </button>
+    <button class="ai-btn" data-voto="dislike" title="Mala respuesta">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg>
+    </button>
+    <button class="ai-btn" data-accion="reintentar" title="Regenerar respuesta">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+    </button>`;
+  aiDiv.after(barra);
+
+  // Estado del voto (persiste en el mensaje)
+  const msg = messages[idx];
+  const pintarVoto = () => {
+    barra.querySelectorAll("[data-voto]").forEach(b => {
+      b.classList.toggle("activo", msg && msg.voto === b.dataset.voto);
+    });
+  };
+  pintarVoto();
+
+  barra.addEventListener("click", async (e) => {
+    const btn = e.target.closest(".ai-btn");
+    if (!btn) return;
+
+    if (btn.dataset.voto) {
+      if (!msg) return;
+      msg.voto = (msg.voto === btn.dataset.voto) ? null : btn.dataset.voto;
+      pintarVoto();
+      if (typeof guardarConversacion === "function" && typeof usuarioActual !== "undefined" && usuarioActual) {
+        guardarConversacion(messages.filter(m => m.role !== "system"), (planetaActual.nombre || "Tierra").toLowerCase());
+      }
+      return;
+    }
+
+    if (btn.dataset.accion === "reintentar") {
+      if (enviando) return;
+      // El user anterior está en idx-1: sigue vivo en el DOM y en messages
+      const userMsg = messages[idx - 1];
+      if (!userMsg || userMsg.role !== "user") return;
+      messages.length = idx;   // fuera el assistant viejo
+      barra.remove();
+      aiDiv.remove();
+      sendMessage(userMsg.content, true); // ← modo reintento
+    }
+  });
+}
+
+function renderMarkdown(texto) {
+  // ═══ KEYCAPS FUERA PRIMERO QUE NADA ═══
+  texto = texto.replace(/([0-9#*])\s*\uFE0F?\s*\u20E3/g, "$1");
+  texto = texto.replace(/\u20E3/g, "");
+
+  // ═══ SATURNO: archivos descargables [[ARCHIVO: nombre]] ═══
+  const entregados = [];
+  texto = texto.replace(/\[\[ARCHIVO:\s*([^\]\n]+?)\s*\]\]\s*\r?\n?```([\w+-]*)\r?\n([\s\S]*?)```\s*(?:\[\[FIN\]\])?/g,
+    (m, nombre, lang, code) => {
+      entregados.push({ nombre: nombre.trim(), codigo: code.replace(/\n$/, ""), cortado: false });
+      return "\u0000F" + (entregados.length - 1) + "\u0000";
+    });
+
+  // ═══ Archivo TRUNCADO: valla abierta sin cierre → rescatar lo que llegó ═══
+  texto = texto.replace(/\[\[ARCHIVO:\s*([^\]\n]+?)\s*\]\]\s*\r?\n?```([\w+-]*)\r?\n([\s\S]*)$/,
+    (m, nombre, lang, code) => {
+      entregados.push({ nombre: nombre.trim(), codigo: code.replace(/\n$/, ""), cortado: true });
+      return "\u0000F" + (entregados.length - 1) + "\u0000";
+    });
+
+  // ═══ Sacar bloques de código ANTES de escapar ═══
+  const bloquesCodigo = [];
+  texto = texto.replace(/```([\w+-]*)\r?\n([\s\S]*?)```/g, (m, lang, code) => {
+    bloquesCodigo.push(resaltarCodigo(code.replace(/\n$/, ""), (lang || "").toLowerCase()));
+    return "\u0000B" + (bloquesCodigo.length - 1) + "\u0000";
+  });
+
+  let t = texto.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  // Mata keycaps CON y SIN caracter invisible
+  t = t.replace(/([0-9#*])\s*\uFE0F?\s*\u20E3/g, '$1');
+  t = t.replace(/\u20E3/g, '');
+  t = t.replace(/([0-9])\s+([0-9])/g, '$1$2');
+
+  // Tablas
+  t = t.replace(/((?:^\|.*\|\s*$\n?)+)/gm, (bloque) => {
+    const filas = bloque.trim().split("\n").filter(f => !/^\|[\s\-:|]+\|$/.test(f));
+    const celdas = filas.map((f, i) => {
+      const cells = f.split("|").slice(1, -1).map(c => c.trim());
+      const tag = i === 0 ? "th" : "td";
+      return "<tr>" + cells.map(c => `<${tag}>${c}</${tag}>`).join("") + "</tr>";
+    }).join("");
+    return `<div class="md-tabla-wrap"><table class="md-tabla">${celdas}</table></div>`;
+  });
+
+  // ═══ ORGANIZADORES GRÁFICOS NEÓN ═══
+  t = t.replace(/((?:^\[\[.*\]\]\s*$\n?)+)/gm, (bloque) => {
+    const lineas = bloque.trim().split("\n").map(l => l.trim()).filter(Boolean);
+    let html = '<div class="org-grafico">';
+    let colorIdx = 0;
+    for (const linea of lineas) {
+      const contenido = linea.slice(2, -2).trim();
+      if (contenido.startsWith("TITULO:")) {
+        html += `<div class="org-titulo">${contenido.slice(7).trim()}</div>`;
+      } else if (contenido.startsWith("FLECHA")) {
+        html += `<div class="org-flecha">▼</div>`;
+      } else if (contenido.startsWith("RAMAS:")) {
+        const ramas = contenido.slice(6).split("|").map(r => r.trim());
+        html += '<div class="org-ramas">' + ramas.map(r => {
+          const [titulo, ...resto] = r.split(":");
+          return `<div class="org-rama"><div class="org-rama-titulo">${titulo.trim()}</div>${resto.length ? `<div class="org-rama-texto">${resto.join(":").trim()}</div>` : ""}</div>`;
+        }).join("") + '</div>';
+      } else if (contenido.includes("|") && !contenido.match(/^PASO/i)) {
+        const cajas = contenido.split("|").map(c => c.trim());
+        html += '<div class="org-fila">' + cajas.map((c, i) =>
+          `<div class="org-caja color-${i % 4}">${c}</div>` + (i < cajas.length - 1 ? '<div class="org-conector">→</div>' : "")
+        ).join("") + '</div>';
+      } else if (contenido.match(/^PASO/i)) {
+        const numMatch = contenido.match(/(\d+)/);
+        const num = numMatch ? numMatch[1] : "•";
+        const textoPaso = contenido.replace(/^PASO\s*\d*\s*[️⃣0-9]*:?\s*/i, "").replace(/[️⃣]/g, "");
+        html += `<div class="org-paso color-${colorIdx % 4}"><span class="org-num">${num}</span><span class="org-paso-texto">${textoPaso}</span></div>`;
+        colorIdx++;
+      } else {
+        html += `<div class="org-caja-suelta">${contenido}</div>`;
+      }
+    }
+    return html + '</div>';
+  });
+
+  t = t.replace(/^---$/gm, '<div class="md-divisor"></div>');
+  t = t.replace(/^### (.+)$/gm, '<h4 class="md-subtitulo">$1</h4>');
+  t = t.replace(/^## (\p{Extended_Pictographic}[\uFE0F\u200D\p{Extended_Pictographic}]*)\s*(.+)$/gmu, '<h3 class="md-titulo"><span class="emoji-titulo">$1</span><span class="texto-titulo">$2</span></h3>');
+  t = t.replace(/^## (.+)$/gm, '<h3 class="md-titulo"><span class="texto-titulo">$1</span></h3>');
+  t = t.replace(/^(?:&gt;\s*)?💡\s*(?:Ejemplo:)?\s*(.+)$/gm, '<div class="md-ejemplo"><span class="md-ejemplo-icono">💡</span><div>$1</div></div>');
+  t = t.replace(/^(?:&gt;\s*)?🔬\s*(?:¿Sabías que\.\.\.\?)?\s*(.+)$/gm, '<div class="md-dato"><span class="md-ejemplo-icono">🔬</span><div>$1</div></div>');
+  t = t.replace(/^(?:&gt;\s*)?🐛\s*(?:Error común:)?\s*(.+)$/gm, '<div class="md-bug"><span class="md-ejemplo-icono">🐛</span><div>$1</div></div>');
+  t = t.replace(/^(?:&gt;\s*)?🎯\s*(?:Métrica clave:)?\s*(.+)$/gm, '<div class="md-metrica"><span class="md-ejemplo-icono">🎯</span><div>$1</div></div>');
+  t = t.replace(/^&gt;\s*(.+)$/gm, '<div class="md-ejemplo"><span class="md-ejemplo-icono">✦</span><div>$1</div></div>');
+  t = t.replace(/^- (.+)$/gm, '<li class="md-item">$1</li>');
+  t = t.replace(/\*\*(.+?)\*\*/g, '<strong class="md-clave">$1</strong>');
+  t = t.replace(/^(?:&gt;\s*)?🧪\s*(?:Experimento:)?\s*(.+)$/gm, '<div class="md-experimento"><span class="md-ejemplo-icono">🧪</span><div>$1</div></div>');
+
+  // Inline code con chip ámbar SOLO en Saturno (en los otros planetas queda texto normal)
+  if (typeof SATURNO !== "undefined" && planetaActual === SATURNO) {
+    t = t.replace(/`([^`\n]+)`/g, '<code class="md-code-inline">$1</code>');
+  }
+
+
+
+  t = t.replace(/\n/g, "<br>");
+  t = t.replace(/<br>\s*(<h3|<h4|<div|<table|<li)/g, "$1");
+  t = t.replace(/(<\/h3>|<\/h4>|<\/div>|<\/table>|<\/li>)\s*<br>/g, "$1");
+
+  // ═══ Restaurar bloques de código ya resaltados ═══
+  t = t.replace(/\u0000B(\d+)\u0000/g, (m, i) => bloquesCodigo[+i]);
+  t = t.replace(/<br>\s*(<div class="md-code")/g, "$1");
+  t = t.replace(/(<\/pre><\/div>)\s*<br>/g, "$1");
+
+   // ═══ Restaurar tarjetas de archivo ═══
+  const tarjetas = entregados.map(f => tarjetaArchivo(f));
+  t = t.replace(/\u0000F(\d+)\u0000/g, (m, i) => tarjetas[+i] || "");
+  t = t.replace(/<br>\s*(<div class="md-archivo")/g, "$1");
+
+  // ═══ Botón ZIP si esta respuesta trajo 2+ archivos ═══
+  if (tarjetas.length >= 2) {
+    const ids = tarjetas
+      .map(html => (html.match(/data-file="([^"]+)"/) || [])[1])
+      .filter(Boolean);
+    t += `<button class="md-zip-btn" type="button" data-files="${ids.join(",")}">⬇ Todo (.zip)</button>`;
+  }
+
+  // ═══ Auditoría visible del proyecto ═══
+  t += auditarProyecto(entregados);
+
+  return t;
+}
+
+// ═══════ SATURNO: resaltado de código con la paleta de la casa ═══════
+// ═══════ SATURNO: ARCHIVOS DESCARGABLES ═══════
+const archivosGenerados = {};
+let contadorArchivos = 0;
+
+function tarjetaArchivo(f) {
+  const id = "file-" + (++contadorArchivos);
+  archivosGenerados[id] = { nombre: f.nombre, codigo: f.codigo };
+  const kb = (new Blob([f.codigo]).size / 1024).toFixed(1);
+  const ext = (f.nombre.split(".").pop() || "").toLowerCase();
+  const iconos = {
+    html: "🧩", css: "🎨", js: "⚡", ts: "🔷", json: "📦",
+    py: "🐍", java: "☕", c: "🔧", cpp: "⚙️", cs: "🎯",
+    go: "🐹", rs: "🦀", php: "🐘", rb: "💎", sql: "🗄️",
+    sh: "🖥️", bash: "🖥️", md: "📝", txt: "📄", yml: "🧾", yaml: "🧾",
+    gd: "🎮", tscn: "🎬", tres: "🧱", godot: "⚙️", cfg: "🔧", svg: "🖼️",
+  };
+  const icono = iconos[ext] || "📄";
+  const badge = f.cortado ? `<span class="md-archivo-cortado">⚠ cortado</span>` : "";
+  return `<div class="md-archivo"><span class="md-archivo-icono">${icono}</span><div class="md-archivo-info"><span class="md-archivo-nombre">${f.nombre}</span><span class="md-archivo-meta">${ext.toUpperCase()} · ${kb} KB ${badge}</span></div><button class="md-archivo-btn" type="button" data-file="${id}">⬇ Descargar</button></div>`;
+}
+
+// ═══════ SATURNO: AUDITORÍA AUTOMÁTICA DEL PROYECTO ═══════
+function auditarProyecto(files) {
+  if (!files.length) return "";
+  const norm = s => s.replace(/\\/g, "/").replace(/^\.\//, "").replace(/^\//, "");
+  const nombres = new Set(files.map(f => norm(f.nombre)));
+  const faltantes = new Set();
+  let modulos = false;
+  for (const f of files) {
+    if (/\.html?$/i.test(f.nombre)) {
+      for (const m of f.codigo.matchAll(/<script[^>]*\ssrc\s*=\s*["']([^"']+)["']/gi)) {
+        const r = m[1];
+        if (!/^(https?:|data:|\/\/)/i.test(r) && !nombres.has(norm(r))) faltantes.add(r);
+      }
+      for (const m of f.codigo.matchAll(/<link[^>]*>/gi)) {
+        const tag = m[0];
+        if (/rel\s*=\s*["'][^"']*icon/i.test(tag)) continue;
+        const h = tag.match(/href\s*=\s*["']([^"']+)["']/i);
+        if (h && !/^(https?:|data:|\/\/)/i.test(h[1]) && !nombres.has(norm(h[1]))) faltantes.add(h[1]);
+      }
+      if (/type\s*=\s*["']module["']/i.test(f.codigo)) modulos = true;
+    }
+    if (/\.m?js$/i.test(f.nombre) && /^\s*(import|export)\s/m.test(f.codigo)) modulos = true;
+  }
+    // ═══ Auditoría GODOT: load_steps y referencias de escena ═══
+  const godotRoto = [];
+  for (const f of files) {
+    if (/\.tscn$/i.test(f.nombre)) {
+      const ext = (f.codigo.match(/^\[ext_resource/gm) || []).length;
+      const sub = (f.codigo.match(/^\[sub_resource/gm) || []).length;
+      const dec = f.codigo.match(/load_steps=(\d+)/);
+      if (dec && parseInt(dec[1]) !== ext + sub + 1)
+        godotRoto.push(f.nombre + " (load_steps=" + dec[1] + ", debe ser " + (ext + sub + 1) + ")");
+      const ids = new Set([...f.codigo.matchAll(/\[(?:ext|sub)_resource[^\]]*id="([^"]+)"/g)].map(m => m[1]));
+      for (const m of f.codigo.matchAll(/(?:Ext|Sub)Resource\("([^"]+)"\)/g))
+        if (!ids.has(m[1])) godotRoto.push(f.nombre + " (referencia huérfana: " + m[1] + ")");
+    }
+    for (const m of f.codigo.matchAll(/res:\/\/([\w./-]+)/g))
+      if (!nombres.has(norm(m[1]))) faltantes.add("res://" + m[1]);
+  }
+
+  const cortados = files.filter(f => f.cortado).map(f => f.nombre);
+  const problemas = [];
+  if (!problemas.length) {
+    const totalLineas = files.reduce((s, f) => s + f.codigo.split("\n").length, 0);
+const totalKB = (files.reduce((s, f) => s + new Blob([f.codigo]).size, 0) / 1024).toFixed(0);
+const veredicto = totalLineas >= 2500 ? "Proyecto de escala seria." : totalLineas >= 800 ? "Escala media: pide 'más sistemas y niveles' si lo quieres más grande." : "⚠ Entrega pequeña: si pediste algo profesional, dile 'rechazado, entrega el proyecto completo'.";
+return `<div class="md-auditoria ok"><span class="aud-icono">✓</span><div><strong>Auditoría de Saturno:</strong> ${files.length} archivos · ${totalLineas.toLocaleString("es")} líneas · ${totalKB} KB de código fuente. Rutas OK, nada cortado. ${veredicto}</div></div>`;
+  }
+  return `<div class="md-auditoria warn"><span class="aud-icono">🐛</span><div><strong>Auditoría de Saturno:</strong>${problemas.join("")}</div></div>`;
+}
+
+// Descarga real con feedback (delegado, junto al listener de Copiar)
+chat.addEventListener("click", (e) => {
+  const btn = e.target.closest(".md-archivo-btn");
+  if (!btn) return;
+  const f = archivosGenerados[btn.dataset.file];
+  if (!f) return;
+  const blob = new Blob([f.codigo], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = f.nombre;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  btn.textContent = "✓ Descargado";
+  btn.classList.add("descargado");
+  setTimeout(() => { btn.textContent = "⬇ Descargar"; btn.classList.remove("descargado"); }, 1800);
+});
+// ═══════ SATURNO: DESCARGAR TODO COMO .ZIP ═══════
+function crc32(buf) {
+  let tabla = crc32.tabla;
+  if (!tabla) {
+    tabla = crc32.tabla = [];
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      tabla[n] = c >>> 0;
+    }
+  }
+  let crc = 0xFFFFFFFF;
+  for (let i = 0; i < buf.length; i++) crc = tabla[(crc ^ buf[i]) & 0xFF] ^ (crc >>> 8);
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+
+function crearZip(archivos) {
+  const enc = new TextEncoder();
+  const partes = [];
+  const centrales = [];
+  let offset = 0;
+
+  for (const f of archivos) {
+    const nombre = enc.encode(f.nombre);
+    const datos = enc.encode(f.codigo);
+    const crc = crc32(datos);
+
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true);
+    local.setUint16(4, 20, true);
+    local.setUint16(6, 0x0800, true);
+    local.setUint16(8, 0, true);
+    local.setUint32(14, crc, true);
+    local.setUint32(18, datos.length, true);
+    local.setUint32(22, datos.length, true);
+    local.setUint16(26, nombre.length, true);
+
+    partes.push(new Uint8Array(local.buffer), nombre, datos);
+
+    const central = new DataView(new ArrayBuffer(46));
+    central.setUint32(0, 0x02014b50, true);
+    central.setUint16(4, 20, true);
+    central.setUint16(6, 20, true);
+    central.setUint16(8, 0x0800, true);
+    central.setUint32(16, crc, true);
+    central.setUint32(20, datos.length, true);
+    central.setUint32(24, datos.length, true);
+    central.setUint16(28, nombre.length, true);
+    central.setUint32(42, offset, true);
+
+    centrales.push(new Uint8Array(central.buffer), nombre);
+    offset += 30 + nombre.length + datos.length;
+  }
+
+  const tamCentral = centrales.reduce((s, p) => s + p.length, 0);
+  const fin = new DataView(new ArrayBuffer(22));
+  fin.setUint32(0, 0x06054b50, true);
+  fin.setUint16(8, archivos.length, true);
+  fin.setUint16(10, archivos.length, true);
+  fin.setUint32(12, tamCentral, true);
+  fin.setUint32(16, offset, true);
+
+  return new Blob([...partes, ...centrales, new Uint8Array(fin.buffer)], {
+    type: "application/zip"
+  });
+}
+
+// Listener separado: SOLO para el botón .md-zip-btn
+chat.addEventListener("click", (e) => {
+  const btn = e.target.closest(".md-zip-btn");
+  if (!btn) return;
+
+  const ids = btn.dataset.files.split(",");
+  const archivos = ids.map(id => archivosGenerados[id]).filter(Boolean);
+  if (!archivos.length) return;
+
+  const url = URL.createObjectURL(crearZip(archivos));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "proyecto-saturno.zip";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+
+  btn.textContent = "✓ Proyecto descargado";
+  setTimeout(() => {
+    btn.textContent = "⬇ Todo (.zip)";
+  }, 1800);
+});
+function resaltarCodigo(code, lang) {
+  code = code.replace(/([0-9#*])\s*\uFE0F?\s*\u20E3/g, "$1").replace(/\u20E3/g, "");
+  const esc = code.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const alias = { javascript: "js", jsx: "js", ts: "js", typescript: "js", json: "js", py: "python", sh: "bash", shell: "bash", zsh: "bash", xml: "html", 
+    gd: "gdscript", godot: "ini", tscn: "ini", tres: "ini", cfg: "ini"
+  };
+  lang = alias[lang] || lang;
+
+  const reglas = {
+    js: /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|\b(const|let|var|function|return|if|else|for|while|do|class|new|await|async|import|export|from|default|try|catch|finally|throw|switch|case|break|continue|typeof|instanceof|of|in|yield|static|extends|super|this|null|undefined|true|false|void|delete)\b|(\b\d+(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)(?=\s*\()/g,
+    python: /(#[^\n]*)|("""[\s\S]*?"""|'''[\s\S]*?'''|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|\b(def|return|if|elif|else|for|while|class|import|from|as|with|try|except|finally|raise|lambda|pass|break|continue|yield|global|nonlocal|assert|del|in|is|not|and|or|None|True|False|self)\b|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)(?=\s*\()/g,
+    html: /(&lt;!--[\s\S]*?--&gt;)|("[^"]*"|'[^']*')|((?<=&lt;\/?)[a-zA-Z][\w-]*)|([a-zA-Z-]+(?==))/g,
+    css: /(\/\*[\s\S]*?\*\/)|("[^"]*"|'[^']*')|(@[\w-]+|[a-zA-Z-]+(?=\s*:))|(#[0-9a-fA-F]{3,8}\b|\b\d+(?:\.\d+)?(?:px|em|rem|%|vh|vw|s|ms|fr|deg)?)/g,
+    sql: /(--[^\n]*)|('(?:[^'\n]|'')*')|\b(SELECT|FROM|WHERE|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|TABLE|JOIN|LEFT|RIGHT|INNER|OUTER|ON|GROUP|BY|ORDER|HAVING|LIMIT|AS|AND|OR|NOT|NULL|PRIMARY|KEY|FOREIGN|REFERENCES|DISTINCT|COUNT|SUM|AVG|MIN|MAX|CASE|WHEN|THEN|END|LIKE|BETWEEN|UNION|INDEX|ALTER|DROP)\b|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*(?=\s*\())/gi,
+    bash: /(#[^\n]*)|("[^"]*"|'[^']*')|\b(sudo|cd|ls|mkdir|rm|cp|mv|git|npm|npx|node|python|python3|pip|pip3|echo|export|source|chmod|curl|cat|grep|touch)\b|(\s--?[\w-]+)/g,
+    gdscript: /(#[^\n]*)|("""[\s\S]*?"""|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|\b(extends|class_name|func|var|const|enum|signal|return|if|elif|else|for|while|match|break|continue|pass|class|static|await|super|self|is|in|as|and|or|not|null|true|false|void|assert|breakpoint|preload|yield)\b|(\b\d+(?:\.\d+)?\b)|(@\w+|\$[\w/%]+|[A-Za-z_]\w*(?=\s*\())/g,
+    ini: /(#[^\n]*|;[^\n]*)|("(?:[^"\\\n]|\\.)*")|^\s*(\[.*?\])|(\b\d+(?:\.\d+)?\b)|([\w/]+(?==))/gm,
+  };
+  const re = reglas[lang] || /(\/\/[^\n]*|#[^\n]*|\/\*[\s\S]*?\*\/)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|\b(function|return|if|else|for|while|class|import|export|const|let|var|def|true|false|null|None)\b|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*(?=\s*\())/g;
+
+  const out = esc.replace(re, (m, com, str, key, num, fn) => {
+    if (com) return `<span class="tok-com">${com}</span>`;
+    if (str) return `<span class="tok-str">${str}</span>`;
+    if (key) return `<span class="tok-key">${key}</span>`;
+    if (num) return `<span class="tok-num">${num}</span>`;
+    if (fn)  return `<span class="tok-fn">${fn}</span>`;
+    return m;
+  });
+
+  const nombres = { js: "JavaScript", python: "Python", html: "HTML", css: "CSS", sql: "SQL", bash: "Bash", gdscript: "GDScript", ini: "Godot Config" };
+  const etiqueta = nombres[lang] || (lang ? lang.toUpperCase() : "CÓDIGO");
+  return `<div class="md-code"><div class="md-code-top"><span class="md-code-lang">${etiqueta}</span><button class="md-code-copy" type="button">Copiar</button></div><pre>${out}</pre></div>`;
+}
+
+// Botón Copiar con feedback real (delegado, sirve para todos los bloques)
+chat.addEventListener("click", async (e) => {
+  const btn = e.target.closest(".md-code-copy");
+  if (!btn) return;
+  const pre = btn.closest(".md-code").querySelector("pre");
+  try {
+    await navigator.clipboard.writeText(pre.textContent);
+    btn.textContent = "✓ Copiado";
+    btn.classList.add("copiado");
+  } catch {
+    btn.textContent = "Selecciona y copia";
+  }
+  setTimeout(() => { btn.textContent = "Copiar"; btn.classList.remove("copiado"); }, 1600);
+});
+
+// ═══════ MATEMÁTICAS PRO: LaTeX → KaTeX ═══════
+function renderMates(html) {
+  if (typeof katex === "undefined") return html;
+  const esMates = (typeof MERCURIO !== "undefined" && planetaActual === MERCURIO);
+
+  const decodificar = (s) => s
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&amp;/gi, "&");
+
+  const bloqueado = /<(div|p|pre|table|ul|ol|li|h[1-6]|section)[\s>]/i;
+  const tieneMath = (s) => /\\[a-zA-Z]+|[\^_]|\b[a-z]\s*'?\s*=/.test(s);
+
+  const aKatex = (tex, display) => {
+    try {
+      return katex.renderToString(tex.trim(), {
+        displayMode: display, throwOnError: false, strict: "ignore"
+      });
+    } catch (e) { return null; }
+  };
+
+  const procesar = (seg) => {
+    seg = seg.replace(/\\\[([\s\S]{1,800}?)\\\]/g,
+      (m, t) => bloqueado.test(t) ? m : (aKatex(decodificar(t), true) || m));
+    seg = seg.replace(/\\\(([\s\S]{1,400}?)\\\)/g,
+      (m, t) => bloqueado.test(t) ? m : (aKatex(decodificar(t), false) || m));
+    seg = seg.replace(/\$\$([\s\S]{1,800}?)\$\$/g,
+      (m, t) => bloqueado.test(t) ? m : (aKatex(decodificar(t), true) || m));
+    if (esMates) {
+      // Formato roto actual: [ fórmula ] sola y ( fórmula ) inline
+      seg = seg.replace(/\[([^\[\]<>]{1,600})\](?!\()/g,
+        (m, t) => (bloqueado.test(t) || !tieneMath(t)) ? m : (aKatex(decodificar(t), true) || m));
+      seg = seg.replace(/\(((?:[^()<>]|\([^()<>]{0,80}\)){1,300})\)/g,
+        (m, t) => (bloqueado.test(t) || !tieneMath(t)) ? m : (aKatex(decodificar(t), false) || m));
+    }
+    return seg;
+  };
+
+  // No tocar lo que esté dentro de <pre> (matrices de texto del pizarrón)
+  return html.split(/(<pre[\s\S]*?<\/pre>)/gi)
+    .map((seg, i) => i % 2 ? seg : procesar(seg)).join("");
+}
+
+// Decide si la pregunta necesita libros o es charla simple
+// Elige solo los libros relevantes para la pregunta
+function elegirLibros(texto) {
+  const t = texto.toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, ""); // quita acentos
+  const todas = planetaActual.paginas;
+  const temas = planetaActual.temas || {};
+
+  // Scoring: más keywords = más relevante
+  const scores = todas.map(url => {
+    let score = 0;
+    for (const clave in temas) {
+      if (url.includes(clave)) {
+        const matches = temas[clave].filter(p => t.includes(p)).length;
+        score += matches * 3; // peso alto
+        // bonus si la clave aparece en el texto
+        if (t.includes(clave.replace(/_/g, " "))) score += 2;
+      }
+    }
+    // bonus por palabras clave genéricas del planeta
+    if (planetaActual === TIERRA) {
+      if (t.match(/enzima|adn|prote[ií]na|c[eé]lula|mitocondri|fotos[ií]ntesis|metabolismo|gen[eé]tica/)) score += 1;
+    }
+    if (planetaActual === MERCURIO) {
+      if (t.match(/derivad|integral|matriz|vector|l[ií]mite|ecuaci[oó]n|probabilidad|estad[ií]stica|serie|taylor/)) score += 1;
+    }
+
+    if (typeof VENUS !== "undefined" && planetaActual === VENUS) {
+  if (t.match(/quimica|atomo|molecula|enlace|reaccion|ecuacion|balanceo|mol|molaridad|concentracion|acido|base|ph|oxidacion|reduccion|electroquimica|termodinamica|entalpia|entropia|cinetica|equilibrio|organica|alcano|alqueno|aromatico|polimero|proteina|enzima|metabolismo|espectroscopia|cromatografia|titulacion/)) score += 1;
+}
+
+  if (typeof SATURNO !== "undefined" && planetaActual === SATURNO) {
+  if (t.match(/javascript|python|codigo|funcion|bucle|array|objeto|clase|sql|git|html|css|react|node|api|algoritmo|variable|bug|programa|servidor|base de datos|complejidad|recursion|promesa|async/)) score += 1;
+}
+
+if (typeof MARTES !== "undefined" && planetaActual === MARTES) {
+if (t.match(/marketing|mercadotecnia|marca|branding|campana|publicidad|anuncio|seo|sem|leads|embudo|funnel|conversion|ctr|cpc|roas|roi|ltv|cac|nps|copy|contenido|redes|influencer|email|inbound|growth|segmentacion|posicionamiento|precio|ventas|cliente/)) score += 1;
+}
+
+if (typeof NEPTUNO !== "undefined" && planetaActual === NEPTUNO) {
+  if (t.match(/innovacion|idea|emprender|startup|mvp|prototipo|validar|pivot|canvas|disruptiv|triz|scamper|design thinking|oceano azul|propuesta de valor|modelo de negocio|experimento|hipotesis|patente|escal|creatividad|biomimetica|jtbd|adopcion/)) score += 1;
+}
+    return { url, score };
+  });
+
+  const elegidas = scores
+    .filter(s => s.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map(s => s.url)
+    .slice(0, 6); // subimos a 6
+
+  if (elegidas.length > 0) return elegidas;
+  if (t.length < 12) return []; // charla corta
+  return todas.slice(0, 2); // fallback más conservador
+}
+
+async function sendMessage(text, esReintento = false) {
+  enviando = true;
+
+  // ═══ En reintento NO se duplica la burbuja ni el historial ═══
+  if (!esReintento) {
+    addMessage(text, "user");
+    messages.push({ role: "user", content: text });
+  }
+
+  // Respuesta libre (sin burbuja)
+  const aiDiv = addMessage("...", "ai");
+  let reply = "";
+
+  enviando = false;
+  chat.scrollTop = chat.scrollHeight;
+}

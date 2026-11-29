@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Planets AI</title>
+  <link rel="icon" type="image/png" href="img/tierra.png">
+  <meta property="og:image" content="img/tierra.png">
+  <link rel="apple-touch-icon" href="img/tierra.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&display=swap');
+</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+  @import url('https://fonts.googleapis.com/css2?family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&display=swap');
+</style>
+   <style>
+  @import url('https://fonts.googleapis.com/css2?family=BenchNine:wght@300;400;700&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&display=swap');
+</style>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&display=swap');
+</style>
+</head>
+<body>
+
+<!-- ═══ SIDEBAR ═══ -->
+<aside id="sidebar">
+  <div class="sidebar-top">
+    <button id="nuevaConvBtn" title="Nueva conversación">＋ Nueva</button>
+  </div>
+  <div class="sidebar-titulo">Conversaciones</div>
+  <div class="sidebar-linea"></div>
+  <div id="listaConversaciones"></div>
+  <div class="sidebar-pie">
+    <span id="userEmail"></span>
+    <button id="logoutBtn" title="Cerrar sesión">Salir</button>
+  </div>
+</aside>
+<button id="sidebarToggle" title="Conversaciones">☰</button>
+
+<!-- ═══ AUTH ═══ -->
+<div id="authOverlay">
+  <div class="auth-caja">
+    <h2>Planets AI</h2>
+    <p class="auth-sub">Entra para guardar tus conversaciones</p>
+    <!-- Botón de Google arriba -->
+    <button id="googleLoginBtn" class="btn-google">
+      <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/></svg>
+      Continuar con Google
+    </button>
+
+    <div class="separador-auth">o usa correo</div>
+
+    <!-- Inputs ÚNICOS -->
+    <input type="email" id="authEmail" placeholder="Correo" autocomplete="email">
+    <input type="password" id="authPass" placeholder="Contraseña" autocomplete="current-password">
+<button id="authBtn">Entrar</button>
+<div id="authMsg"></div>
+<button id="authToggle" class="auth-link">Crear cuenta nueva</button>
+  </div>
+</div>
+  
+  <!-- Mensajes -->
+ <main id="chat">
+  <div id="bienvenida" class="bienvenida no-seleccionar">
+    <img src="img/logo.png" alt="" class="bienvenida-logo no-seleccionar" draggable="false" oncontextmenu="return false;" ondragstart="return false;">
+    <h1 id="saludoHora" class="bienvenida-titulo no-seleccionar">Bienvenido</h1>
+  </div>
+</main>
+
+  <!-- Barra abajo: input + botón enviar -->
+  <footer class="input-bar">
+  <button id="menuBtn" title="Planetas">
+  <span></span><span></span><span></span>
+</button>
+<!-- Botón Micrófono -->
+<button id="micBtn" title="Hablar con Planets AI">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+    <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+    <line x1="12" y1="19" x2="12" y2="23"></line>
+    <line x1="8" y1="23" x2="16" y2="23"></line>
+  </svg>
+</button>
+  <input type="text" id="userInput" placeholder="Escribe tu pregunta..." autocomplete="off">
+  <button id="sendBtn" title="Enviar">➢</button>
+</footer>
+<div class="aviso-ia">La respuesta de la IA puede no ser precisa.</div>
+
+<!-- Panel de planetas -->
+<div id="planetPanel" class="planet-panel hidden">
+  <h3>Planetas</h3>
+  <div class="planet-list">
+    
+    <!-- LA TIERRA (Biología) -->
+    <button class="planet-card active tierra-card" data-planet="tierra">
+      <span>🌍 La Tierra</span>
+      <small>Biología, ecología y anatomía</small>
+    </button>
+
+    <!-- MERCURIO (Matemáticas) - ¡AHORA CON CLASE PROPIA Y DENTRO DE LA LISTA! -->
+    <button class="planet-card mercurio-card" data-planet="mercurio">
+      <span>🌑 Mercurio</span>
+      <small>Cálculo, Álgebra y Estadística</small>
+    </button>
+
+    <div class="planet-card saturno-card" data-planet="saturno">
+  <span>🪐 Saturno</span>
+  <small>Programación e Informática</small>
+</div>
+
+<div class="planet-card venus-card" data-planet="venus">
+  <span>🌟 Venus</span>
+  <small>Química completa</small>
+</div>
+
+<div class="planet-card martes-card" data-planet="martes">
+  <span>♂ Martes</span>
+  <small>Marketing y Ventas</small>
+</div>
+
+<div class="planet-card neptuno-card" data-planet="neptuno">
+  <span>🔱 Neptuno</span>
+  <small>Innovación y Estrategia</small>
+</div>
+
+  </div>
+</div>
+
+</div>
+
+  <script src="/js/planetas/martes.js"></script>
+  <script src="/js/planetas/mercurio.js"></script>
+  <script src="/js/planetas/neptuno.js"></script> 
+  <script src="/js/planetas/saturno.js"></script>
+  <script src="/js/planetas/tierra.js"></script>
+  <script src="/js/planetas/venus.js"></script>
+  <script src="/js/guard.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/db.js"></script>
+  <script src="/js/limite.js"></script>
+  <script src="/js/sidebar.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+  <script>
+(() => {
+  const limpiar = (s) => s
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0?39;/g, "'");
+
+  const prohibido = /<(div|p|pre|table|ul|ol|li|h[1-6]|section)[\s>]/i;
+
+  const aTeX = (s, display) => {
+    try {
+      return katex.renderToString(s.trim(), {
+        displayMode: display, throwOnError: false, strict: "ignore"
+      });
+    } catch (e) { return null; }
+  };
+
+  function pintar(el) {
+    if (typeof katex === "undefined") return;
+    const antes = el.innerHTML;
+    let html = antes;
+    html = html.replace(/\\\[([\s\S]{1,800}?)\\\]/g,
+      (m, t) => prohibido.test(t) ? m : (aTeX(limpiar(t), true) || m));
+    html = html.replace(/\\\(([\s\S]{1,400}?)\\\)/g,
+      (m, t) => prohibido.test(t) ? m : (aTeX(limpiar(t), false) || m));
+    html = html.replace(/\$\$([\s\S]{1,800}?)\$\$/g,
+      (m, t) => prohibido.test(t) ? m : (aTeX(limpiar(t), true) || m));
+    html = html.replace(/\$(?!\s)([^$\n]{1,200}?)(?<!\s)\$/g,
+      (m, t) => (prohibido.test(t) || !/[\\^_{}]/.test(t)) ? m : (aTeX(limpiar(t), false) || m));
+    if (html !== antes) el.innerHTML = html;
+  }
+
+  let t = null;
+  const pintarTodo = () => document.querySelectorAll(".msg-ai").forEach(pintar);
+
+  window.addEventListener("load", () => {
+    pintarTodo();
+    new MutationObserver(() => {
+      clearTimeout(t);
+      t = setTimeout(pintarTodo, 120);
+    }).observe(document.getElementById("chat"), {
+      childList: true, subtree: true, characterData: true
+    });
+  });
+})();
+</script>
+</body>
+</html>

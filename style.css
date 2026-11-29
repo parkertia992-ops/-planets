@@ -1,0 +1,2147 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: "Space Grotesk", sans-serif;
+  background: #ffffff;
+  color: #eee;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+#chat {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Mensaje del usuario: CON burbuja, a la derecha */
+.msg-user {
+  align-self: flex-end;
+  max-width: 75%;
+  background: linear-gradient(135deg, #7B2FBE, #9D4EDD);
+  box-shadow: 0 0 14px rgba(157, 78, 221, 0.35);
+  color: white;
+  padding: 10px 16px;
+  border-radius: 18px 18px 4px 18px;
+  word-wrap: break-word;
+}
+
+/* Respuesta de Planets AI: SIN burbuja, texto libre */
+.msg-ai {
+  align-self: flex-start;
+  max-width: 90%;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  color: #000000;
+}
+
+.input-bar {
+  display: flex;
+  gap: 10px;
+  padding: 12px 16px;
+  background: transparent;
+}
+
+.input-bar input {
+  flex: 1;
+  padding: 14px 18px;
+  border-radius: 24px;
+  border: 1px solid transparent; /* Transparente inicial, JS lo llenará */
+  background: #ffffff;
+  color: #000000;
+  font-size: 16px;
+  outline: none;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease; /* Animación suave al cambiar */
+}
+/* Al enfocar, mantiene el color pero añade un leve brillo interno */
+.input-bar input:focus {
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.05);
+}
+ 
+
+.input-bar input:focus { border-color: #5b4bdb; }
+
+.input-bar button {
+  width: 48px;
+  height: 48px;
+  border: none;
+  border-radius: 50%;
+  background: hsl(0, 0%, 0%);
+  color: rgb(255, 255, 255);
+  font-size: 18px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.input-bar button:hover { background: #000000; }
+
+/* ===== Hamburguesa: SOLO 3 líneas blancas, sin círculo ===== */
+.input-bar #menuBtn {
+  width: 40px;
+  height: 48px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.input-bar #menuBtn:hover {
+  background: transparent; /* que no se pinte al pasar el mouse */
+}
+
+.input-bar #menuBtn span {
+  display: block;
+  width: 22px;
+  height: 2px;
+  background: #000000;
+  border-radius: 2px;
+}
+
+/* ===== Recuadro de planetas (flotante, arriba del botón) ===== */
+.planet-panel {
+  position: fixed;
+  bottom: 80px;
+  left: 16px;
+  width: 200px;
+  background: #e9dfdf;
+  border: 1px solid #f7f7f7;
+  border-radius: 3px;
+  padding: 14px;
+  z-index: 100;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+
+.planet-panel.hidden { display: none; }
+
+.planet-panel h3 {
+  font-size: 13px;
+  color: hsl(0, 0%, 0%);
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-family: Old Standard TT, serif;
+}
+
+.planet-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: #fdfdff;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  padding: 12px;
+  color: #ffffff;
+  cursor: pointer;
+  font-family: "BenchNine", sans-serif;
+  
+}
+
+.planet-card.active { border-color: #d7d5d8; }
+
+.planet-card img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  border-radius: 50%;
+}
+
+.planet-card small { color: #e7d9d9; }
+/* ===== Respuestas con vida ===== */
+
+
+
+
+/* Subtítulos de sección */
+.msg-ai .md-subtitulo {
+  color: #C77DFF;
+  font-size: 16px;
+  font-weight: 600;
+  margin: 18px 0 8px;
+  padding-left: 10px;
+  border-left: 3px solid #7B2FBE;
+}
+
+/* Divisor nebulosa */
+.msg-ai .md-divisor {
+  height: 1px;
+  margin: 18px 0;
+  background: linear-gradient(90deg, transparent, #6d349b, #9D4EDD, #7B2FBE, transparent);
+  opacity: 0.6;
+}
+
+/* Palabras clave */
+.msg-ai .md-clave {
+  color: #c28d8d;
+  font-weight: 600;
+  text-shadow: 0 0 10px rgba(199, 125, 255, 0.25);
+}
+
+/* Tarjeta de ejemplo 💡 */
+.msg-ai .md-ejemplo {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: linear-gradient(135deg, rgba(123, 47, 190, 0.18), rgba(157, 78, 221, 0.06));
+  border: 1px solid rgba(157, 78, 221, 0.35);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 14px 0;
+  color: #7237b9;
+  box-shadow: 0 0 20px rgba(123, 47, 190, 0.12), inset 0 1px 0 rgba(255,255,255,0.05);
+}
+
+/* Tarjeta de dato curioso 🔬 (tono distinto) */
+.msg-ai .md-dato {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: linear-gradient(135deg, rgba(78, 205, 196, 0.10), rgba(157, 78, 221, 0.08));
+  border: 1px solid rgba(78, 205, 196, 0.3);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 14px 0;
+  color: #508f85;
+  box-shadow: 0 0 20px rgba(78, 205, 196, 0.08);
+}
+
+.md-ejemplo-icono {
+  font-size: 20px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 6px rgba(157, 78, 221, 0.5));
+}
+
+/* Listas con estrella */
+.msg-ai .md-item {
+  margin: 6px 0 6px 20px;
+  list-style: none;
+  position: relative;
+  padding-left: 4px;
+}
+
+.msg-ai .md-item::before {
+  content: "✦";
+  color: #9D4EDD;
+  position: absolute;
+  left: -18px;
+  text-shadow: 0 0 8px rgba(157, 78, 221, 0.6);
+}
+
+/* Tabla premium con scroll horizontal si hace falta */
+.md-tabla-wrap {
+  overflow-x: auto;
+  margin: 14px 0;
+  border-radius: 12px;
+  border: 1px solid rgba(157, 78, 221, 0.3);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.msg-ai .md-tabla {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+}
+
+.msg-ai .md-tabla th {
+  background: linear-gradient(135deg, rgba(123, 47, 190, 0.5), rgba(157, 78, 221, 0.3));
+  color: #E0AAFF;
+  padding: 11px 14px;
+  text-align: left;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  border-bottom: 1px solid rgba(157, 78, 221, 0.4);
+}
+
+.msg-ai .md-tabla td {
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(42, 42, 61, 0.8);
+  color: #ddd;
+}
+
+.msg-ai .md-tabla tr:nth-child(even) td {
+  background: rgba(157, 78, 221, 0.05);
+}
+
+.msg-ai .md-tabla tr:hover td {
+  background: rgba(157, 78, 221, 0.12);
+}
+
+.msg-ai .md-tabla tr:last-child td {
+  border-bottom: none;
+}
+
+/* ═══════ SCROLL TRANSPARENTE ═══════ */
+
+/* Firefox */
+#chat {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(157, 78, 221, 0.3) transparent;
+}
+
+/* Chrome, Edge, Brave (webkit) */
+#chat::-webkit-scrollbar {
+  width: 6px;
+}
+
+#chat::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#chat::-webkit-scrollbar-thumb {
+  background: rgba(157, 78, 221, 0.25);
+  border-radius: 10px;
+}
+
+#chat::-webkit-scrollbar-thumb:hover {
+  background: rgba(157, 78, 221, 0.5);
+}
+
+#chat::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* ═══════ FIX FINAL: EMOJIS + ESPACIADO ═══════ */
+
+/* Quita el pre-wrap que rompe el espaciado del markdown */
+.msg-ai {
+  white-space: normal !important;
+}
+
+/* Párrafos con aire */
+.msg-ai br + br {
+  display: block;
+  content: "";
+  margin-top: 8px;
+}
+
+/* TÍTULO: degradado SOLO en el texto, emoji visible */
+.msg-ai .md-titulo {
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+  -webkit-text-fill-color: initial !important;
+  animation: none !important;
+  color: #C77DFF;
+  text-shadow: 0 0 18px rgba(199, 125, 255, 0.35);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 21px;
+  line-height: 1.4;
+}
+
+/* Emoji del título: tamaño grande y sin filtros raros */
+.msg-ai .md-titulo .emoji-titulo {
+  font-size: 26px;
+  -webkit-text-fill-color: initial;
+  filter: drop-shadow(0 0 10px rgba(157, 78, 221, 0.6));
+  flex-shrink: 0;
+}
+
+/* Texto del título con degradado animado */
+.msg-ai .md-titulo .texto-titulo {
+  background: linear-gradient(90deg, #C77DFF, #9D4EDD, #E0AAFF, #C77DFF);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: brillar 4s linear infinite;
+}
+
+/* Subtítulos: emoji también visible */
+.msg-ai .md-subtitulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Listas: más aire entre items */
+.msg-ai .md-item {
+  margin: 8px 0 8px 22px;
+  line-height: 1.7;
+}
+
+/* Tarjetas: emoji bien centrado */
+.md-ejemplo-icono {
+  font-size: 22px;
+  line-height: 1.3;
+  -webkit-text-fill-color: initial;
+}
+
+/* Emojis dentro del texto: que no se encojan */
+.msg-ai {
+  font-variant-emoji: emoji;
+}
+
+/* Emoji del título VISIBLE, texto con degradado */
+.msg-ai .md-titulo {
+  background: none !important;
+  -webkit-text-fill-color: #C77DFF !important;
+  color: #C77DFF !important;
+  animation: none !important;
+  text-shadow: 0 0 15px rgba(199, 125, 255, 0.4);
+}
+
+/* ═══════ ORGANIZADORES GRÁFICOS NEÓN ═══════ */
+
+.org-grafico {
+  margin: 20px 0;
+  padding: 20px 16px;
+  background: linear-gradient(160deg, rgba(15, 10, 25, 0.9), rgba(20, 12, 35, 0.6));
+  border: 1px solid rgba(157, 78, 221, 0.25);
+  border-radius: 16px;
+  box-shadow: 0 0 30px rgba(123, 47, 190, 0.1), inset 0 1px 0 rgba(255,255,255,0.04);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.org-titulo {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: #E0AAFF;
+  text-shadow: 0 0 12px rgba(224, 170, 255, 0.6);
+  margin-bottom: 14px;
+  text-align: center;
+}
+
+/* Fila de cajas conectadas horizontalmente */
+.org-fila {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+}
+
+.org-caja {
+  flex: 1;
+  min-width: 90px;
+  max-width: 180px;
+  padding: 12px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 4 colores neón rotativos */
+.org-caja.color-0 {
+  background: rgba(157, 78, 221, 0.12);
+  border: 1px solid #9D4EDD;
+  color: #E0AAFF;
+  box-shadow: 0 0 14px rgba(157, 78, 221, 0.35), inset 0 0 12px rgba(157, 78, 221, 0.08);
+}
+.org-caja.color-1 {
+  background: rgba(78, 205, 196, 0.10);
+  border: 1px solid #4ECDC4;
+  color: #A8F0EA;
+  box-shadow: 0 0 14px rgba(78, 205, 196, 0.3), inset 0 0 12px rgba(78, 205, 196, 0.06);
+}
+.org-caja.color-2 {
+  background: rgba(255, 107, 157, 0.10);
+  border: 1px solid #FF6B9D;
+  color: #FFC2D6;
+  box-shadow: 0 0 14px rgba(255, 107, 157, 0.3), inset 0 0 12px rgba(255, 107, 157, 0.06);
+}
+.org-caja.color-3 {
+  background: rgba(255, 193, 69, 0.10);
+  border: 1px solid #FFC145;
+  color: #FFE3A8;
+  box-shadow: 0 0 14px rgba(255, 193, 69, 0.3), inset 0 0 12px rgba(255, 193, 69, 0.06);
+}
+
+.org-conector {
+  display: flex;
+  align-items: center;
+  color: #9D4EDD;
+  font-size: 18px;
+  font-weight: bold;
+  text-shadow: 0 0 10px rgba(157, 78, 221, 0.8);
+  flex-shrink: 0;
+}
+
+/* Flecha vertical entre niveles */
+.org-flecha {
+  color: #9D4EDD;
+  font-size: 16px;
+  margin: 6px 0;
+  text-shadow: 0 0 12px rgba(157, 78, 221, 0.9);
+  animation: pulso-flecha 2s ease-in-out infinite;
+}
+
+@keyframes pulso-flecha {
+  0%, 100% { opacity: 0.6; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(3px); }
+}
+
+/* Caja suelta centrada (nodo raíz o resultado) */
+.org-caja-suelta {
+  padding: 12px 22px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(123, 47, 190, 0.25), rgba(157, 78, 221, 0.1));
+  border: 1px solid #C77DFF;
+  color: #F0E0FF;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 0 20px rgba(199, 125, 255, 0.4);
+  max-width: 90%;
+}
+
+/* Ramas tipo mapa conceptual */
+.org-ramas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.org-rama {
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(157, 78, 221, 0.07);
+  border: 1px solid rgba(157, 78, 221, 0.4);
+  border-top: 3px solid #9D4EDD;
+  box-shadow: 0 0 12px rgba(157, 78, 221, 0.15);
+}
+
+.org-rama:nth-child(2) { border-top-color: #4ECDC4; }
+.org-rama:nth-child(3) { border-top-color: #FF6B9D; }
+.org-rama:nth-child(4) { border-top-color: #FFC145; }
+
+.org-rama-titulo {
+  font-size: 13px;
+  font-weight: 700;
+  color: #E0AAFF;
+  margin-bottom: 5px;
+}
+.org-rama:nth-child(2) .org-rama-titulo { color: #A8F0EA; }
+.org-rama:nth-child(3) .org-rama-titulo { color: #FFC2D6; }
+.org-rama:nth-child(4) .org-rama-titulo { color: #FFE3A8; }
+
+.org-rama-texto {
+  font-size: 12px;
+  color: #bbb;
+  line-height: 1.5;
+}
+
+/* Pasos numerados con colores neón rotativos */
+.org-paso {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  color: #eee;
+  margin: 5px 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.org-paso::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+}
+
+.org-paso.color-0 { background: rgba(157, 78, 221, 0.08); border: 1px solid rgba(157, 78, 221, 0.3); }
+.org-paso.color-0::before { background: #9D4EDD; box-shadow: 0 0 12px #9D4EDD; }
+.org-paso.color-1 { background: rgba(78, 205, 196, 0.07); border: 1px solid rgba(78, 205, 196, 0.3); }
+.org-paso.color-1::before { background: #4ECDC4; box-shadow: 0 0 12px #4ECDC4; }
+.org-paso.color-2 { background: rgba(255, 107, 157, 0.07); border: 1px solid rgba(255, 107, 157, 0.3); }
+.org-paso.color-2::before { background: #FF6B9D; box-shadow: 0 0 12px #FF6B9D; }
+.org-paso.color-3 { background: rgba(255, 193, 69, 0.07); border: 1px solid rgba(255, 193, 69, 0.3); }
+.org-paso.color-3::before { background: #FFC145; box-shadow: 0 0 12px #FFC145; }
+
+.org-num {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 800;
+  font-family: system-ui, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: white;
+  /* Sin emojis: forzamos fuente numérica */
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+.org-paso.color-0 .org-num { background: linear-gradient(135deg, #7B2FBE, #9D4EDD); box-shadow: 0 0 14px rgba(157, 78, 221, 0.7); }
+.org-paso.color-1 .org-num { background: linear-gradient(135deg, #2A9D8F, #4ECDC4); box-shadow: 0 0 14px rgba(78, 205, 196, 0.7); }
+.org-paso.color-2 .org-num { background: linear-gradient(135deg, #E63976, #FF6B9D); box-shadow: 0 0 14px rgba(255, 107, 157, 0.7); }
+.org-paso.color-3 .org-num { background: linear-gradient(135deg, #E6A817, #FFC145); box-shadow: 0 0 14px rgba(255, 193, 69, 0.7); }
+
+.org-paso-texto {
+  line-height: 1.5;
+}
+
+/* ═══════ BOTÓN DE MICRÓFONO BLANCO Y NEGRO ═══════ */
+#micBtn {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #000000; /* Fondo oscuro sutil */
+  border: 1px solid #000000; /* Borde gris neutro */
+  color: #fff; /* Icono blanco puro */
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+  flex-shrink: 0;
+}
+
+#micBtn svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* Hover: Se ilumina ligeramente en blanco/gris claro */
+#micBtn:hover {
+  border-color: #fff;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+  color: #f0f0f0;
+  background: #2a2a3d;
+}
+
+/* Estado GRABANDO: Blanco puro sobre fondo negro/inverso */
+#micBtn.recording {
+  background: #ffffff; /* Fondo blanco total */
+  border-color: #ffffff;
+  color: #000000; /* Icono negro para contraste máximo */
+  animation: pulso-blanco-neon 1.5s infinite;
+  box-shadow: 0 0 15px rgba(255, 255, 255, 0.6);
+}
+
+@keyframes pulso-blanco-neon {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7); }
+  70% { transform: scale(1.05); box-shadow: 0 0 0 15px rgba(255, 255, 255, 0); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+}
+
+/* ═══════ ESTILOS ESPECÍFICOS POR PLANETA ═══════ */
+
+/* Icono grande reemplazo de img para Mercurio */
+.planeta-icono {
+  font-size: 48px;
+  line-height: 1;
+  filter: drop-shadow(0 0 15px currentColor);
+  margin-bottom: 6px;
+}
+
+/* ── TARJETA DE MERCURIO (Azul/Cian Matemático) ── */
+.mercurio-card {
+  background: linear-gradient(135deg, rgba(0, 195, 255, 0.08), rgba(10, 10, 20, 0.9));
+  border: 1px solid rgba(0, 195, 255, 0.3);
+  transition: all 0.3s ease;
+}
+
+.mercurio-card:hover {
+  border-color: #00C3FF;
+  box-shadow: 0 0 20px rgba(0, 195, 255, 0.4);
+  transform: translateY(-2px);
+}
+
+.mercurio-card.active {
+  border-color: #00C3FF !important;
+  background: linear-gradient(135deg, rgba(0, 195, 255, 0.15), rgba(10, 10, 20, 0.95));
+  box-shadow: 0 0 25px rgba(0, 195, 255, 0.5), inset 0 0 20px rgba(0, 195, 255, 0.1);
+}
+
+.mercurio-card span {
+  color: #E0F7FA; /* Texto casi blanco azulado */
+  font-weight: 600;
+}
+
+.mercurio-card small {
+  color: #80DEEA; /* Subtítulo cyan claro */
+}
+
+.mercurio-card .planeta-icono {
+  color: #00C3FF; /* El símbolo ☿️ brilla en cian */
+}
+
+/* ── TARJETA DE LA TIERRA (Morado Biológico - refuerzo) ── */
+.tierra-card {
+  background: linear-gradient(135deg, rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.9));
+  border: 1px solid rgba(153, 5, 5, 0.774);
+}
+
+.tierra-card:hover {
+  border-color: #9D4EDD;
+  box-shadow: 0 0 20px rgba(136, 25, 233, 0.4);
+  transform: translateY(-2px);
+}
+
+.tierra-card.active {
+  border-color: #7713b9 !important;
+  background: linear-gradient(135deg, rgba(157, 78, 221, 0.15), rgba(10, 10, 20, 0.95));
+  box-shadow: 0 0 25px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(157, 78, 221, 0.1);
+}
+
+/* ═══════ MODO PIZARRÓN (BLACKBOARD MODE) ═══════ */
+.md-pizarra {
+  background: #0d0d12;
+  border: 1px solid rgba(0, 195, 255, 0.2);
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin: 14px 0;
+  overflow-x: auto;
+  font-family: 'Courier New', monospace;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #e0f7fa;
+  box-shadow: inset 0 0 20px rgba(0, 195, 255, 0.05);
+  white-space: pre;
+}
+
+.md-inline-code {
+  background: rgba(0, 195, 255, 0.1);
+  border: 1px solid rgba(0, 195, 255, 0.3);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-family: 'Courier New', monospace;
+  font-size: 13px;
+  color: #80deea;
+}
+
+/* Tablas premium para matemáticas (más anchas y claras) */
+.md-tabla-wrap {
+  overflow-x: auto;
+  margin: 16px 0;
+  border-radius: 10px;
+  border: 1px solid rgba(0, 195, 255, 0.2);
+}
+
+.md-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  min-width: 500px; /* Fuerza ancho mínimo para matrices grandes */
+}
+
+.md-tabla th {
+  background: linear-gradient(135deg, rgba(0, 195, 255, 0.15), rgba(0, 100, 200, 0.1));
+  color: #e0f7fa;
+  font-weight: 700;
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 2px solid rgba(0, 195, 255, 0.3);
+  letter-spacing: 0.5px;
+}
+
+.md-tabla td {
+  padding: 10px 16px;
+  border-bottom: 1px solid rgba(0, 195, 255, 0.1);
+  color: #b2ebf2;
+  font-family: 'Courier New', monospace; /* Fuente monoespaciada para alineación perfecta */
+}
+
+.md-tabla tr:hover td {
+  background: rgba(0, 195, 255, 0.05);
+}
+
+/* Asegura que los números dentro de tablas NO tengan estilos raros */
+.md-tabla td span, .md-tabla th span {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+.org-grafico {
+  background: #ffffff;
+  border: 1px solid #000000;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.org-titulo {
+  color: #000000;
+  text-shadow: none;
+}
+
+.org-caja.color-0 {
+  background: #f5f5f5;
+  border: 1px solid #000000;
+  color: #000000;
+  box-shadow: none;
+}
+.org-caja.color-1 {
+  background: #eeeeee;
+  border: 1px solid #000000;
+  color: #000000;
+  box-shadow: none;
+}
+.org-caja.color-2 {
+  background: #e0e0e0;
+  border: 1px solid #000000;
+  color: #000000;
+  box-shadow: none;
+}
+.org-caja.color-3 {
+  background: #d0d0d0;
+  border: 1px solid #000000;
+  color: #000000;
+  box-shadow: none;
+}
+
+.org-conector,
+.org-flecha {
+  color: #000000;
+  text-shadow: none;
+}
+
+.org-caja-suelta {
+  background: #ffffff;
+  border: 2px solid #000000;
+  color: #000000;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.org-rama {
+  background: #fafafa;
+  border: 1px solid #000000;
+  border-top: 3px solid #000000;
+  box-shadow: none;
+}
+.org-rama:nth-child(2) { border-top-color: #000000; }
+.org-rama:nth-child(3) { border-top-color: #000000; }
+.org-rama:nth-child(4) { border-top-color: #000000; }
+
+.org-rama-titulo {
+  color: #000000;
+}
+.org-rama:nth-child(2) .org-rama-titulo,
+.org-rama:nth-child(3) .org-rama-titulo,
+.org-rama:nth-child(4) .org-rama-titulo {
+  color: #000000;
+}
+
+.org-rama-texto {
+  color: #333333;
+}
+
+.org-paso {
+  color: #000000;
+}
+.org-paso.color-0 { background: #f9f9f9; border: 1px solid #000000; }
+.org-paso.color-0::before { background: #000000; box-shadow: none; }
+
+.org-paso.color-1 { background: #f0f0f0; border: 1px solid #000000; }
+.org-paso.color-1::before { background: #000000; box-shadow: none; }
+
+.org-paso.color-2 { background: #e8e8e8; border: 1px solid #000000; }
+.org-paso.color-2::before { background: #000000; box-shadow: none; }
+
+.org-paso.color-3 { background: #e0e0e0; border: 1px solid #000000; }
+.org-paso.color-3::before { background: #000000; box-shadow: none; }
+
+.org-num {
+  color: #ffffff;
+  background: #000000 !important;
+  box-shadow: none !important;
+}
+
+.org-grafico {
+  background: #ffffff;
+  border: 1px solid #9D4EDD;
+  box-shadow: 0 0 16px rgba(157, 78, 221, 0.4), inset 0 0 8px rgba(157, 78, 221, 0.05);
+}
+
+.org-titulo {
+  color: #000000;
+  text-shadow: 0 0 8px rgba(157, 78, 221, 0.5);
+}
+
+.org-caja.color-0 {
+  background: #ffffff;
+  border: 1px solid #9D4EDD;
+  color: #000000;
+  box-shadow: 0 0 10px rgba(157, 78, 221, 0.4);
+}
+.org-caja.color-1 {
+  background: #ffffff;
+  border: 1px solid #4ECDC4;
+  color: #000000;
+  box-shadow: 0 0 10px rgba(78, 205, 196, 0.4);
+}
+.org-caja.color-2 {
+  background: #ffffff;
+  border: 1px solid #FF6B9D;
+  color: #000000;
+  box-shadow: 0 0 10px rgba(255, 107, 157, 0.4);
+}
+.org-caja.color-3 {
+  background: #ffffff;
+  border: 1px solid #FFC145;
+  color: #000000;
+  box-shadow: 0 0 10px rgba(255, 193, 69, 0.4);
+}
+
+.org-conector,
+.org-flecha {
+  color: #9D4EDD;
+  text-shadow: 0 0 10px rgba(157, 78, 221, 0.8);
+}
+
+.org-caja-suelta {
+  background: #ffffff;
+  border: 1px solid #C77DFF;
+  color: #000000;
+  box-shadow: 0 0 18px rgba(199, 125, 255, 0.5);
+}
+
+.org-rama {
+  background: #ffffff;
+  border: 1px solid #ddd;
+  border-top: 3px solid #9D4EDD;
+  box-shadow: 0 0 10px rgba(157, 78, 221, 0.2);
+}
+.org-rama:nth-child(2) { border-top-color: #4ECDC4; box-shadow: 0 0 10px rgba(78, 205, 196, 0.2); }
+.org-rama:nth-child(3) { border-top-color: #FF6B9D; box-shadow: 0 0 10px rgba(255, 107, 157, 0.2); }
+.org-rama:nth-child(4) { border-top-color: #FFC145; box-shadow: 0 0 10px rgba(255, 193, 69, 0.2); }
+
+.org-rama-titulo {
+  color: #000000;
+}
+.org-rama:nth-child(2) .org-rama-titulo,
+.org-rama:nth-child(3) .org-rama-titulo,
+.org-rama:nth-child(4) .org-rama-titulo {
+  color: #000000;
+}
+.org-rama-texto {
+  color: #333333;
+}
+
+.org-paso {
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid #eee;
+}
+.org-paso.color-0 { border-left: 3px solid #9D4EDD; box-shadow: -2px 0 8px rgba(157, 78, 221, 0.3); }
+.org-paso.color-1 { border-left: 3px solid #4ECDC4; box-shadow: -2px 0 8px rgba(78, 205, 196, 0.3); }
+.org-paso.color-2 { border-left: 3px solid #FF6B9D; box-shadow: -2px 0 8px rgba(255, 107, 157, 0.3); }
+.org-paso.color-3 { border-left: 3px solid #FFC145; box-shadow: -2px 0 8px rgba(255, 193, 69, 0.3); }
+
+.org-paso.color-0::before { background: #9D4EDD; box-shadow: 0 0 8px #9D4EDD; }
+.org-paso.color-1::before { background: #4ECDC4; box-shadow: 0 0 8px #4ECDC4; }
+.org-paso.color-2::before { background: #FF6B9D; box-shadow: 0 0 8px #FF6B9D; }
+.org-paso.color-3::before { background: #FFC145; box-shadow: 0 0 8px #FFC145; }
+
+.org-num {
+  background: #000000 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 10px currentColor !important;
+}
+.org-paso.color-0 .org-num { box-shadow: 0 0 10px #9D4EDD !important; }
+.org-paso.color-1 .org-num { box-shadow: 0 0 10px #4ECDC4 !important; }
+.org-paso.color-2 .org-num { box-shadow: 0 0 10px #FF6B9D !important; }
+.org-paso.color-3 .org-num { box-shadow: 0 0 10px #FFC145 !important; }
+
+/* Eliminar fondo/borde de números en fórmulas */
+.msg-ai .md-inline-code,
+.msg-ai code:not(.md-pizarra) {
+  background: none !important;
+  border: none !important;
+  color: #000000 !important;
+  font-family: 'Inter', monospace !important;
+  font-size: inherit !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Bloques de código: sin fondo oscuro, sin glow, fuente clara */
+.msg-ai pre,
+.msg-ai .md-pizarra {
+  background: #ffffff !important;
+  border: 1px solid #ddd !important;
+  color: #000000 !important;
+  font-family: 'Courier New', monospace !important;
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+  padding: 12px 16px !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  white-space: pre-wrap !important;
+  overflow-x: auto;
+}
+
+/* Tablas: fondo blanco, texto negro, sin degradados */
+.md-tabla-wrap {
+  border: 1px solid #ccc !important;
+  box-shadow: none !important;
+}
+.md-tabla th {
+  background: #f5f5f5 !important;
+  color: #000000 !important;
+  font-weight: 600 !important;
+}
+
+/* ═══════ MATEMÁTICAS PRO (KaTeX) ═══════ */
+.msg-ai .katex {
+  font-size: 1.15em;
+  color: #000000;
+  text-shadow: none;
+}
+.msg-ai .katex-display {
+  display: block;
+  margin: 16px 0;
+  padding: 14px 18px;
+  background: #ffffff;
+  border: 1px solid rgba(0, 195, 255, 0.45);
+  border-left: 3px solid #00C3FF;
+  border-radius: 10px;
+  box-shadow: 0 0 14px rgba(0, 195, 255, 0.18);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 195, 255, 0.35) transparent;
+}
+.msg-ai .katex-display::-webkit-scrollbar { height: 6px; }
+.msg-ai .katex-display::-webkit-scrollbar-track { background: transparent; }
+.msg-ai .katex-display::-webkit-scrollbar-thumb { background: rgba(0, 195, 255, 0.35); border-radius: 10px; }
+.msg-ai .katex-display::-webkit-scrollbar-thumb:hover { background: rgba(0, 195, 255, 0.6); }
+
+/* Números y código inline: texto normal, SIN cajas azules */
+.msg-ai .md-inline-code,
+.msg-ai code {
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  color: #000000 !important;
+  font-family: inherit !important;
+  font-size: inherit !important;
+}
+
+/* Pizarrón: blanco, texto negro, mono solo aquí */
+.msg-ai pre,
+.msg-ai pre code,
+.msg-ai .md-pizarra {
+  background: #ffffff !important;
+  color: #000000 !important;
+  border: 1px solid rgba(0, 195, 255, 0.35) !important;
+  box-shadow: 0 0 10px rgba(0, 195, 255, 0.12) !important;
+  font-family: 'Courier New', monospace !important;
+  font-size: 14px !important;
+  white-space: pre-wrap !important;
+}
+
+/* Tablas: texto legible (el cian claro sobre blanco no se leía) */
+.msg-ai .md-tabla th {
+  background: #f2fbff !important;
+  color: #000000 !important;
+  border-bottom: 2px solid rgba(0, 195, 255, 0.4) !important;
+}
+.msg-ai .md-tabla td {
+  color: #111111 !important;
+  border-bottom: 1px solid #e2eef3 !important;
+}
+
+/* ═══════ 🪐 SATURNO: PROGRAMACIÓN (ÁMBAR DE LOS ANILLOS) ═══════ */
+.saturno-card {
+  background: linear-gradient(135deg, rgba(255, 193, 69, 0.10), rgba(10, 10, 20, 0.9));
+  border: 1px solid rgba(255, 193, 69, 0.35);
+  transition: all 0.3s ease;
+}
+.saturno-card:hover {
+  border-color: #FFC145;
+  box-shadow: 0 0 20px rgba(255, 193, 69, 0.4);
+  transform: translateY(-2px);
+}
+.saturno-card.active {
+  border-color: #FFC145 !important;
+  background: linear-gradient(135deg, rgba(255, 193, 69, 0.18), rgba(10, 10, 20, 0.95));
+  box-shadow: 0 0 25px rgba(255, 193, 69, 0.5), inset 0 0 20px rgba(255, 193, 69, 0.1);
+}
+.saturno-card span { color: #FFE3A8; font-weight: 600; }
+.saturno-card small { color: #FFD98A; }
+.saturno-card .planeta-icono {
+  color: #FFC145;
+  filter: drop-shadow(0 0 15px rgba(255, 193, 69, 0.7));
+}
+
+/* ── Bloque de código: blanco, borde ámbar, CERO Matrix ── */
+.msg-ai .md-code {
+  margin: 16px 0;
+  background: #ffffff;
+  border: 1px solid rgba(255, 193, 69, 0.55);
+  border-left: 3px solid #FFC145;
+  border-radius: 10px;
+  box-shadow: 0 0 14px rgba(255, 193, 69, 0.18);
+  overflow: hidden;
+}
+.msg-ai .md-code-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: linear-gradient(90deg, rgba(255, 193, 69, 0.14), rgba(157, 78, 221, 0.08));
+  border-bottom: 1px solid rgba(255, 193, 69, 0.35);
+}
+.msg-ai .md-code-lang {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #A66A00;
+}
+.msg-ai .md-code-copy {
+  border: 1px solid rgba(255, 193, 69, 0.6);
+  background: #ffffff;
+  color: #A66A00;
+  border-radius: 999px;
+  padding: 3px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.msg-ai .md-code-copy:hover {
+  background: rgba(255, 193, 69, 0.15);
+  box-shadow: 0 0 10px rgba(255, 193, 69, 0.35);
+}
+.msg-ai .md-code-copy.copiado {
+  background: #FFC145;
+  border-color: #FFC145;
+  color: #000000;
+}
+.msg-ai .md-code pre {
+  margin: 0 !important;
+  padding: 14px 16px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  color: #1a1a1a !important;
+  font-family: 'Consolas', 'Courier New', monospace !important;
+  font-size: 13.5px !important;
+  line-height: 1.6 !important;
+  white-space: pre !important;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 193, 69, 0.4) transparent;
+}
+.msg-ai .md-code pre::-webkit-scrollbar { height: 6px; }
+.msg-ai .md-code pre::-webkit-scrollbar-track { background: transparent; }
+.msg-ai .md-code pre::-webkit-scrollbar-thumb { background: rgba(255, 193, 69, 0.4); border-radius: 10px; }
+.msg-ai .md-code pre::-webkit-scrollbar-thumb:hover { background: rgba(255, 193, 69, 0.7); }
+
+/* ── Tokens: los colores de la casa, legibles sobre blanco ── */
+.msg-ai .tok-key { color: #7B2FBE; font-weight: 600; }
+.msg-ai .tok-str { color: #A66A00; }
+.msg-ai .tok-fn  { color: #0077A8; }
+.msg-ai .tok-num { color: #D6336C; }
+.msg-ai .tok-com { color: #9aa0a6; font-style: italic; }
+
+/* ── Chip de código inline (solo Saturno) ── */
+.msg-ai code.md-code-inline {
+  background: rgba(255, 193, 69, 0.14) !important;
+  border: 1px solid rgba(255, 193, 69, 0.45) !important;
+  color: #7a4d00 !important;
+  padding: 1px 6px !important;
+  border-radius: 6px !important;
+  font-family: 'Consolas', 'Courier New', monospace !important;
+  font-size: 0.9em !important;
+}
+
+/* ── Tarjeta 🐛 Error común (rosa de la paleta) ── */
+.msg-ai .md-bug {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: linear-gradient(135deg, rgba(255, 107, 157, 0.12), rgba(255, 193, 69, 0.06));
+  border: 1px solid rgba(255, 107, 157, 0.4);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 14px 0;
+  color: #B02458;
+  box-shadow: 0 0 20px rgba(255, 107, 157, 0.10);
+}
+
+/* ═══════ 🪐 SATURNO: TARJETAS DE ARCHIVO DESCARGABLE ═══════ */
+.msg-ai .md-archivo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 12px 0;
+  padding: 14px 16px;
+  background: #ffffff;
+  border: 1px solid rgba(255, 193, 69, 0.55);
+  border-left: 3px solid #FFC145;
+  border-radius: 12px;
+  box-shadow: 0 0 14px rgba(255, 193, 69, 0.18);
+}
+.msg-ai .md-archivo-icono {
+  font-size: 26px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 8px rgba(255, 193, 69, 0.5));
+}
+.msg-ai .md-archivo-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.msg-ai .md-archivo-nombre {
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-weight: 700;
+  font-size: 14.5px;
+  color: #000000;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.msg-ai .md-archivo-meta {
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #A66A00;
+}
+.msg-ai .md-archivo-btn {
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 193, 69, 0.7);
+  background: #ffffff;
+  color: #A66A00;
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.msg-ai .md-archivo-btn:hover {
+  background: rgba(255, 193, 69, 0.15);
+  box-shadow: 0 0 12px rgba(255, 193, 69, 0.4);
+  transform: translateY(-1px);
+}
+.msg-ai .md-archivo-btn.descargado {
+  background: #FFC145;
+  border-color: #FFC145;
+  color: #000000;
+}
+
+/* ── LA TIERRA: ícono y textos en violeta, como la familia ── */
+.tierra-card span {
+  color: #E0AAFF;
+  font-weight: 600;
+}
+.tierra-card small {
+  color: #C77DFF;
+}
+.tierra-card .planeta-icono {
+  color: #9D4EDD;
+  filter: drop-shadow(0 0 15px rgba(157, 78, 221, 0.7));
+}
+
+/* ── Botón descargar proyecto completo ── */
+.msg-ai .md-zip-btn {
+  display: block;
+  width: 100%;
+  margin: 14px 0;
+  padding: 12px 18px;
+  background: linear-gradient(135deg, rgba(255, 193, 69, 0.15), rgba(157, 78, 221, 0.08));
+  border: 1px solid #FFC145;
+  border-radius: 12px;
+  color: #A66A00;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 0 14px rgba(255, 193, 69, 0.2);
+}
+
+.msg-ai .md-zip-btn:hover {
+  background: #FFC145;
+  color: #000000;
+  box-shadow: 0 0 22px rgba(255, 193, 69, 0.5);
+  transform: translateY(-1px);
+}
+
+/* ═══════ 🪐 SATURNO: AUDITORÍA DE PROYECTO ═══════ */
+.msg-ai .md-auditoria {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 14px 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.msg-ai .md-auditoria.ok {
+  background: linear-gradient(135deg, rgba(78, 205, 196, 0.10), rgba(255, 193, 69, 0.05));
+  border: 1px solid rgba(78, 205, 196, 0.45);
+  color: #1F7A72;
+  box-shadow: 0 0 14px rgba(78, 205, 196, 0.15);
+}
+.msg-ai .md-auditoria.warn {
+  background: linear-gradient(135deg, rgba(255, 107, 157, 0.10), rgba(255, 193, 69, 0.08));
+  border: 1px solid rgba(255, 107, 157, 0.45);
+  color: #B02458;
+  box-shadow: 0 0 14px rgba(255, 107, 157, 0.15);
+}
+.msg-ai .aud-icono {
+  font-size: 20px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.msg-ai .md-auditoria.ok .aud-icono { color: #2A9D8F; }
+.msg-ai .aud-linea { margin: 4px 0; }
+.msg-ai .aud-linea.peligro { color: #C2185B; }
+.msg-ai .aud-linea.aviso { color: #A66A00; }
+.msg-ai .md-archivo-cortado {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(255, 107, 157, 0.15);
+  border: 1px solid rgba(255, 107, 157, 0.5);
+  color: #C2185B;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+/* ═══════ 🌟 VENUS: QUÍMICA (TURQUESA ESMERALDA) ═══════ */
+.venus-card {
+  background: linear-gradient(135deg, rgba(78, 205, 196, 0.10), rgba(10, 10, 20, 0.9));
+  border: 1px solid rgba(78, 205, 196, 0.35);
+  transition: all 0.3s ease;
+}
+.venus-card:hover {
+  border-color: #4ECDC4;
+  box-shadow: 0 0 20px rgba(78, 205, 196, 0.4);
+  transform: translateY(-2px);
+}
+.venus-card.active {
+  border-color: #4ECDC4 !important;
+  background: linear-gradient(135deg, rgba(78, 205, 196, 0.18), rgba(10, 10, 20, 0.95));
+  box-shadow: 0 0 25px rgba(78, 205, 196, 0.5), inset 0 0 20px rgba(78, 205, 196, 0.1);
+}
+.venus-card span { color: #A8F0EA; font-weight: 600; }
+.venus-card small { color: #7DD8D0; }
+.venus-card .planeta-icono {
+  color: #4ECDC4;
+  filter: drop-shadow(0 0 15px rgba(78, 205, 196, 0.7));
+}
+
+/* ── Tarjeta 🔬 Dato curioso (turquesa de Venus) ── */
+.msg-ai .md-dato {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: linear-gradient(135deg, rgba(78, 205, 196, 0.12), rgba(157, 78, 221, 0.06));
+  border: 1px solid rgba(78, 205, 196, 0.4);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 14px 0;
+  color: #1F7A72;
+  box-shadow: 0 0 20px rgba(78, 205, 196, 0.10);
+}
+
+/* ═══════ BIENVENIDA ESTILO CLAUDE (LOGO EMOJI + TEXTO) ═══════ */
+.bienvenida {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px 0;
+  width: 100%;
+  text-align: center;
+}
+.bienvenida-logo {
+  width: 120px;      /* Tamaño de un emoji grande */
+  height: 120px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.bienvenida-titulo {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 50px;  /* Texto normal-ish, ni enorme ni chiquito */
+  font-weight: 600;
+  color: #000000;
+  margin: 0;
+}
+
+/* ═══════ BIENVENIDA INCOPIABLE (NADA DE SELECCIÓN NI DRAG) ═══════ */
+.no-seleccionar {
+  user-select: none !important;       /* No se puede seleccionar el texto */
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  -ms-user-select: none !important;
+  pointer-events: auto;               /* Mantiene interactividad normal si hace falta */
+}
+
+/* La imagen específicamente: bloqueamos drag y selección visual */
+.bienvenida-logo {
+  user-drag: none !important;         /* Firefox antiguo */
+  -webkit-user-drag: none !important; /* Chrome/Safari */
+  pointer-events: none !important;    /* El mouse "atraviesa" la imagen: no se puede clicar ni arrastrar */
+}
+
+/* Al pasar el mouse sobre todo el bloque de bienvenida, el cursor NO cambia a mano/selección */
+.bienvenida,
+.bienvenida * {
+  cursor: default !important;         /* Cursor flecha normal siempre */
+}
+
+/* ═══════ ♂ MARTES: MARKETING (ROJO MARCIANO DE LA PALETA) ═══════ */
+.martes-card {
+  background: linear-gradient(135deg, rgba(255, 107, 157, 0.10), rgba(10, 10, 20, 0.9));
+  border: 1px solid rgba(255, 107, 157, 0.35);
+  transition: all 0.3s ease;
+}
+.martes-card:hover {
+  border-color: #FF6B9D;
+  box-shadow: 0 0 20px rgba(255, 107, 157, 0.4);
+  transform: translateY(-2px);
+}
+.martes-card.active {
+  border-color: #FF6B9D !important;
+  background: linear-gradient(135deg, rgba(255, 107, 157, 0.18), rgba(10, 10, 20, 0.95));
+  box-shadow: 0 0 25px rgba(255, 107, 157, 0.5), inset 0 0 20px rgba(255, 107, 157, 0.1);
+}
+.martes-card span { color: #FFC2D6; font-weight: 600; }
+.martes-card small { color: #FF9DBD; }
+.martes-card .planeta-icono {
+  color: #FF6B9D;
+  filter: drop-shadow(0 0 15px rgba(255, 107, 157, 0.7));
+}
+
+/* ── 🎯 Tarjeta Métrica clave (turquesa de la paleta) ── */
+.msg-ai .md-metrica {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: linear-gradient(135deg, rgba(78, 205, 196, 0.12), rgba(255, 107, 157, 0.05));
+  border: 1px solid rgba(78, 205, 196, 0.45);
+  border-left: 3px solid #4ECDC4;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 14px 0;
+  color: #1F7A72;
+  box-shadow: 0 0 16px rgba(78, 205, 196, 0.12);
+}
+
+/* ── Panel de planetas: scroll interno si la familia crece ── */
+.planet-panel {
+  max-height: calc(100vh - 180px);
+  overflow-y: auto;
+}
+
+/* ═══════ 🔱 NEPTUNO: INNOVACIÓN (AZUL PROFUNDO DE LA PALETA) ═══════ */
+.neptuno-card {
+  background: linear-gradient(135deg, rgba(0, 195, 255, 0.10), rgba(10, 10, 20, 0.9));
+  border: 1px solid rgba(0, 195, 255, 0.35);
+  transition: all 0.3s ease;
+}
+.neptuno-card:hover {
+  border-color: #00C3FF;
+  box-shadow: 0 0 20px rgba(0, 195, 255, 0.4);
+  transform: translateY(-2px);
+}
+.neptuno-card.active {
+  border-color: #00C3FF !important;
+  background: linear-gradient(135deg, rgba(0, 195, 255, 0.18), rgba(10, 10, 20, 0.95));
+  box-shadow: 0 0 25px rgba(0, 195, 255, 0.5), inset 0 0 20px rgba(0, 195, 255, 0.1);
+}
+.neptuno-card span { color: #E0F7FA; font-weight: 600; }
+.neptuno-card small { color: #80DEEA; }
+.neptuno-card .planeta-icono {
+  color: #00C3FF;
+  filter: drop-shadow(0 0 15px rgba(0, 195, 255, 0.7));
+}
+
+/* ── 🧪 Tarjeta Experimento (violeta de la paleta) ── */
+.msg-ai .md-experimento {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: linear-gradient(135deg, rgba(157, 78, 221, 0.12), rgba(0, 195, 255, 0.06));
+  border: 1px solid rgba(157, 78, 221, 0.45);
+  border-left: 3px solid #9D4EDD;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 14px 0;
+  color: #5B2A86;
+  box-shadow: 0 0 16px rgba(157, 78, 221, 0.14);
+}
+
+/* ═══════ SCROLL DEL PANEL DE PLANETAS: FINO Y NEÓN ═══════ */
+.planet-panel {
+  scrollbar-width: thin;                                    /* Firefox */
+  scrollbar-color: rgba(157, 78, 221, 0.45) transparent;
+}
+
+/* Chrome, Edge, Brave (webkit) */
+.planet-panel::-webkit-scrollbar {
+  width: 4px;
+}
+.planet-panel::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 6px 0;                     /* que no toque los bordes redondeados */
+}
+.planet-panel::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #C77DFF, #9D4EDD, #7B2FBE);
+  border-radius: 10px;
+  box-shadow: 0 0 6px rgba(157, 78, 221, 0.5);
+}
+.planet-panel::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #E0AAFF, #C77DFF, #9D4EDD);
+  box-shadow: 0 0 10px rgba(199, 125, 255, 0.8);
+}
+.planet-panel::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* ═══════ SIDEBAR DE CONVERSACIONES ═══════ */
+#sidebar {
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  width: 260px;
+  background: #ffffff;
+  border-right: 1px solid #ececec;
+  display: flex;
+  flex-direction: column;
+  z-index: 90;
+  padding: 14px 12px;
+}
+.sidebar-top { margin-bottom: 14px; }
+#nuevaConvBtn {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid rgba(157, 78, 221, 0.45);
+  border-radius: 10px;
+  background: #ffffff;
+  color: #7B2FBE;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+#nuevaConvBtn:hover {
+  background: rgba(157, 78, 221, 0.08);
+  box-shadow: 0 0 12px rgba(157, 78, 221, 0.25);
+}
+.sidebar-titulo {
+  font-size: 13px;
+  color: #9a9a9a;
+  font-weight: 400;
+  padding: 0 4px 8px;
+}
+.sidebar-linea {
+  height: 1px;
+  background: #e8e8e8;
+  margin-bottom: 8px;
+}
+#listaConversaciones {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(157, 78, 221, 0.35) transparent;
+}
+#listaConversaciones::-webkit-scrollbar { width: 4px; }
+#listaConversaciones::-webkit-scrollbar-track { background: transparent; }
+#listaConversaciones::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #C77DFF, #9D4EDD);
+  border-radius: 10px;
+}
+.conv-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.conv-item:hover { background: rgba(157, 78, 221, 0.07); }
+.conv-item.activa {
+  background: rgba(157, 78, 221, 0.12);
+  border-left: 2px solid #9D4EDD;
+}
+.conv-titulo {
+  flex: 1;
+  font-size: 13.5px;
+  color: #333;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.conv-borrar {
+  border: none;
+  background: transparent;
+  color: #bbb;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 0 4px;
+  border-radius: 4px;
+  opacity: 0;
+  transition: all 0.15s ease;
+}
+.conv-item:hover .conv-borrar { opacity: 1; }
+.conv-borrar:hover { color: #E63976; background: rgba(230, 57, 118, 0.1); }
+.conv-vacia { font-size: 13px; color: #aaa; padding: 12px 6px; }
+.sidebar-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid #ececec;
+}
+#userEmail {
+  font-size: 12px;
+  color: #888;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#logoutBtn {
+  border: 1px solid #ddd;
+  background: #fff;
+  color: #666;
+  border-radius: 8px;
+  padding: 5px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+#logoutBtn:hover { border-color: #E63976; color: #E63976; }
+
+/* El chat y la barra se corren a la derecha del sidebar */
+#chat, .input-bar { margin-left: 260px; }
+.planet-panel { left: 276px; }
+
+/* Botón toggle: oculto en desktop */
+#sidebarToggle {
+  display: none;
+  position: fixed;
+  top: 12px; left: 12px;
+  z-index: 95;
+  width: 40px; height: 40px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+/* Móvil: sidebar deslizable */
+@media (max-width: 768px) {
+  #sidebar { transform: translateX(-100%); transition: transform 0.25s ease; box-shadow: 4px 0 24px rgba(0,0,0,0.15); }
+  #sidebar.abierta { transform: translateX(0); }
+  #chat, .input-bar { margin-left: 0; }
+  .planet-panel { left: 16px; }
+  #sidebarToggle { display: block; }
+}
+
+/* ═══════ MODAL DE AUTH ═══════ */
+#authOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(6px);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#authOverlay.oculto { display: none; }
+.auth-caja {
+  width: min(360px, 90vw);
+  background: #ffffff;
+  border: 1px solid rgba(157, 78, 221, 0.35);
+  border-radius: 16px;
+  padding: 32px 28px;
+  box-shadow: 0 0 40px rgba(157, 78, 221, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+}
+.auth-caja h2 {
+  color: #7B2FBE;
+  font-size: 24px;
+  margin: 0;
+}
+.auth-sub { color: #888; font-size: 13.5px; margin: 0 0 6px; }
+.auth-caja input {
+  padding: 12px 16px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  font-size: 15px;
+  outline: none;
+  color: #000;
+}
+.auth-caja input:focus { border-color: #9D4EDD; box-shadow: 0 0 8px rgba(157, 78, 221, 0.25); }
+#authBtn {
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #7B2FBE, #9D4EDD);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+#authBtn:hover { box-shadow: 0 0 18px rgba(157, 78, 221, 0.5); }
+#authBtn:disabled { opacity: 0.6; cursor: wait; }
+#authMsg { font-size: 13px; color: #E63976; min-height: 18px; }
+.auth-link {
+  border: none;
+  background: transparent;
+  color: #9D4EDD;
+  font-size: 13.5px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* ── Renombrar conversación (doble clic) ── */
+.conv-rename {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  font-family: inherit;
+  color: #333;
+  border: 1px solid #9D4EDD;
+  border-radius: 6px;
+  padding: 2px 6px;
+  outline: none;
+  box-shadow: 0 0 8px rgba(157, 78, 221, 0.25);
+}
+
+/* ═══ BIENVENIDA (revive en cada chat nuevo) ═══ */
+#bienvenida {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  min-height: 60vh;
+}
+#bienvenida h1 {
+  font-size: 42px;
+  font-weight: 500;
+  color: #000000;
+  margin: 0;
+}
+.bienvenida-orbita {
+  position: relative;
+  width: 70px;
+  height: 70px;
+  flex-shrink: 0;
+  animation: girar-orbita 14s linear infinite;
+}
+.bienvenida-orbita span {
+  position: absolute;
+  border-radius: 50%;
+  background: #000;
+}
+.bienvenida-orbita span:nth-child(1) { width: 10px; height: 10px; top: 30px; left: 30px; }
+.bienvenida-orbita span:nth-child(2) { width: 5px;  height: 5px;  top: 6px;  left: 40px; opacity: .8; }
+.bienvenida-orbita span:nth-child(3) { width: 4px;  height: 4px;  top: 20px; left: 8px;  opacity: .6; }
+.bienvenida-orbita span:nth-child(4) { width: 6px;  height: 6px;  top: 52px; left: 18px; opacity: .7; }
+.bienvenida-orbita span:nth-child(5) { width: 3px;  height: 3px;  top: 44px; left: 56px; opacity: .5; }
+@keyframes girar-orbita {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* ═══════ MENÚ CONTEXTUAL DE CONVERSACIONES ═══════ */
+.conv-menu {
+  position: fixed;
+  z-index: 300;
+  min-width: 150px;
+  background: #ffffff;
+  border: 1px solid rgba(157, 78, 221, 0.35);
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14), 0 0 12px rgba(157, 78, 221, 0.15);
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  animation: menu-aparecer 0.12s ease;
+}
+@keyframes menu-aparecer {
+  from { opacity: 0; transform: scale(0.95) translateY(-3px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+.conv-menu-item {
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 9px 12px;
+  font-size: 13.5px;
+  font-family: inherit;
+  color: #333;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+.conv-menu-item:hover { background: rgba(157, 78, 221, 0.09); }
+.conv-menu-item.peligro { color: #E63976; }
+.conv-menu-item.peligro:hover { background: rgba(230, 57, 118, 0.09); }
+
+/* ═══════ LOADER: SISTEMA SOLAR EN MINIATURA ═══════ */
+.msg-ai.cargando {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.loader-sistema {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+}
+
+/* Sol central: núcleo violeta que respira */
+.loader-sol {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 10px; height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #E0AAFF, #9D4EDD 60%, #7B2FBE);
+  box-shadow: 0 0 10px rgba(157, 78, 221, 0.8), 0 0 20px rgba(157, 78, 221, 0.4);
+  animation: sol-respira 1.6s ease-in-out infinite;
+}
+@keyframes sol-respira {
+  0%, 100% { transform: scale(1);   box-shadow: 0 0 10px rgba(157,78,221,.8), 0 0 20px rgba(157,78,221,.4); }
+  50%      { transform: scale(1.25); box-shadow: 0 0 14px rgba(157,78,221,1), 0 0 28px rgba(157,78,221,.6); }
+}
+
+/* Anillos de órbita: cada uno gira a su velocidad */
+.loader-orbita {
+  position: absolute;
+  border: 1px solid rgba(157, 78, 221, 0.18);
+  border-radius: 50%;
+}
+.loader-orbita.o1 { inset: 0;    animation: orbitar 3.2s linear infinite; }
+.loader-orbita.o2 { inset: 8px;  animation: orbitar 2.1s linear infinite reverse; }
+.loader-orbita.o3 { inset: 16px; animation: orbitar 1.3s linear infinite; }
+@keyframes orbitar {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* Planetas: montados en el borde superior de su anillo */
+.loader-planeta {
+  position: absolute;
+  top: -3px; left: 50%;
+  border-radius: 50%;
+}
+.loader-planeta.p1 {
+  width: 7px; height: 7px; margin-left: -3.5px;
+  background: radial-gradient(circle at 35% 35%, #C77DFF, #7B2FBE);
+  box-shadow: 0 0 6px rgba(157, 78, 221, 0.9), -4px 0 8px -2px rgba(157, 78, 221, 0.5);
+}
+.loader-planeta.p2 {
+  width: 6px; height: 6px; margin-left: -3px;
+  background: radial-gradient(circle at 35% 35%, #80DEEA, #00C3FF 60%, #0077B6);
+  box-shadow: 0 0 6px rgba(0, 195, 255, 0.9), -4px 0 8px -2px rgba(0, 195, 255, 0.5);
+}
+.loader-planeta.p3 {
+  width: 5px; height: 5px; margin-left: -2.5px;
+  background: radial-gradient(circle at 35% 35%, #FFE0A3, #FFC145 60%, #E09F00);
+  box-shadow: 0 0 6px rgba(255, 193, 69, 0.9), -3px 0 7px -2px rgba(255, 193, 69, 0.5);
+}
+
+/* Estrellitas de fondo que titilan */
+.loader-estrella {
+  position: absolute;
+  width: 2px; height: 2px;
+  border-radius: 50%;
+  background: #C77DFF;
+  animation: titilar 2s ease-in-out infinite;
+}
+.loader-estrella.e1 { top: 4px;  right: 2px;  animation-delay: 0s; }
+.loader-estrella.e2 { bottom: 6px; left: 0;   animation-delay: 0.7s; }
+.loader-estrella.e3 { top: 22px; right: -4px; animation-delay: 1.3s; }
+@keyframes titilar {
+  0%, 100% { opacity: 0.15; transform: scale(0.8); }
+  50%      { opacity: 0.9;  transform: scale(1.3); }
+}
+
+/* Texto al lado, con gradiente que fluye */
+.loader-texto {
+  font-size: 13.5px;
+  font-weight: 500;
+  background: linear-gradient(90deg, #9D4EDD, #00C3FF, #FFC145, #9D4EDD);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: texto-fluye 3s linear infinite;
+}
+@keyframes texto-fluye {
+  from { background-position: 0% 0; }
+  to   { background-position: 300% 0; }
+}
+
+/* ═══════ CURSOR DE STREAMING: la IA está escribiendo ═══════ */
+.msg-ai.streaming {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.msg-ai.streaming::after {
+  content: "▍";
+  display: inline;
+  color: #9D4EDD;
+  animation: cursor-parpadea 0.8s steps(2) infinite;
+  text-shadow: 0 0 8px rgba(157, 78, 221, 0.6);
+  margin-left: 2px;
+}
+@keyframes cursor-parpadea {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+/* ═══════ CHIP DE LÍMITE DE MENSAJES ═══════ */
+#chipLimite {
+  align-self: center;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #9a9a9a;
+  background: rgba(157, 78, 221, 0.06);
+  border: 1px solid rgba(157, 78, 221, 0.25);
+  border-radius: 999px;
+  padding: 4px 10px;
+  margin-right: 6px;
+  cursor: default;
+  transition: all 0.3s ease;
+  user-select: none;
+}
+#chipLimite.aviso {
+  color: #A66A00;
+  border-color: rgba(255, 193, 69, 0.6);
+  background: rgba(255, 193, 69, 0.1);
+  box-shadow: 0 0 8px rgba(255, 193, 69, 0.2);
+}
+#chipLimite.agotado {
+  color: #C2185B;
+  border-color: rgba(255, 107, 157, 0.6);
+  background: rgba(255, 107, 157, 0.1);
+  box-shadow: 0 0 8px rgba(255, 107, 157, 0.25);
+}
+
+/* ═══════ DISCLAIMER DEBAJO DE LA BARRA ═══════ */
+.input-bar {
+  bottom: 38px !important; /* aire real para que el aviso respire abajo */
+}
+
+.aviso-ia {
+  position: fixed;
+  bottom: 1px;
+  left: 260px;   /* respeta el sidebar */
+  right: 0;
+  text-align: center;
+  font-size: 11.5px;
+  line-height: 1;
+  color: #b8b8b8;
+  pointer-events: none;
+  user-select: none;
+  z-index: 48;
+}
+
+/* El chip de mensajes: que no pegue al borde de la ventana */
+#chipLimite {
+  margin-right: 10px;
+}
+
+/* El chat: que el último mensaje no quede bajo la barra subida */
+#chat {
+  padding-bottom: 110px !important;
+}
+
+/* Móvil: sin sidebar, centrado completo */
+@media (max-width: 768px) {
+  .aviso-ia { left: 0; }
+}
+
+/* ═══════ LÁPIZ DE EDITAR MENSAJE ═══════ */
+.msg-user-wrap {
+  align-self: flex-end;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: 75%;
+}
+.msg-user-wrap .msg-user {
+  align-self: flex-end;
+  max-width: 100%;
+}
+.editar-msg {
+  width: 26px;
+  height: 26px;
+  margin-top: 4px;
+  border: none;
+  background: transparent;
+  color: #9a9a9a;
+  cursor: pointer;
+  border-radius: 6px;
+  padding: 4px;
+  opacity: 0.55;
+  transition: all 0.15s ease;
+}
+.editar-msg svg { width: 100%; height: 100%; }
+.msg-user-wrap:hover .editar-msg { opacity: 1; }
+.editar-msg:hover {
+  color: #7B2FBE;
+  background: rgba(157, 78, 221, 0.08);
+}
+
+/* ── Cajita de edición ── */
+.edit-caja {
+  width: min(560px, 70vw);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.edit-textarea {
+  width: 100%;
+  resize: none;
+  padding: 12px 16px;
+  border: 1px solid rgba(157, 78, 221, 0.5);
+  border-radius: 14px;
+  font-family: inherit;
+  font-size: 15px;
+  color: #000;
+  background: #fff;
+  outline: none;
+  box-shadow: 0 0 10px rgba(157, 78, 221, 0.15);
+  line-height: 1.5;
+}
+.edit-textarea:focus { border-color: #9D4EDD; }
+.edit-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.edit-cancelar, .edit-guardar {
+  border-radius: 999px;
+  padding: 7px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.edit-cancelar {
+  border: 1px solid #ddd;
+  background: #fff;
+  color: #666;
+}
+.edit-cancelar:hover { border-color: #bbb; }
+.edit-guardar {
+  border: none;
+  background: linear-gradient(135deg, #7B2FBE, #9D4EDD);
+  color: #fff;
+}
+.edit-guardar:hover { box-shadow: 0 0 12px rgba(157, 78, 221, 0.45); }
+
+/* ═══════ ACCIONES BAJO RESPUESTA DE LA IA ═══════ */
+.ai-acciones {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0 18px;
+  opacity: 0.6;
+  transition: opacity 0.2s ease;
+}
+.ai-acciones:hover { opacity: 1; }
+.ai-btn {
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  border: none;
+  background: transparent;
+  color: #9a9a9a;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.ai-btn svg { width: 100%; height: 100%; }
+.ai-btn:hover {
+  color: #7B2FBE;
+  background: rgba(157, 78, 221, 0.08);
+}
+.ai-btn.activo {
+  color: #9D4EDD;
+  background: rgba(157, 78, 221, 0.14);
+}
+.ai-btn[data-voto="dislike"].activo {
+  color: #E63976;
+  background: rgba(230, 57, 118, 0.12);
+}
+
+/* ═══════ BOTÓN DE GOOGLE ═══════ */
+.btn-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1px solid #dadce0;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #3c4043;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.btn-google:hover {
+  box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+  border-color: #d0d0d0;
+}
+.separador-auth {
+  text-align: center;
+  font-size: 12px;
+  color: #aaa;
+  margin: 12px 0;
+  position: relative;
+}
+.separador-auth::before,
+.separador-auth::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: calc(50% - 30px);
+  height: 1px;
+  background: #eee;
+}
+.separador-auth::before { left: 0; }
+.separador-auth::after { right: 0; }
