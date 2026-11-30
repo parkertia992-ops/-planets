@@ -2,8 +2,8 @@
 export const config = { runtime: 'edge' };
 
 const PLANES = {
-  orbita:  { monto: 299, nombre: "Plan Órbita · 50 mensajes/día" },
-  galaxia: { monto: 600, nombre: "Plan Galaxia · 200 mensajes/día" }
+  orbita:  { monto: 499, nombre: "Plan Órbita · 50 mensajes/día" },
+  galaxia: { monto: 999, nombre: "Plan Galaxia · 200 mensajes/día" }
 };
 
 export default async function handler(req) {
