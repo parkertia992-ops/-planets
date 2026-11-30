@@ -85,24 +85,28 @@ export default async function handler(req) {
       return new Response(JSON.stringify({ ok: true, uso }), { headers });
     }
 
-        // ═══ INCREMENTO DIRECTO EN SUPABASE (sin cache intermedio) ═══
-    let campo = null;
-    if (accion === "add_msg") campo = "mensajes";
-    if (accion === "add_img") campo = "imagenes";
-    if (accion === "add_link") campo = "enlaces";
+        // ═══ INCREMENTO VIA PATCH SIMPLE (sin depender de RPC) ═══
+let campo = null;
+if (accion === "add_msg") campo = "mensajes";
+if (accion === "add_img") campo = "imagenes";
+if (accion === "add_link") campo = "enlaces";
 
-    if (!campo) throw new Error("Acción inválida");
+if (!campo) throw new Error("Acción inválida");
 
-    // Usamos RPC de Postgres para incremento atómico (+1 directo en DB)
-    // Esto evita race conditions y bugs de parsing
-    const resPatch = await fetch(`${SB_URL}/rest/v1/rpc/incrementar_campo`, {
-      method: "POST",
-      headers: sbHeaders(),
-      body: JSON.stringify({
-        p_user_id: user.id,
-        p_campo: campo
-      })
-    });
+// Leer valor actual + sumar 1
+const lectura = await fetch(
+  `${SB_URL}/rest/v1/uso_diario?user_id=eq.${user.id}&select=${campo}`,
+  { headers: sbHeaders() }
+);
+const arr = await lectura.json();
+const actual = Number(arr[0]?.[campo]) || 0;
+
+// Escribir valor incrementado
+await fetch(`${SB_URL}/rest/v1/uso_diario?user_id=eq.${user.id}`, {
+  method: "PATCH",
+  headers: { ...sbHeaders(), "Prefer": "return=minimal" },
+  body: JSON.stringify({ [campo]: actual + 1 })
+});
 
     if (!resPatch.ok) {
       const errText = await resPatch.text();
