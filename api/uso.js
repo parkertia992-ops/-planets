@@ -118,7 +118,7 @@ export default async function handler(req) {
     
     return new Response(JSON.stringify({ ok: true, uso: dataFinal[0] }), { headers });
 
-    return new Response(JSON.stringify({ ok: true, uso: nuevo }), { headers });
+    
 
   } catch (e) {
     console.error("USO CRASH:", e.message, e.stack);
