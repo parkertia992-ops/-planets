@@ -326,7 +326,7 @@ export default async function handler(req) {
 
   try {
     const body = await req.json();
-    const { mensaje, planeta, historial } = body;
+    const { mensaje, planeta, historial, adjunto } = body;
 
     // --- SEGURIDAD INTERNA (Portero Groq) ---
     // Verificamos si el mensaje es ataque ANTES de gastar dinero en Grok
@@ -352,6 +352,53 @@ export default async function handler(req) {
         { headers: { 'Content-Type': 'application/json' }, status: 403 });
     }
 
+    // --- RUTA QWEN: si viene imagen o enlace, responde qwen/qwen3.8-27b ---
+    if (adjunto && GROQ_KEY) {
+      const promptRealQ = PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra;
+      let contenidoUsuario;
+
+      if (adjunto.tipo === "imagen") {
+        contenidoUsuario = [
+          { type: "text", text: mensaje || "Describe y analiza esta imagen según tu especialidad." },
+          { type: "image_url", image_url: { url: adjunto.data } }
+        ];
+      } else {
+        // Leer el enlace desde el servidor (sin CORS, igual que haces con jina)
+        let textoLink = "";
+        try {
+          const r = await fetch("https://r.jina.ai/" + adjunto.data, { signal: AbortSignal.timeout(15000) });
+          if (r.ok) textoLink = (await r.text()).replace(/\s+/g, " ").trim().slice(0, 9000);
+        } catch { /* si falla, seguimos sin contexto */ }
+        contenidoUsuario = textoLink
+          ? `[Contenido del enlace ${adjunto.data}]\n${textoLink}\n\nPregunta del usuario: ${mensaje || "Resume y analiza este enlace."}`
+          : `No pude leer el enlace ${adjunto.data}. Dile al usuario con naturalidad que no pudiste abrirlo y pide que pegue el texto. Pregunta: ${mensaje || ""}`;
+      }
+
+      const resQwen = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${GROQ_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "qwen/qwen3.8-27b",
+          messages: [
+            { role: "system", content: promptRealQ },
+            ...(historial || []).slice(-8),
+            { role: "user", content: contenidoUsuario }
+          ],
+          stream: true,
+          temperature: 0.7,
+          max_completion_tokens: 8000,
+          reasoning_format: "hidden"
+        })
+      });
+
+      if (!resQwen.ok) throw new Error(`Error Qwen: ${resQwen.status}`);
+
+      // Mismo formato SSE que Grok → tu frontend no nota la diferencia
+      return new Response(resQwen.body, {
+        headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", "Connection": "keep-alive" }
+      });
+    }
+    
     // --- PREPARAR CONTEXTO PARA GROK ---
     const promptReal = PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra;
     
