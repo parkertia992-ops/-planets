@@ -2341,3 +2341,41 @@ body {
   #sugerenciasBar { margin-left: 0; }
   .sug-chip { max-width: 46%; flex: 1 1 40%; white-space: normal; text-align: center; }
 }
+
+/* ═══════ OJITO DE CONTRASEÑA (gris, esquina del input) ═══════ */
+.pass-wrap {
+  position: relative;
+  display: flex;
+}
+.pass-wrap input {
+  flex: 1;
+  padding-right: 44px !important;   /* aire para que el texto no pise el ojo */
+}
+#togglePass {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border: none;
+  background: transparent;
+  color: #8a8a8a;                  /* mismo gris de la familia */
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  padding: 6px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+#togglePass:hover {
+  color: #4a4a4a;
+  background: rgba(0, 0, 0, 0.05);
+}
+#togglePass svg { width: 100%; height: 100%; }
+
+/* Por defecto: ojo abierto (invita a ver). Al activarlo: ojo tachado (invita a ocultar) */
+#togglePass .ojo-cerrado { display: none; }
+#togglePass.viendo .ojo-abierto { display: none; }
+#togglePass.viendo .ojo-cerrado { display: block; }
