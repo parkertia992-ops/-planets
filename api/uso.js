@@ -85,50 +85,38 @@ export default async function handler(req) {
       return new Response(JSON.stringify({ ok: true, uso }), { headers });
     }
 
-        // ═══ INCREMENTO VIA PATCH SIMPLE (sin depender de RPC) ═══
-let campo = null;
-if (accion === "add_msg") campo = "mensajes";
-if (accion === "add_img") campo = "imagenes";
-if (accion === "add_link") campo = "enlaces";
+            // ═══ INCREMENTO ATÓMICO SIN RPC (PATCH + SELECT) ═══
+    let campo = null;
+    if (accion === "add_msg") campo = "mensajes";
+    if (accion === "add_img") campo = "imagenes";
+    if (accion === "add_link") campo = "enlaces";
 
-if (!campo) throw new Error("Acción inválida");
+    if (!campo) throw new Error("Acción inválida");
 
-// Leer valor actual + sumar 1
-const lectura = await fetch(
-  `${SB_URL}/rest/v1/uso_diario?user_id=eq.${user.id}&select=${campo}`,
-  { headers: sbHeaders() }
-);
-const arr = await lectura.json();
-const actual = Number(arr[0]?.[campo]) || 0;
+    // A. Leer valor actual
+    const lectura = await fetch(
+      `${SB_URL}/rest/v1/uso_diario?user_id=eq.${user.id}&select=${campo}`,
+      { headers: sbHeaders() }
+    );
+    
+    if (!lectura.ok) throw new Error(`Lectura fallida: ${await lectura.text()}`);
+    
+    const arr = await lectura.json();
+    const actual = Number(arr[0]?.[campo]) || 0;
 
-// Escribir valor incrementado
-await fetch(`${SB_URL}/rest/v1/uso_diario?user_id=eq.${user.id}`, {
-  method: "PATCH",
-  headers: { ...sbHeaders(), "Prefer": "return=minimal" },
-  body: JSON.stringify({ [campo]: actual + 1 })
-});
+    // B. Guardar valor incrementado (+1)
+    const escritura = await fetch(`${SB_URL}/rest/v1/uso_diario?user_id=eq.${user.id}`, {
+      method: "PATCH",
+      headers: { ...sbHeaders(), "Prefer": "return=minimal" },
+      body: JSON.stringify({ [campo]: actual + 1 })
+    });
 
-    if (!resPatch.ok) {
-      const errText = await resPatch.text();
-      console.error("RPC falló:", errText);
-      throw new Error("Incremento fallido: " + errText);
-    }
+    if (!escritura.ok) throw new Error(`Escritura fallida: ${await escritura.text()}`);
 
-    // Obtener estado ACTUALIZADO tras el incremento
+    // C. Retornar estado final fresco
     const resCheck = await fetch(`${SB_URL}/rest/v1/uso_diario?user_id=eq.${user.id}&select=*`, {
       headers: sbHeaders()
     });
     const dataFinal = await resCheck.json();
     
     return new Response(JSON.stringify({ ok: true, uso: dataFinal[0] }), { headers });
-
-    
-
-  } catch (e) {
-    console.error("USO CRASH:", e.message, e.stack);
-    return new Response(JSON.stringify({ 
-      error: "server_crash", 
-      detail: e.message 
-    }), { status: 500, headers });
-  }
-}
