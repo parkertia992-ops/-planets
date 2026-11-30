@@ -2239,3 +2239,18 @@ body {
   0%, 100% { opacity: 1; }
   50%      { opacity: 0.45; }
 }
+
+/* ═══════ HAMBURGUESA: MISMO GRIS QUE + Y MIC ═══════ */
+.input-bar #menuBtn span {
+  background: #8a8a8a;            /* mismo gris neutro */
+  transition: background 0.2s ease;
+}
+
+.input-bar #menuBtn:hover {
+  background: rgba(0, 0, 0, 0.05) !important;
+  border-radius: 10px;
+}
+
+.input-bar #menuBtn:hover span {
+  background: #4a4a4a;            /* mismo gris oscuro del hover de los otros */
+}
