@@ -213,8 +213,11 @@ async function enviar() {
     const permiso = pedirPermisoMensaje();
     if (!permiso.ok) {
       const hora = new Date(permiso.reinicio).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
-      addMessage(text, "user");
-      addMessage("Llegaste a tus " + limiteActual() + " mensajes de hoy. Tu contador se reinicia mañana a las " + hora + ". ¿Quieres más? Mira el botón ✦ Premium. Ahí nos vemos.", "ai");
+            addMessage(text, "user");
+      addMessage("Llegaste a tus " + limiteActual() + " mensajes de hoy. Tu contador se reinicia mañana a las " + hora + ".", "ai");
+      if (typeof avisarPremium === "function") {
+        avisarPremium("¿Necesitas más mensajes HOY? Órbita te da 50 diarios · Galaxia 200.");
+      }
       return;
     }
   }
