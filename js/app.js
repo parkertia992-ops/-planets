@@ -185,9 +185,12 @@ userInput.addEventListener("keydown", (e) => {
     enviar();
   }
 });
+
 userInput.addEventListener("input", () => {
-  userInput.style.height = "auto";
-  userInput.style.height = Math.min(userInput.scrollHeight, 196) + "px";
+  userInput.style.height = "0px";   // colapso real para medir el texto completo
+  const alto = Math.min(userInput.scrollHeight - 28, 135); // -28 = padding, solo texto
+  userInput.style.height = alto + "px";
+  userInput.classList.toggle("lleno", userInput.scrollHeight - 28 > 135);
 });
 
 // Enviar con el botón
