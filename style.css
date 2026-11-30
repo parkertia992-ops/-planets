@@ -2305,17 +2305,18 @@ body {
   background: transparent;
 }
 
-/* ═══════ SUGERENCIAS DIARIAS (encima de la barra, alineadas) ═══════ */
+/* ═══════ SUGERENCIAS DIARIAS (color del planeta activo) ═══════ */
 #sugerenciasBar {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   padding: 0 16px 8px;
-  margin-left: 260px;           /* mismo margen que .input-bar (sidebar) */
+  margin-left: 260px;
+  --sug-color: #9D4EDD;         /* default violeta, JS lo cambia por planeta */
 }
 
 .sug-chip {
-  border: 1px solid rgba(157, 78, 221, 0.35);
+  border: 1px solid color-mix(in srgb, var(--sug-color) 40%, transparent);
   background: #ffffff;
   color: #555;
   border-radius: 999px;
@@ -2330,10 +2331,10 @@ body {
   max-width: 260px;
 }
 .sug-chip:hover {
-  border-color: #9D4EDD;
-  color: #7B2FBE;
-  background: rgba(157, 78, 221, 0.06);
-  box-shadow: 0 0 10px rgba(157, 78, 221, 0.15);
+  border-color: var(--sug-color);
+  color: var(--sug-color);
+  background: color-mix(in srgb, var(--sug-color) 7%, white);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--sug-color) 25%, transparent);
 }
 
 @media (max-width: 768px) {
