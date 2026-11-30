@@ -70,6 +70,9 @@ let audioChunks = [];
 let estaGrabando = false;
 
 
+
+let grabacionTimeout = null; // ← declarar aquí si no estaba arriba
+
 micBtn.addEventListener("click", async () => {
   if (estaGrabando) {
     detenerGrabacion();
@@ -77,10 +80,7 @@ micBtn.addEventListener("click", async () => {
   }
 
   try {
-    // Pedir permiso al micrófono
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    
-    // Configurar grabador (formato webm/opus es lo más compatible)
     mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
     audioChunks = [];
 
@@ -89,67 +89,49 @@ micBtn.addEventListener("click", async () => {
     };
 
     mediaRecorder.onstop = async () => {
-      // Detener pistas de audio para liberar el micro
       stream.getTracks().forEach(track => track.stop());
-      
-      // Crear Blob de audio
       const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-      
-      // Convertir a Base64 para mandar a la API
-      const reader = new FileReader();
-      reader.readAsDataURL(audioBlob);
-      reader.onloadend = async () => {
-        let base64Audio = reader.result.split(',')[1]; // Quitar prefijo "data:..."
-        
-        // Mostrar indicador visual de "Transcribiendo..."
-        userInput.placeholder = "🔄 Transcribiendo voz a texto...";
-        userInput.disabled = true;
 
-        try {
-          // LLAMADA A LA API DE AUDIO DE GROK
-          const res = await fetch("https://api.x.ai/v1/audio/transcriptions", {
-            method: "POST",
-            headers: {
-              "Authorization": "Bearer " + API_KEY
-            },
-            body: (() => {
-              const formData = new FormData();
-              formData.append("file", audioBlob, "audio.webm");
-              formData.append("model", "grok-asr-1"); // Modelo oficial de ASR de xAI
-              formData.append("language", "es"); // Forzar español para mayor precisión
-              return formData;
-            })()
-          });
+      userInput.placeholder = "🔄 Transcribiendo...";
+      userInput.disabled = true;
 
-          if (!res.ok) throw new Error(await res.text());
-          
-          const data = await res.json();
-          
-          // Poner el texto transcrito en el input
-          userInput.value = data.text || "";
-          userInput.focus();
-          
-        } catch (error) {
-          console.error("Error transcripción:", error);
-          userInput.value = "[Error al transcribir el audio]";
-        } finally {
-          userInput.placeholder = "Escibe tu pregunta...";
-          userInput.disabled = false;
-        }
-      };
+      try {
+        // Mandar al BACKEND invisible (no exponemos XAI_API_KEY)
+        const fd = new FormData();
+        fd.append("file", audioBlob, "audio.webm");
+
+        const res = await fetch("/api/transcribir", {
+          method: "POST",
+          body: fd
+        });
+
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+
+        userInput.value = data.texto || "";
+        userInput.focus();
+      } catch (error) {
+        console.error("Error transcripción:", error);
+        userInput.value = "";
+        userInput.placeholder = "No se pudo transcribir. Intenta de nuevo.";
+        setTimeout(() => {
+          userInput.placeholder = "Escribe tu pregunta...";
+        }, 3000);
+      } finally {
+        userInput.disabled = false;
+        if (!userInput.value) userInput.placeholder = "Escribe tu pregunta...";
+      }
     };
 
-     // Iniciar grabación
     mediaRecorder.start();
     estaGrabando = true;
     micBtn.classList.add("recording");
-    userInput.placeholder = "Grabando... haz click de nuevo para terminar.";
+    userInput.placeholder = "🔴 Grabando... click para terminar.";
 
-    // ═══ LÍMITE ESTRICTO: 90 segundos máximo por grabación ═══
     grabacionTimeout = setTimeout(() => {
       if (estaGrabando) detenerGrabacion();
     }, 90000);
-    
+
   } catch (err) {
     alert("No pude acceder al micrófono. Revisa los permisos de tu navegador.");
     console.error(err);
