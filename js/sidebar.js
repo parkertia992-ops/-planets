@@ -151,7 +151,6 @@ async function abrirConversacion(id) {
     else if (m.role === "assistant") {
       const div = addMessage("", "ai");
       div.innerHTML = renderMates(renderMarkdown(m.content));
-      div.classList.toggle("con-marco", !!div.querySelector(".md-titulo"));
       if (typeof barraAcciones === "function") barraAcciones(div, idxRestaurado);
     }
   }
