@@ -179,3 +179,51 @@ async function pedirPermisoNube(accion) {
     return { ok: false, error: e.message };
   }
 }
+
+// ═══════ FUNCIONES DE SOPORTE PARA LÍMITES (requeridas por app.js) ═══════
+
+/** Obtiene el límite de mensajes según el plan actual */
+function obtenerLimitePlan() {
+  const plan = (typeof window.planUsuario !== "undefined") ? window.planUsuario : "free";
+  if (plan === "galaxia") return 300;
+  if (plan === "orbita") return 100;
+  return 12; // Free por defecto
+}
+
+/** Constante de ventana temporal (24 horas en ms) */
+const VENTANA_MS = 24 * 60 * 60 * 1000;
+
+/** Actualiza el chip visual junto al botón de enviar */
+function actualizarContadorUI(usado, limite) {
+  // Buscamos el elemento donde muestras "X/Y". 
+  // Si usas un ID específico como #chipLimite, cámbialo aquí.
+  let chip = document.getElementById("chipLimite");
+  
+  // Si no existe, lo creamos dinámicamente dentro de la barra de inputs
+  if (!chip) {
+    chip = document.createElement("div");
+    chip.id = "chipLimite";
+    chip.style.cssText = "font-size:12px; color:#aaa; margin-right:8px; white-space:nowrap;";
+    
+    const barraInput = document.querySelector(".input-bar");
+    if (barraInput) {
+      // Insertarlo ANTES del botón de enviar o dentro del contenedor flexible
+      barraInput.insertBefore(chip, barraInput.firstChild);
+    }
+  }
+  
+  // Pintar los números
+  chip.textContent = `${usado}/${limite}`;
+  
+  // Estilos condicionales
+  if (usado >= limite) {
+    chip.style.color = "#ff4d4d"; // Rojo agotado
+    chip.title = "Límite alcanzado. Se reinicia mañana.";
+  } else if (usado >= limite - 2) {
+    chip.style.color = "#ffc145"; // Ámbar aviso
+    chip.title = "Te quedan pocos mensajes hoy.";
+  } else {
+    chip.style.color = "#9D4EDD"; // Violeta normal
+    chip.title = "Mensajes disponibles hoy.";
+  }
+}
