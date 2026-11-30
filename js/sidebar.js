@@ -220,7 +220,7 @@ document.getElementById("sidebarToggle").addEventListener("click", () => {
     
 // ── Arranque: sesión persistida o modal ──
 db.auth.onAuthStateChange((evento, session) => {
-  if (session && session.user) {
+ if (session && session.user) {
     usuarioActual = session.user;
     authOverlay.classList.add("oculto");
     if (userEmailSpan) userEmailSpan.textContent = session.user.email;
@@ -230,15 +230,17 @@ db.auth.onAuthStateChange((evento, session) => {
     // Cargar plan premium desde Supabase
     if (typeof cargarPlanUsuario === "function") cargarPlanUsuario();
     
-    // ⚠️ NO llamar sincronizarUso aquí explícitamente: 
-    // ya lo hace 'iniciarSistemaLimites' automáticamente al detectar usuarioActual
+    // ═══ FIX CRÍTICO: FORZAR SINCRONIZACIÓN INMEDIATA ═══
+    // No confiar solo en iniciarSistemaLimites: llamar directo aquí también
+    if (typeof sincronizarUso === "function") {
+        sincronizarUso().catch(e => console.error("Sync inmediato falló:", e));
+    }
     
     // Restaurar última conversación activa
     setTimeout(() => {
       if (typeof restaurarUltimaConv === "function") restaurarUltimaConv();
     }, 300);
-    
-  } else {
+} else {
     usuarioActual = null;
     conversacionActualId = null;
     authOverlay.classList.remove("oculto");
