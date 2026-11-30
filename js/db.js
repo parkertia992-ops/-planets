@@ -163,7 +163,7 @@ async function pedirPermisoNube(accion) {
     const { data: { session } } = await db.auth.getSession();
     if (!session || !session.access_token) return { ok: false, error: "no_session" };
     
-    const res = await fetch("/api/uso.js", {
+    const res = await fetch("/api/uso", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ 
