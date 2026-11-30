@@ -1,4 +1,4 @@
-// ═══════ PLANETS AI: QUICK PROMPTS GRIS (gpt-oss-20b, primera línea) ═══════
+// ═══════ PLANETS AI: QUICK PROMPTS CONTEXTUALES (gpt-oss-20b) ═══════
 export const config = { runtime: 'edge' };
 
 const TEMAS = {
@@ -10,23 +10,18 @@ const TEMAS = {
   neptuno:  "innovación, startups y design thinking"
 };
 
-const FALLBACK = {
-  tierra:   ["¿Qué es la célula?", "Fotosíntesis explicada", "ADN vs ARN", "Mitosis y meiosis", "Ciclo de Krebs", "Ecosistemas"],
-  mercurio: ["Derivadas básicas", "Integrales definidas", "Matrices y vectores", "Límites", "Probabilidad", "Series de Taylor"],
-  saturno:  ["Promesas en JS", "Recursión simple", "API REST básica", "CSS Grid vs Flex", "Git esencial", "Algoritmos O(n)"],
-  venus:    ["Enlace covalente", "Balanceo de ecuaciones", "pH y soluciones", "Electronegatividad", "Reacciones redox", "Estequiometría"],
-  martes:   ["Embudo AIDA", "Buyer persona", "CAC y LTV", "Copy persuasivo", "SEO on-page", "Anuncios Meta Ads"],
-  neptuno:  ["MVP barato", "Design thinking", "SCAMPER ideas", "Jobs to be done", "Océano azul", "Canvas modelo"]
-};
-
 export default async function handler(req) {
   if (req.method !== 'POST') return new Response('Solo POST', { status: 405 });
   const headers = { 'Content-Type': 'application/json' };
 
   try {
-    const { planeta } = await req.json();
+    const { planeta, primeraPalabra } = await req.json();
     const tema = TEMAS[planeta] || TEMAS.tierra;
-    const fallback = FALLBACK[planeta] || FALLBACK.tierra;
+
+    // Si no hay primera palabra, devolver vacío (no mostrar nada)
+    if (!primeraPalabra || primeraPalabra.trim().length < 2) {
+      return new Response(JSON.stringify({ prompts: [] }), { headers });
+    }
 
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
@@ -37,8 +32,8 @@ export default async function handler(req) {
       body: JSON.stringify({
         model: "openai/gpt-oss-20b",
         messages: [
-          { role: "system", content: `Genera exactamente 6 preguntas cortas que un estudiante curioso le haría a un experto en ${tema}. En español, máximo 5 palabras cada una, variadas, concretas e interesantes. Sin numeración, sin comillas, sin emojis. Responde SOLO un JSON: {"prompts":["...","...","...","...","...","..."]}` },
-          { role: "user", content: "Dame los 6 quick prompts." }
+          { role: "system", content: `Eres un experto en ${tema}. El usuario escribió "${primeraPalabra}" como primera palabra de su pregunta. Genera exactamente 5 continuaciones útiles para esa pregunta inicial. En español, máximo 8 palabras cada una, variadas, concretas e interesantes. Sin numeración, sin comillas, sin emojis. Responde SOLO un JSON: {"prompts":["...","...","...","...","..."]}` },
+          { role: "user", content: `Primera palabra: "${primeraPalabra}". Dame las 5 continuaciones.` }
         ],
         response_format: { type: "json_object" },
         reasoning_effort: "low",
@@ -52,13 +47,11 @@ export default async function handler(req) {
     const data = await res.json();
     const parsed = JSON.parse(data.choices?.[0]?.message?.content || "{}");
     let items = Array.isArray(parsed.prompts) ? parsed.prompts : [];
-    items = items.filter(s => typeof s === "string" && s.trim()).map(s => s.trim().slice(0, 60)).slice(0, 6);
-    if (items.length < 6) items = fallback;
+    items = items.filter(s => typeof s === "string" && s.trim()).map(s => s.trim().slice(0, 60)).slice(0, 5);
 
     return new Response(JSON.stringify({ prompts: items }), { headers });
 
   } catch {
-    const { planeta } = await req.json().catch(() => ({ planeta: "tierra" }));
-    return new Response(JSON.stringify({ prompts: FALLBACK[planeta] || FALLBACK.tierra }), { headers });
+    return new Response(JSON.stringify({ prompts: [] }), { headers });
   }
 }
