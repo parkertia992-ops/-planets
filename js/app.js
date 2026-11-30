@@ -1168,35 +1168,41 @@ enviar = async function() {
 // ═══════ CONTROL DE LÍMITES DIARIOS ═══════
 
 async function pedirPermisoMensaje() {
-  if (!usuarioActual) return { ok: true }; // invitado sin límite
+  if (!usuarioActual) return { ok: true };
   
   try {
+    const { data: { session } } = await db.auth.getSession();
+    if (!session?.access_token) return { ok: false, error: "no_session" };
+    
     const res = await fetch("/api/uso", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ 
-        userId: usuarioActual.id,
-        accion: "check_limit"
+        accessToken: session.access_token,
+        accion: "check"   // ← CORREGIDO: era "check_limit"
       })
     });
     
     if (!res.ok) throw new Error("HTTP " + res.status);
     const data = await res.json();
     
+    // Extraer valores reales de la respuesta del backend
+    const uso = data.uso || {};
+    const mensajesUsados = Number(uso.mensajes) || 0;
+    const limiteMensajes = obtenerLimitePlan(); // función que ya tienes
+    
     // Actualizar UI del contador
-    if (data.usado !== undefined && data.limite !== undefined) {
-      actualizarContadorUI(data.usado, data.limite);
-    }
+    actualizarContadorUI(mensajesUsados, limiteMensajes);
     
     return {
-      ok: data.puede_enviar,
-      usado: data.usado || 0,
-      limite: data.limite || 12,
-      reinicio: data.reinicio_hoy || Date.now() + 86400000
+      ok: mensajesUsados < limiteMensajes,
+      usado: mensajesUsados,
+      limite: limiteMensajes,
+      reinicio: Date.now() + VENTANA_MS // si necesitas calcular hora de reset
     };
   } catch (e) {
     console.error("pedirPermisoMensaje fail:", e);
-    return { ok: true }; // fallback: si falla, deja pasar
+    return { ok: true }; // fallback permisivo
   }
 }
 
@@ -1204,12 +1210,15 @@ async function confirmarGastoMensaje() {
   if (!usuarioActual) return { ok: true };
   
   try {
+    const { data: { session } } = await db.auth.getSession();
+    if (!session?.access_token) return { ok: false };
+    
     const res = await fetch("/api/uso", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ 
-        userId: usuarioActual.id,
-        accion: "increment"
+        accessToken: session.access_token,
+        accion: "add_msg"   // ← CORREGIDO: era "increment"
       })
     });
     
@@ -1217,18 +1226,21 @@ async function confirmarGastoMensaje() {
     const data = await res.json();
     
     // Refrescar contador visual tras incremento exitoso
-    if (data.nuevo_valor !== undefined) {
-      actualizarContadorUI(data.nuevo_valor, data.limite_actual || 12);
-    }
+    const uso = data.uso || {};
+    const nuevosMensajes = Number(uso.mensajes) || 0;
+    const limite = obtenerLimitePlan();
+    
+    actualizarContadorUI(nuevosMensajes, limite);
     
     return { ok: true };
   } catch (e) {
     console.error("confirmarGastoMensaje fail:", e);
-    return { ok: false }; // si falla, bloquear para no perder registro
+    return { ok: false };
   }
 }
 
 function actualizarContadorUI(usado, limite) {
+  // Busca el elemento donde muestras "X/Y" junto al botón enviar
   const contadorEl = document.querySelector(".contador-mensajes");
   if (contadorEl) {
     contadorEl.textContent = `${usado}/${limite}`;
