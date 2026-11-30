@@ -4,7 +4,7 @@
 
 // ═══════ COLOR DINÁMICO DE LA BARRA SEGÚN PLANETA ═══════
 function actualizarColorBarra() {
-  const input = document.querySelector(".input-bar input");
+  const input = document.getElementById("userInput");
   if (!input) return;
   
   let color = "#9D4EDD"; // Violeta por defecto (Tierra)
@@ -178,9 +178,16 @@ const messages = [
 
 let enviando = false;
 
-// Enviar con Enter
+// Enviar con Enter (Shift+Enter = salto de línea) + crecer solo
 userInput.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") enviar();
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();   // que Enter NO meta un salto antes de enviar
+    enviar();
+  }
+});
+userInput.addEventListener("input", () => {
+  userInput.style.height = "auto";
+  userInput.style.height = Math.min(userInput.scrollHeight, 160) + "px";
 });
 
 // Enviar con el botón
@@ -190,6 +197,7 @@ async function enviar() {
   const text = userInput.value.trim();
   if (text === "" || enviando) return;
   userInput.value = "";
+  userInput.style.height = "auto";
 
   // ═══ PORTERO: revisar ANTES de gastar Grok ═══
   if (typeof esPromptSeguro === "function") {
