@@ -16,17 +16,24 @@ function cuotasAdjuntos() {
 }
 
 // Sincronizar desde Supabase (llamar al login y cada minuto)
+
 async function sincronizarUso() {
   if (!usuarioActual) return;
   try {
     const r = await pedirPermisoNube("check");
     if (r && r.uso) {
       cacheUso = r.uso;
-      pintarChipLimite();
+      sincronizado = true; // ← MARCAR ÉXITO: Ya tenemos la verdad
+      pintarChipLimite();  // Ahora sí pinta los números reales
+      
       // Notificar a adjuntos.js si está cargado
       if (typeof actualizarCuotasVisibles === "function") actualizarCuotasVisibles();
     }
-  } catch {}
+  } catch (e) {
+    console.error("Sync fallo:", e);
+    // Si falla la red, mantenemos 'sincronizado' como estaba 
+    // (si era true, sigue mostrando lo último conocido; si era false, muestra ...)
+  }
 }
 
 // ── MENSAJES ──
@@ -78,18 +85,37 @@ async function confirmarGastoEnlaces(cantidad) {
 }
 
 // ── CHIP VISUAL ──
+let sincronizado = false; // ← NUEVA BANDERA GLOBAL
+
 function pintarChipLimite() {
   const LIMITE = limiteActual();
   let chip = document.getElementById("chipLimite");
+  
+  // Crear chip si no existe
   if (!chip) {
     chip = document.createElement("div");
     chip.id = "chipLimite";
     const barra = document.querySelector(".input-bar");
     if (barra) barra.appendChild(chip);
   }
+
+  // ═══ BLINDAJE ANTI-RESET ═══
+  // Si aún NO hemos bajado los datos reales de Supabase, mostrar cargando (...)
+  // NUNCA mostrar 0/X prematuramente.
+  if (!sincronizado && usuarioActual) {
+    chip.textContent = ".../" + LIMITE;
+    chip.classList.add("cargando-limite");
+    return; // Sale aquí, no toca cacheUso
+  }
+  
+  // Una vez sincronizado, usa los datos reales
   chip.textContent = cacheUso.mensajes + "/" + LIMITE;
+  chip.classList.remove("cargando-limite");
+  
+  // Estilos de aviso/agotado solo si ya sabemos la verdad
   chip.classList.toggle("aviso", cacheUso.mensajes >= LIMITE - 2 && cacheUso.mensajes < LIMITE);
   chip.classList.toggle("agotado", cacheUso.mensajes >= LIMITE);
+  
   if (cacheUso.mensajes >= LIMITE && cacheUso.ancla) {
     const h = new Date(new Date(cacheUso.ancla).getTime() + 86400000).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
     chip.title = "Se reinicia mañana a las " + h;
