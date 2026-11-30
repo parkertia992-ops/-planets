@@ -215,7 +215,7 @@ async function enviar() {
   const bienvenida = document.getElementById("bienvenida");
   
   if (bienvenida) bienvenida.remove();
-  sendMessage(text);
+    sendMessage(text, false, typeof tomarAdjunto === "function" ? tomarAdjunto() : null);
 }
 
 // Menú hamburguesa
@@ -918,13 +918,26 @@ function clavePlaneta() {
   return "tierra";
 }
 
-async function sendMessage(text, esReintento = false) {
+async function sendMessage(text, esReintento = false, adjunto = null) {
   enviando = true;
 
   // ═══ En reintento NO se duplica la burbuja ni el historial ═══
-  if (!esReintento) {
-    addMessage(text, "user");
-    messages.push({ role: "user", content: text });
+    if (!esReintento) {
+    const burbuja = addMessage(text, "user");
+    if (adjunto) {
+      if (adjunto.tipo === "imagen") {
+        const im = document.createElement("img");
+        im.className = "burbuja-img";
+        im.src = adjunto.data;
+        burbuja.prepend(im);
+      } else {
+        const ln = document.createElement("span");
+        ln.className = "burbuja-link";
+        ln.textContent = "🔗 " + adjunto.data;
+        burbuja.prepend(ln);
+      }
+    }
+    messages.push({ role: "user", content: text }); // historial sigue siendo texto plano (Supabase feliz)
   }
 
   const aiDiv = addMessage("...", "ai");
