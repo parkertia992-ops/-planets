@@ -216,7 +216,7 @@ async function enviar() {
             addMessage(text, "user");
       addMessage("Llegaste a tus " + limiteActual() + " mensajes de hoy. Tu contador se reinicia mañana a las " + hora + ".", "ai");
       if (typeof avisarPremium === "function") {
-        avisarPremium("¿Necesitas más mensajes HOY? Órbita te da 50 diarios · Galaxia 200.");
+        avisarPremium("¿Necesitas más mensajes HOY? Órbita te da 100 diarios · Galaxia 300.");
       }
       return;
     }
