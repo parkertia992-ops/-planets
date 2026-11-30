@@ -54,12 +54,16 @@ function pintarInsignia() {
         <div class="premium-plan galaxia">
           <h3>🌌 Galaxia</h3>
           <div class="premium-precio">$6.00<span>/mes</span></div>
-          <ul>
+
+                    <ul>
             <li><strong>200 mensajes</strong> al día</li>
+            <li><strong>80 imágenes</strong> al día · hasta 5 por mensaje</li>
+            <li><strong>60 enlaces</strong> al día · hasta 5 por mensaje</li>
             <li>Todo lo de Órbita</li>
             <li>Prioridad máxima en novedades</li>
             <li>Apoyas el proyecto al máximo 💜</li>
           </ul>
+            
           <button class="premium-pagar" data-plan="galaxia">Elegir Galaxia</button>
         </div>
       </div>
