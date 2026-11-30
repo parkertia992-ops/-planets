@@ -118,10 +118,12 @@ document.addEventListener("scroll", cerrarMenuConv, true);
 window.addEventListener("resize", cerrarMenuConv);
 
 // ── Abrir una conversación guardada ──
-async function abrirConversacion(id) {
+
+  async function abrirConversacion(id) {
   const conv = await cargarConversacion(id);
   if (!conv) return;
   conversacionActualId = conv.id;
+  guardarConvActiva(conv.id); // ← NUEVA: persistir al abrir manual
 
   const mapa = { tierra: typeof TIERRA !== "undefined" ? TIERRA : null,
     mercurio: typeof MERCURIO !== "undefined" ? MERCURIO : null,
