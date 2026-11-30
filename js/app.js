@@ -68,8 +68,6 @@ const micBtn = document.getElementById("micBtn");
 let mediaRecorder;
 let audioChunks = [];
 let estaGrabando = false;
-let estaGrabando = false;
-let grabacionTimeout = null; // ← nueva: controla el límite de 90s
 
 micBtn.addEventListener("click", async () => {
   if (estaGrabando) {
