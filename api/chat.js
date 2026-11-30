@@ -4,6 +4,7 @@ export const config = { runtime: 'edge' }; // Le dice a Vercel: "Ejecútame ráp
 // 1. TUS LLAVES SECRETAS (Nadie podrá verlas nunca)
 const XAI_KEY = process.env.XAI_API_KEY; 
 const GROQ_KEY = process.env.GROQ_API_KEY;
+const SERPER_KEY = process.env.SERPER_API_KEY;
 
 // 2. TUS SYSTEM PROMPTS OCULTOS (Copia aquí los textos que sacaste de tierra.js, mercurio.js...)
 const PROMPTS_SECRETOS = {
@@ -398,6 +399,44 @@ export default async function handler(req) {
         headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", "Connection": "keep-alive" }
       });
     }
+
+        // --- OJOS EN INTERNET: búsqueda Serper en tiempo real (solo si hace falta) ---
+    let contextoWeb = "";
+    const pideActualidad = /\b(hoy|ahora|actual(es)?|últim[oa]s?|reciente(s)?|noticias?|novedad(es)?|precio(s)?|cuánto (cuesta|vale)|este (año|mes|semana)|202[4-9]|acaba de|lanzamiento|estreno|tendencia(s)?|quién gan[oó]|resultado(s)? de)\b/i.test(mensaje);
+
+    if (SERPER_KEY && pideActualidad && mensaje.length > 8) {
+      try {
+        const resSerper = await fetch("https://google.serper.dev/search", {
+          method: "POST",
+          headers: {
+            "X-API-KEY": SERPER_KEY,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ q: mensaje.slice(0, 300), gl: "mx", hl: "es", num: 5 }),
+          signal: AbortSignal.timeout(8000)
+        });
+
+        if (resSerper.ok) {
+          const dataS = await resSerper.json();
+          const partes = [];
+
+          // Caja de respuesta directa de Google (si existe, es oro)
+          if (dataS.answerBox?.answer) partes.push("[Respuesta directa] " + dataS.answerBox.answer);
+          if (dataS.answerBox?.snippet) partes.push("[Respuesta directa] " + dataS.answerBox.snippet);
+
+          // Resultados orgánicos: título + fragmento + fecha si viene
+          for (const r of (dataS.organic || []).slice(0, 5)) {
+            const fecha = r.date ? ` (${r.date})` : "";
+            partes.push(`[Fuente web: ${r.title}${fecha}] ${r.snippet || ""}`);
+          }
+
+          if (partes.length) {
+            contextoWeb = "RESULTADOS DE BÚSQUEDA WEB EN TIEMPO REAL (úsalo como prioridad para datos actuales; menciónalo casualmente al final, estilo 'esto lo vi en [nombre del sitio]', sin pegar URLs):\n"
+              + partes.join("\n") + "\n\n";
+          }
+        }
+      } catch { /* Si Serper falla, Grok responde con lo que sabe. Nunca rompe el chat */ }
+    }
     
     // --- PREPARAR CONTEXTO PARA GROK ---
     const promptReal = PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra;
@@ -406,7 +445,7 @@ export default async function handler(req) {
     const mensajesParaGrok = [
       { role: "system", content: promptReal },
       ...(historial || []).slice(-8), // Últimos 8 turnos para ahorrar tokens
-      { role: "user", content: mensaje }
+      { role: "user", content: contextoWeb + mensaje }
     ];
 
     // --- LLAMADA A GROK (xAI) ---
