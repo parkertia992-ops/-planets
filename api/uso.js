@@ -98,40 +98,34 @@ export default async function handler(req) {
       return new Response(JSON.stringify({ ok: true, uso }), { headers });
     }
 
-    // ═══ INCREMENTO ATÓMICO SIN RPC ═══
+      // ═══ INCREMENTO ATÓMICO VIA RPC (Evita carreras) ═══
+    let campo = null;
+    if (accion === "add_msg") campo = "mensajes";
+    if (accion === "add_img") campo = "imagenes";
+    if (accion === "add_link") campo = "enlaces";
+
     if (!campo) throw new Error("Acción inválida");
 
-    // A. Leer valor actual específico
-    const lectura = await fetch(
-      `${SB_URL}/rest/v1/uso_diario?user_id=eq.${user.id}&select=${campo}`,
-      { headers: sbHeaders() }
-    );
-    
-    if (!lectura.ok) throw new Error(`Lectura fallida: ${await lectura.text()}`);
-    
-    const arr = await lectura.json();
-    const actual = Number(arr[0]?.[campo]) || 0;
-
-    // B. Guardar valor incrementado (+1)
-    await fetch(`${SB_URL}/rest/v1/uso_diario?user_id=eq.${user.id}`, {
-      method: "PATCH",
+    // Llamada directa a la función PostgreSQL
+    const resRpc = await fetch(`${SB_URL}/rest/v1/rpc/incrementar_campo`, {
+      method: "POST",
       headers: sbHeaders(),
-      body: JSON.stringify({ [campo]: actual + 1 })
+      body: JSON.stringify({
+        p_user_id: user.id,
+        p_campo: campo
+      })
     });
 
-    // C. Retornar estado final fresco
+    if (!resRpc.ok) {
+      const errText = await resRpc.text();
+      console.error("RPC Falló:", errText);
+      throw new Error(`Incremento fallido: ${errText}`);
+    }
+
+    // Retornar estado actualizado (opcional, para UI)
     const resCheck = await fetch(`${SB_URL}/rest/v1/uso_diario?user_id=eq.${user.id}&select=*`, {
       headers: sbHeaders()
     });
     const dataFinal = await resCheck.json();
     
     return new Response(JSON.stringify({ ok: true, uso: dataFinal[0] }), { headers });
-
-  } catch (e) {
-    console.error("USO CRASH:", e.message);
-    return new Response(JSON.stringify({ 
-      error: "server_crash", 
-      detail: e.message 
-    }), { status: 500, headers });
-  }
-}
