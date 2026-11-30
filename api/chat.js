@@ -405,7 +405,14 @@ export default async function handler(req) {
         })
       });
 
-      if (!resQwen.ok) throw new Error(`Error Qwen: ${resQwen.status}`);
+            if (!resQwen.ok) {
+        console.error("Qwen falló:", resQwen.status);
+        // No rompemos el chat: caemos a Grok normal (sin ver las imágenes, pero responde)
+      } else {
+        return new Response(resQwen.body, {
+          headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", "Connection": "keep-alive" }
+        });
+      }
 
       return new Response(resQwen.body, {
         headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", "Connection": "keep-alive" }
