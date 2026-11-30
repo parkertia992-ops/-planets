@@ -216,6 +216,8 @@ document.getElementById("sidebarToggle").addEventListener("click", () => {
   sidebarEl.classList.toggle("abierta");
 });
 
+
+    
 // ── Arranque: sesión persistida o modal ──
 db.auth.onAuthStateChange((evento, session) => {
   if (session && session.user) {
@@ -228,8 +230,8 @@ db.auth.onAuthStateChange((evento, session) => {
     // Cargar plan premium desde Supabase
     if (typeof cargarPlanUsuario === "function") cargarPlanUsuario();
     
-    // Cargar contador global desde Supabase (FIX DEL REFRESH)
-    if (typeof sincronizarUso === "function") sincronizarUso(); 
+    // ⚠️ NO llamar sincronizarUso aquí explícitamente: 
+    // ya lo hace 'iniciarSistemaLimites' automáticamente al detectar usuarioActual
     
     // Restaurar última conversación activa
     setTimeout(() => {
