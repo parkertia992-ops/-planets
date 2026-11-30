@@ -167,13 +167,7 @@ function nuevaConversacion() {
   pintarSidebar();
 }
 
-// ── Auth UI ──
-authToggle.addEventListener("click", () => {
-  modoRegistro = !modoRegistro;
-  authBtn.textContent = modoRegistro ? "Crear cuenta" : "Entrar";
-  authToggle.textContent = modoRegistro ? "Ya tengo cuenta" : "Crear cuenta nueva";
-  authMsg.textContent = "";
-});
+
 
 authBtn.addEventListener("click", async () => {
   const email = authEmail.value.trim();
