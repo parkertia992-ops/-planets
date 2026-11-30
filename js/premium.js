@@ -176,3 +176,16 @@ function pintarInsignia() {
     enviar.disabled = false;
   });
 })();
+
+// ═══════ AVISO PREMIUM (aparece cuando se agotan los límites) ═══════
+function avisarPremium(mensaje) {
+  const msg = document.getElementById("premiumMsg");
+  if (!msg) return;
+  msg.textContent = mensaje || "¿Necesitas más mensajes? Mira los planes premium.";
+  const modal = document.getElementById("premiumModal");
+  if (modal && modal.classList.contains("hidden")) {
+    modal.classList.remove("hidden");
+    // Scroll suave al aviso si el modal es alto
+    msg.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+}
