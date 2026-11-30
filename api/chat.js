@@ -327,7 +327,7 @@ export default async function handler(req) {
 
   try {
     const body = await req.json();
-    const { mensaje, planeta, historial, adjunto } = body;
+    const { mensaje, planeta, historial, adjuntos } = body;
 
     // --- SEGURIDAD INTERNA (Portero Groq) ---
     // Verificamos si el mensaje es ataque ANTES de gastar dinero en Grok
