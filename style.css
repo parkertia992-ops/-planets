@@ -2188,3 +2188,54 @@ body {
   .attach-panel, .link-modal { left: 16px; }
   #chipAdjunto { left: 70px; }
 }
+
+/* ═══════ + Y MICRÓFONO: GRISES, SIN CÍRCULO (estilo usuario) ═══════ */
+.input-bar #plusBtn,
+.input-bar #micBtn {
+  width: 40px;
+  height: 48px;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 10px;
+  color: #8a8a8a;                 /* gris neutro */
+  box-shadow: none !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.input-bar #plusBtn svg,
+.input-bar #micBtn svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* Hover: gris más oscuro + fondito apenas visible, nada de neón */
+.input-bar #plusBtn:hover,
+.input-bar #micBtn:hover {
+  background: rgba(0, 0, 0, 0.05) !important;
+  color: #4a4a4a;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+/* El + abierto (cuando el panel está visible): un poco más oscuro */
+.input-bar #plusBtn.abierto {
+  color: #4a4a4a;
+}
+
+/* Grabando: se pone rojo suave para que se note, sin círculo blanco */
+.input-bar #micBtn.recording {
+  background: transparent !important;
+  border: none !important;
+  color: #E63976;
+  box-shadow: none !important;
+  animation: pulso-gris 1.5s infinite;
+}
+
+@keyframes pulso-gris {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.45; }
+}
