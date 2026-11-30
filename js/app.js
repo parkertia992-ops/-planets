@@ -69,6 +69,7 @@ let mediaRecorder;
 let audioChunks = [];
 let estaGrabando = false;
 
+
 micBtn.addEventListener("click", async () => {
   if (estaGrabando) {
     detenerGrabacion();
