@@ -89,28 +89,17 @@ async function borrarConversacion(id) {
   if (typeof pintarSidebar === "function") pintarSidebar();
 }
 
-// ── Grok bautiza el chat con un nombre corto ──
+// ── El backend bautiza el chat con un nombre corto ──
 async function generarTitulo(primerMensaje, primeraRespuesta) {
   try {
-    const res = await fetch("https://api.x.ai/v1/chat/completions", {
+    const res = await fetch("/api/titulo", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + API_KEY },
-      body: JSON.stringify({
-        model: MODEL,
-        messages: [
-          { role: "system", content: "Genera un título de máximo 5 palabras para esta conversación. Resume el tema central, no repitas la pregunta literal. Sin comillas, sin punto final, sin emojis. Responde SOLO el título, nada más." },
-          { role: "user", content: "Usuario: " + primerMensaje.slice(0, 300) + "\n\nIA: " + (primeraRespuesta || "").slice(0, 300) }
-        ],
-        max_tokens: 20,
-        temperature: 0.3
-      })
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ primero: primerMensaje, respuesta: primeraRespuesta })
     });
     if (!res.ok) return null;
     const data = await res.json();
-    let titulo = (data.choices[0].message.content || "").trim()
-      .replace(/^["'«]+|["'»]+$/g, "")
-      .replace(/[.\s]+$/, "")
-      .slice(0, 60);
-    return titulo || null;
+    return data.titulo || null;
   } catch { return null; }
 }
+  
