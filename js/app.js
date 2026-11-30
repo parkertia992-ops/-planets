@@ -172,6 +172,7 @@ const messages = [
 ];
 
 let enviando = false;
+let controllerActual = null; // ← NUEVA: guarda el "abortador" de fetch
 
 // Enviar con Enter (Shift+Enter = salto de línea) + crecer solo
 userInput.addEventListener("keydown", (e) => {
@@ -188,8 +189,14 @@ userInput.addEventListener("input", () => {
   userInput.classList.toggle("lleno", userInput.scrollHeight - 28 > 135);
 });
 
-// Enviar con el botón
-sendBtn.addEventListener("click", enviar);
+// Botón dual: enviar o DETENER según estado
+sendBtn.addEventListener("click", () => {
+  if (enviando && controllerActual) {
+    controllerActual.abort(); // Frena la conexión con Grok/Qwen YA
+  } else {
+    enviar();
+  }
+});
 
 async function enviar() {
   const text = userInput.value.trim();
@@ -976,12 +983,22 @@ async function sendMessage(text, esReintento = false, adjuntos = []) {
       .slice(0, -1)
       .map(m => ({ role: m.role, content: m.content }));
 
-    // 3. Llamada al backend en streaming
-    const res = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mensaje: mensajeFinal, planeta: clavePlaneta(), historial, adjuntos })
-    });
+    // 3. Llamada al backend en streaming (con botón de detener activo)
+    controllerActual = new AbortController();
+    sendBtn.classList.add("deteniendo"); // ← Cambia a cuadrado gris
+
+    let res;
+    try {
+      res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mensaje: mensajeFinal, planeta: clavePlaneta(), historial, adjuntos }),
+        signal: controllerActual.signal // ← La magia: permite abortar
+      });
+    } catch (e) {
+      if (e.name === "AbortError") throw e; // ← Re-lanza si fue el usuario quien frenó
+      throw new Error(`Error ${res?.status || 'red'}`);
+    }
 
     if (!res.ok) {
       const errData = await res.json().catch(() => ({}));
@@ -992,6 +1009,7 @@ async function sendMessage(text, esReintento = false, adjuntos = []) {
     aiDiv.innerHTML = "";
 
     const reader = res.body.getReader();
+    
     const decoder = new TextDecoder("utf-8");
     let buffer = "";
 
@@ -1033,8 +1051,23 @@ async function sendMessage(text, esReintento = false, adjuntos = []) {
     console.error("Error en sendMessage:", err);
     aiDiv.classList.remove("cargando");
     aiDiv.textContent = "Tuve un problema conectando con el servidor. Intenta de nuevo.";
+    } catch (err) {
+    console.error("Error en sendMessage:", err);
+    aiDiv.classList.remove("cargando");
+    if (err.name === "AbortError") {
+      // El usuario frenó manualmente: mostrar lo alcanzado hasta ahora + aviso discreto
+      if (!reply.trim()) {
+        aiDiv.textContent = "Respuesta detenida.";
+      } else {
+        aiDiv.innerHTML = renderMates(renderMarkdown(reply)) + '<div class="md-detenido">⏹ Respuesta detenida</div>';
+      }
+    } else {
+      aiDiv.textContent = "Tuve un problema conectando con el servidor. Intenta de nuevo.";
+    }
   } finally {
     enviando = false;
+    controllerActual = null;
+    sendBtn.classList.remove("deteniendo"); // ← Vuelve al ➢ normal
     chat.scrollTop = chat.scrollHeight;
   }
 }
