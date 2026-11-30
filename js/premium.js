@@ -41,8 +41,10 @@ function pintarInsignia() {
         <div class="premium-plan orbita">
           <h3>✦ Órbita</h3>
           <div class="premium-precio">$2.99<span>/mes</span></div>
-          <ul>
+                   <ul>
             <li><strong>50 mensajes</strong> al día</li>
+            <li><strong>30 imágenes</strong> al día · hasta 5 por mensaje</li>
+            <li><strong>20 enlaces</strong> al día · hasta 3 por mensaje</li>
             <li>Insignia ✦ de miembro</li>
             <li>Acceso anticipado a planetas nuevos</li>
             <li>Soporte prioritario</li>
