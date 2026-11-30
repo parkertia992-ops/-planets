@@ -1167,6 +1167,17 @@ enviar = async function() {
 
 // ═══════ CONTROL DE LÍMITES DIARIOS ═══════
 
+/** Obtiene el límite según plan actual */
+function obtenerLimitePlan() {
+  const plan = (typeof window.planUsuario !== "undefined") ? window.planUsuario : "free";
+  if (plan === "galaxia") return 300;
+  if (plan === "orbita") return 100;
+  return 12; // Free
+}
+
+/** Constante ventana temporal */
+const VENTANA_MS = 24 * 60 * 60 * 1000;
+
 async function pedirPermisoMensaje() {
   if (!usuarioActual) return { ok: true };
   
@@ -1179,30 +1190,28 @@ async function pedirPermisoMensaje() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ 
         accessToken: session.access_token,
-        accion: "check"   // ← CORREGIDO: era "check_limit"
+        accion: "check"
       })
     });
     
     if (!res.ok) throw new Error("HTTP " + res.status);
     const data = await res.json();
     
-    // Extraer valores reales de la respuesta del backend
     const uso = data.uso || {};
     const mensajesUsados = Number(uso.mensajes) || 0;
-    const limiteMensajes = obtenerLimitePlan(); // función que ya tienes
+    const limiteMensajes = obtenerLimitePlan();
     
-    // Actualizar UI del contador
     actualizarContadorUI(mensajesUsados, limiteMensajes);
     
     return {
       ok: mensajesUsados < limiteMensajes,
       usado: mensajesUsados,
       limite: limiteMensajes,
-      reinicio: Date.now() + VENTANA_MS // si necesitas calcular hora de reset
+      reinicio: Date.now() + VENTANA_MS
     };
   } catch (e) {
     console.error("pedirPermisoMensaje fail:", e);
-    return { ok: true }; // fallback permisivo
+    return { ok: true }; // fallback permisivo si falla red
   }
 }
 
@@ -1218,14 +1227,13 @@ async function confirmarGastoMensaje() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ 
         accessToken: session.access_token,
-        accion: "add_msg"   // ← CORREGIDO: era "increment"
+        accion: "add_msg"
       })
     });
     
     if (!res.ok) throw new Error("HTTP " + res.status);
     const data = await res.json();
     
-    // Refrescar contador visual tras incremento exitoso
     const uso = data.uso || {};
     const nuevosMensajes = Number(uso.mensajes) || 0;
     const limite = obtenerLimitePlan();
@@ -1240,9 +1248,37 @@ async function confirmarGastoMensaje() {
 }
 
 function actualizarContadorUI(usado, limite) {
-  // Busca el elemento donde muestras "X/Y" junto al botón enviar
-  const contadorEl = document.querySelector(".contador-mensajes");
-  if (contadorEl) {
-    contadorEl.textContent = `${usado}/${limite}`;
+  // Busca #chipLimite primero (tu estructura original), luego .contador-mensajes como fallback
+  let chip = document.getElementById("chipLimite");
+  
+  if (!chip) {
+    chip = document.querySelector(".contador-mensajes");
+  }
+  
+  if (!chip) {
+    // Si no existe NINGÚN elemento, crearlo dinámicamente dentro de la barra input
+    chip = document.createElement("div");
+    chip.id = "chipLimite";
+    chip.style.cssText = "font-size:12px;color:#9D4EDD;margin-right:8px;white-space:nowrap;font-weight:bold;";
+    
+    const barraInput = document.querySelector(".input-bar");
+    if (barraInput) {
+      barraInput.insertBefore(chip, barraInput.firstChild);
+    }
+  }
+  
+  // Pintar números reales
+  chip.textContent = `${usado}/${limite}`;
+  
+  // Estilos condicionales visuales
+  if (usado >= limite) {
+    chip.style.color = "#ff4d4d"; // Rojo agotado
+    chip.title = "Límite alcanzado. Se reinicia mañana.";
+  } else if (usado >= limite - 2) {
+    chip.style.color = "#ffc145"; // Ámbar aviso
+    chip.title = "Te quedan pocos mensajes hoy.";
+  } else {
+    chip.style.color = "#9D4EDD"; // Violeta normal
+    chip.title = "Mensajes disponibles hoy.";
   }
 }
