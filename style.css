@@ -2867,26 +2867,28 @@ body {
   }
 }
 
-/* ═══════ BOTÓN DETENER (cuadrado gris) ═══════ */
+/* ═══════ BOTÓN DETENER (cuadrado gris) - VERSIÓN ROBUSTA ═══════ */
 #sendBtn.deteniendo {
-  background: #666 !important; /* Gris medio, nunca negro */
+  background-color: #888 !important; /* Gris medio visible sobre cualquier fondo */
+  background-image: none !important; /* Mata el gradiente violeta si existe */
+  border-color: #888 !important;
   box-shadow: none !important;
-  color: transparent;          /* Oculta el ➢ */
-  position: relative;
-}
-#sendBtn.deteniendo::after {
-  content: "";
-  position: absolute;
-  top: 50%; left: 50%;
-  transform: translate(-50%, -50%);
-  width: 14px; height: 14px;   /* Cuadrado perfecto */
-  background: #fff;            /* Blanco sobre gris = contraste claro */
-  border-radius: 3px;          /* Bordes ligeramente redondeados */
+  color: transparent !important;     /* Oculta el texto/icono ➢ */
+  position: relative !important;     /* Asegura contexto para ::after */
+  overflow: hidden;                  /* Evita desbordes raros */
 }
 
-.md-detenido {
-  margin-top: 8px;
-  font-size: 12px;
-  color: #999;
-  font-style: italic;
+/* El cuadrado blanco dentro del botón gris */
+#sendBtn.deteniendo::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  width: 14px !important;
+  height: 14px !important;
+  background-color: #ffffff !important; /* Cuadradito blanco puro */
+  border-radius: 3px !important;        /* Bordes suaves pero cuadrados */
+  z-index: 10 !important;               /* Por encima de todo lo demás */
 }
