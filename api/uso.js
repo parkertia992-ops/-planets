@@ -1,4 +1,4 @@
-// ═══════ PLANETS AI: CONTADOR GLOBAL EN NUBE (versión blindada v2) ═══════
+// ═══════ PLANETS AI: CONTADOR GLOBAL EN NUBE (Versión Final Estable) ═══════
 export const config = { runtime: 'edge' };
 
 const SB_URL = "https://koaojvrtqcowbrphycnb.supabase.co";
@@ -10,9 +10,9 @@ function sbHeaders() {
   
   return {
     "apikey": key,
-    "Authorization": "Bearer " + key, // Siempre service_role para escritura total
+    "Authorization": "Bearer " + key,
     "Content-Type": "application/json",
-    "Prefer": "return=representation" // Devuelve datos tras update
+    "Prefer": "return=representation"
   };
 }
 
@@ -62,7 +62,7 @@ export default async function handler(req) {
       
       const arr = await lectura.json();
       
-      // Si NO existe fila, CREARLA AHORA MISMO (con service_key ignorando RLS)
+      // Si NO existe fila, CREARLA AHORA MISMO
       if (!arr[0]) {
         await fetch(`${SB_URL}/rest/v1/uso_diario`, {
           method: "POST",
@@ -75,7 +75,6 @@ export default async function handler(req) {
             ancla: new Date().toISOString() 
           })
         });
-        // Retornar estado inicial
         return new Response(JSON.stringify({ ok: true, uso: { user_id: user.id, mensajes: 0, imagenes: 0, enlaces: 0, ancla: new Date().toISOString() } }), { headers });
       }
       
@@ -98,34 +97,42 @@ export default async function handler(req) {
       return new Response(JSON.stringify({ ok: true, uso }), { headers });
     }
 
-      // ═══ INCREMENTO ATÓMICO VIA RPC (Evita carreras) ═══
-    let campo = null;
-    if (accion === "add_msg") campo = "mensajes";
-    if (accion === "add_img") campo = "imagenes";
-    if (accion === "add_link") campo = "enlaces";
-
+    // ═══ INCREMENTO VIA PATCH SIMPLE (Sin RPC complicada) ═══
     if (!campo) throw new Error("Acción inválida");
 
-    // Llamada directa a la función PostgreSQL
-    const resRpc = await fetch(`${SB_URL}/rest/v1/rpc/incrementar_campo`, {
-      method: "POST",
+    // A. Leer valor actual específico
+    const lectura = await fetch(
+      `${SB_URL}/rest/v1/uso_diario?user_id=eq.${user.id}&select=${campo}`,
+      { headers: sbHeaders() }
+    );
+    
+    if (!lectura.ok) throw new Error(`Lectura fallida: ${await lectura.text()}`);
+    
+    const arr = await lectura.json();
+    const actual = Number(arr[0]?.[campo]) || 0;
+
+    // B. Guardar valor incrementado (+1)
+    const escritura = await fetch(`${SB_URL}/rest/v1/uso_diario?user_id=eq.${user.id}`, {
+      method: "PATCH",
       headers: sbHeaders(),
-      body: JSON.stringify({
-        p_user_id: user.id,
-        p_campo: campo
-      })
+      body: JSON.stringify({ [campo]: actual + 1 })
     });
 
-    if (!resRpc.ok) {
-      const errText = await resRpc.text();
-      console.error("RPC Falló:", errText);
-      throw new Error(`Incremento fallido: ${errText}`);
-    }
+    if (!escritura.ok) throw new Error(`Escritura fallida: ${await escritura.text()}`);
 
-    // Retornar estado actualizado (opcional, para UI)
+    // C. Retornar estado final fresco
     const resCheck = await fetch(`${SB_URL}/rest/v1/uso_diario?user_id=eq.${user.id}&select=*`, {
       headers: sbHeaders()
     });
     const dataFinal = await resCheck.json();
     
     return new Response(JSON.stringify({ ok: true, uso: dataFinal[0] }), { headers });
+
+  } catch (e) {
+    console.error("USO CRASH:", e.message);
+    return new Response(JSON.stringify({ 
+      error: "server_crash", 
+      detail: e.message 
+    }), { status: 500, headers });
+  }
+}
