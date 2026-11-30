@@ -1034,9 +1034,10 @@ async function sendMessage(text, esReintento = false, adjuntos = []) {
 // ═══ Sugerencias del día al arrancar ═══
 if (typeof actualizarSugerencias === "function") actualizarSugerencias(clavePlaneta());
 
-// ═══════ QUICK PROMPTS GRIS (encima del input, primera línea) ═══════
+// ═══════ QUICK PROMPTS CONTEXTUALES (lista vertical, misma ancho input) ═══════
 let quickContenedor = null;
 let quickTimer = null;
+let ultimaPalabraProcesada = "";
 
 function crearQuickBarra() {
   if (quickContenedor) return quickContenedor;
@@ -1048,30 +1049,39 @@ function crearQuickBarra() {
   return quickContenedor;
 }
 
-async function cargarQuickPrompts(planetaClave) {
+async function cargarQuickPromptsContextuales(planetaClave, primeraPalabra) {
   const barra = crearQuickBarra();
-  barra.innerHTML = '<span class="quick-loading">...</span>';
+  
+  // Si la primera palabra cambió, limpiar y cargar nuevas
+  if (primeraPalabra !== ultimaPalabraProcesada) {
+    ultimaPalabraProcesada = primeraPalabra;
+    
+    if (!primeraPalabra || primeraPalabra.length < 2) {
+      barra.innerHTML = "";
+      return;
+    }
 
-  try {
-    const res = await fetch("/api/quick", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ planeta: planetaClave })
-    });
-    const data = await res.json();
-    const prompts = (data.prompts || []).slice(0, 6);
-    pintarQuick(prompts);
-  } catch {
-    pintarQuick(["Hola", "¿Qué eres?", "Ayuda", "Biología", "Célula", "ADN"]);
+    try {
+      const res = await fetch("/api/quick", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ planeta: planetaClave, primeraPalabra })
+      });
+      const data = await res.json();
+      const prompts = (data.prompts || []).slice(0, 5);
+      pintarQuickVertical(prompts);
+    } catch {
+      barra.innerHTML = "";
+    }
   }
 }
 
-function pintarQuick(items) {
+function pintarQuickVertical(items) {
   const barra = crearQuickBarra();
   barra.innerHTML = "";
   items.forEach(texto => {
     const chip = document.createElement("button");
-    chip.className = "quick-chip";
+    chip.className = "quick-chip-vertical";
     chip.type = "button";
     chip.textContent = texto;
     chip.addEventListener("click", () => {
@@ -1083,17 +1093,23 @@ function pintarQuick(items) {
   });
 }
 
-// Detectar SOLO la PRIMERA LÍNEA del input para regenerar
+// Detectar SOLO la PRIMERA PALABRA del input para regenerar
 userInput.addEventListener("input", () => {
   clearTimeout(quickTimer);
   quickTimer = setTimeout(() => {
     const primeraLinea = userInput.value.split("\n")[0].trim();
-    if (primeraLinea.length >= 3) {
-      // Aquí podrías llamar a /api/quick-contextual si quieres personalizar por texto
-      // Por ahora mantenemos los 6 genéricos del planeta
+    const primeraPalabra = primeraLinea.split(/\s+/)[0] || "";
+    if (typeof clavePlaneta === "function") {
+      cargarQuickPromptsContextuales(clavePlaneta(), primeraPalabra);
     }
   }, 800);
 });
 
-// Cargar al arrancar
-if (typeof clavePlaneta === "function") cargarQuickPrompts(clavePlaneta());
+// Limpiar cuando se envía el mensaje
+const _enviarOriginal = enviar;
+enviar = async function() {
+  await _enviarOriginal.apply(this, arguments);
+  const barra = document.getElementById("quickBar");
+  if (barra) barra.innerHTML = "";
+  ultimaPalabraProcesada = "";
+};
