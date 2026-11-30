@@ -252,6 +252,7 @@ document.querySelectorAll(".planet-card").forEach(card => {
     planetPanel.classList.add("hidden");
     
     actualizarColorBarra(); // ← NUEVA LÍNEA PARA CAMBIAR EL BORDE
+if (typeof actualizarSugerencias === "function") actualizarSugerencias(clavePlaneta());
   });
 });
 
@@ -1031,3 +1032,6 @@ async function sendMessage(text, esReintento = false, adjunto = null) {
     chat.scrollTop = chat.scrollHeight;
   }
 }
+
+// ═══ Sugerencias del día al arrancar ═══
+if (typeof actualizarSugerencias === "function") actualizarSugerencias(clavePlaneta());
