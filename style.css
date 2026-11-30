@@ -2258,6 +2258,8 @@ body {
 /* ═══════ TEXTAREA MULTILÍNEA (Enter envía, Shift+Enter salto) ═══════ */
 .input-bar textarea#userInput {
   flex: 1;
+  box-sizing: content-box;        /* ← EL FIX: height mide solo el texto, sin padding */
+  height: 22px;                   /* 1 línea exacta al arrancar */
   padding: 14px 18px;
   border-radius: 24px;
   border: 1px solid transparent;
@@ -2267,17 +2269,21 @@ body {
   font-family: inherit;
   outline: none;
   resize: none;
-  overflow-y: auto;
-  max-height: 196px;              /* 6 líneas visibles, luego scroll */
+  overflow-y: hidden;             /* scroll OCULTO mientras crece */
+  max-height: 135px;              /* 6 líneas × 22.4px = 134.4 → recién ahí scroll */
   line-height: 1.4;
   transition: border-color 0.3s ease, box-shadow 0.3s ease;
 
-  /* Scroll morado como el del chat */
   scrollbar-width: thin;
   scrollbar-color: rgba(157, 78, 221, 0.35) transparent;
 }
 .input-bar textarea#userInput:focus {
   box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.05);
+}
+
+/* Cuando llega al tope de 6 líneas, recién aparece el scroll morado */
+.input-bar textarea#userInput.lleno {
+  overflow-y: auto;
 }
 
 /* Chrome, Edge, Brave */
@@ -2286,7 +2292,7 @@ body {
 }
 .input-bar textarea#userInput::-webkit-scrollbar-track {
   background: transparent;
-  margin: 10px 0;                 /* que no toque los bordes redondeados */
+  margin: 10px 0;
 }
 .input-bar textarea#userInput::-webkit-scrollbar-thumb {
   background: rgba(157, 78, 221, 0.35);
@@ -2297,9 +2303,4 @@ body {
 }
 .input-bar textarea#userInput::-webkit-scrollbar-corner {
   background: transparent;
-}
-
-/* La burbuja del usuario respeta párrafos y código pegado */
-.msg-user {
-  white-space: pre-wrap;
 }
