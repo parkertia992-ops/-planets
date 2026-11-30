@@ -218,18 +218,20 @@ document.getElementById("sidebarToggle").addEventListener("click", () => {
 
 // ── Arranque: sesión persistida o modal ──
 db.auth.onAuthStateChange((evento, session) => {
-  if (session && session.user) {
-   usuarioActual = session.user;
-   authOverlay.classList.add("oculto");
-   if (userEmailSpan) userEmailSpan.textContent = session.user.email;
-   pintarSidebar();
-   if (typeof cargarPlanUsuario === "function") cargarPlanUsuario();
-   if (typeof pintarChipLimite === "function") pintarChipLimite();
-   
-   // ═══ NUEVO: restaurar última conversación al entrar ═══
-   setTimeout(() => {
-     if (typeof restaurarUltimaConv === "function") restaurarUltimaConv();
-   }, 300);
+  async function sincronizarUso() {
+  if (!usuarioActual) return;
+  try {
+    const r = await pedirPermisoNube("check");
+    if (r && r.uso) {
+      cacheUso = r.uso; // ← Esto sobreescribe el cache local con los datos REALES de la nube
+      pintarChipLimite(); // Refresca el chip inmediatamente
+      if (typeof actualizarCuotasVisibles === "function") actualizarCuotasVisibles();
+    }
+  } catch (e) {
+    console.error("Sync uso fail:", e);
+    // Si falla la red, mantenemos el último cache conocido (no resetear a 0)
+  }
+}
        // ═══ NUEVO: cargar contador global de la nube ═══
    if (typeof sincronizarUso === "function") sincronizarUso();
  } else {
