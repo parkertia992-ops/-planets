@@ -1165,17 +1165,16 @@ enviar = async function() {
   ultimaPalabraProcesada = "";
 };
 
-// ═══════ SISTEMA DE LÍMITES UNIFICADO (SOLO APP.JS) ═══════
+// ═══════ SISTEMA UNIFICADO DE LÍMITES (SOLO EN APP.JS) ═══════
 
 function obtenerLimitePlan() {
   const plan = (typeof window.planUsuario !== "undefined") ? window.planUsuario : "free";
   if (plan === "galaxia") return 300;
   if (plan === "orbita") return 100;
-  return 12;
+  return 12; // Free
 }
 
 async function validarYRegistrarUso(textoOriginal) {
-  // Si no hay usuario, permitir libremente (modo invitado sin límite estricto aún)
   if (!usuarioActual) return { ok: true };
 
   try {
@@ -1226,7 +1225,6 @@ async function validarYRegistrarUso(textoOriginal) {
 
   } catch (err) {
     console.error("Fallo crítico en límites:", err);
-    // En caso de error de red/backend, permitimos pasar pero avisamos
     return { ok: true, warning: "Servidor lento, intentando continuar..." };
   }
 }
@@ -1234,7 +1232,6 @@ async function validarYRegistrarUso(textoOriginal) {
 function pintarChipVisual(usado, limite) {
   let chip = document.getElementById("chipLimite");
   
-  // Crear si no existe dentro de la barra input
   if (!chip) {
     chip = document.createElement("div");
     chip.id = "chipLimite";
@@ -1242,7 +1239,6 @@ function pintarChipVisual(usado, limite) {
     
     const barraInput = document.querySelector(".input-bar");
     if (barraInput) {
-      // Insertarlo justo antes del botón enviar o después del textarea
       const sendBtn = document.getElementById("sendBtn");
       if (sendBtn) barraInput.insertBefore(chip, sendBtn);
       else barraInput.appendChild(chip);
@@ -1251,7 +1247,6 @@ function pintarChipVisual(usado, limite) {
 
   chip.textContent = `${usado}/${limite}`;
   
-  // Colores dinámicos
   if (usado >= limite) {
     chip.style.color = "#ff4d4d";
     chip.style.background = "rgba(255,77,77,0.1)";
@@ -1264,7 +1259,7 @@ function pintarChipVisual(usado, limite) {
   }
 }
 
-// Integración directa en enviar()
+// Integración directa en enviar(): sobrescribir para usar NUEVO sistema
 const _enviarViejo = enviar;
 enviar = async function() {
   const text = userInput.value.trim();
