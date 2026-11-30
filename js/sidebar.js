@@ -218,23 +218,25 @@ document.getElementById("sidebarToggle").addEventListener("click", () => {
 
 // ── Arranque: sesión persistida o modal ──
 db.auth.onAuthStateChange((evento, session) => {
-  async function sincronizarUso() {
-  if (!usuarioActual) return;
-  try {
-    const r = await pedirPermisoNube("check");
-    if (r && r.uso) {
-      cacheUso = r.uso; // ← Esto sobreescribe el cache local con los datos REALES de la nube
-      pintarChipLimite(); // Refresca el chip inmediatamente
-      if (typeof actualizarCuotasVisibles === "function") actualizarCuotasVisibles();
-    }
-  } catch (e) {
-    console.error("Sync uso fail:", e);
-    // Si falla la red, mantenemos el último cache conocido (no resetear a 0)
-  }
-}
-       // ═══ NUEVO: cargar contador global de la nube ═══
-   if (typeof sincronizarUso === "function") sincronizarUso();
- } else {
+  if (session && session.user) {
+    usuarioActual = session.user;
+    authOverlay.classList.add("oculto");
+    if (userEmailSpan) userEmailSpan.textContent = session.user.email;
+    
+    pintarSidebar();
+    
+    // Cargar plan premium desde Supabase
+    if (typeof cargarPlanUsuario === "function") cargarPlanUsuario();
+    
+    // Cargar contador global desde Supabase (FIX DEL REFRESH)
+    if (typeof sincronizarUso === "function") sincronizarUso(); 
+    
+    // Restaurar última conversación activa
+    setTimeout(() => {
+      if (typeof restaurarUltimaConv === "function") restaurarUltimaConv();
+    }, 300);
+    
+  } else {
     usuarioActual = null;
     conversacionActualId = null;
     authOverlay.classList.remove("oculto");
@@ -245,42 +247,3 @@ db.auth.onAuthStateChange((evento, session) => {
     if (typeof mostrarBienvenida === "function") mostrarBienvenida();
   }
 });
-
-// ── Ojito: mostrar/ocultar contraseña ──
-const togglePassBtn = document.getElementById("togglePass");
-if (togglePassBtn) {
-  togglePassBtn.addEventListener("click", () => {
-    const viendo = authPass.type === "text";
-    authPass.type = viendo ? "password" : "text";
-    togglePassBtn.classList.toggle("viendo", !viendo);
-    togglePassBtn.title = viendo ? "Mostrar contraseña" : "Ocultar contraseña";
-    authPass.focus();
-  });
-}
-
-// ═══════ RESPONSIVE: backdrop del sidebar + autocerrado ═══════
-(function () {
-  const sb = document.getElementById("sidebar");
-  if (!sb) return;
-
-  // Crear el fondo oscuro para cerrar tocando fuera
-  const backdrop = document.createElement("div");
-  backdrop.id = "sidebarBackdrop";
-  document.body.appendChild(backdrop);
-
-  // El backdrop sigue a la clase .abierta (sin tocar el toggle existente)
-  new MutationObserver(() => {
-    backdrop.classList.toggle("visible", sb.classList.contains("abierta"));
-  }).observe(sb, { attributes: true, attributeFilter: ["class"] });
-
-  // Tocar fuera cierra el sidebar
-  backdrop.addEventListener("click", () => sb.classList.remove("abierta"));
-
-  // Al abrir una conversación o dar "+ Nueva", el sidebar se cierra solo
-  document.addEventListener("click", (e) => {
-    if (window.innerWidth > 768) return;
-    if (e.target.closest(".conv-item") || e.target.closest("#nuevaConvBtn")) {
-      setTimeout(() => sb.classList.remove("abierta"), 150);
-    }
-  }, true);
-})();
