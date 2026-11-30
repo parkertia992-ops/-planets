@@ -14,16 +14,15 @@ function sbHeaders(token) {
 
 async function getUsuario(accessToken) {
   if (!accessToken) return null;
-  try {
-    const res = await fetch(SB + "/auth/v1/user", {
-      headers: { "apikey": process.env.SUPABASE_SERVICE_KEY, "Authorization": "Bearer " + accessToken }
-    });
-    if (!res.ok) return null;
-    const u = await res.json();
-    return u.id ? u : null;
-  } catch { return null; }
+  const res = await fetch(SB + "/auth/v1/user", {
+    headers: { "apikey": process.env.SUPABASE_SERVICE_KEY, "Authorization": "Bearer " + accessToken }
+  });
+  if (!res.ok) return null;
+  const u = await res.json();
+  return u.id ? u : null;
 }
 
+// Obtener o crear fila de uso (con reset automático si pasó 24h)
 async function obtenerUso(userId) {
   let res = await fetch(`${SB}/rest/v1/uso_diario?user_id=eq.${userId}&select=*`, { headers: sbHeaders() });
   let data = await res.json();
@@ -61,16 +60,18 @@ export default async function handler(req) {
   const headers = { 'Content-Type': 'application/json' };
 
   try {
-    const { accessToken, accion } = await req.json();
+    const { accessToken, accion } = await req.json(); // accion: 'check_msg'|'add_msg'|'check_img'|'add_img'|etc
     const user = await getUsuario(accessToken);
     if (!user) return new Response(JSON.stringify({ error: "no_auth" }), { status: 401, headers });
 
     const uso = await obtenerUso(user.id);
 
+    // 1. CHEQUEAR sin gastar (para saber si puede enviar)
     if (accion === "check") {
       return new Response(JSON.stringify({ ok: true, uso }), { headers });
     }
 
+    // 2. INCREMENTAR (se llama cuando YA envió o seleccionó)
     const nuevo = { ...uso };
     if (accion === "add_msg") nuevo.mensajes++;
     if (accion === "add_img") nuevo.imagenes++;
@@ -90,6 +91,6 @@ export default async function handler(req) {
 
   } catch (e) {
     console.error("uso:", e);
-    return new Response(JSON.stringify({ error: String(e.message || e) }), { status: 500, headers });
+    return new Response(JSON.stringify({ error: "server" }), { status: 500, headers });
   }
 }
