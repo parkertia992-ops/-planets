@@ -14,12 +14,9 @@ export default async function handler(req) {
   if (req.method !== 'POST') return new Response('Solo POST', { status: 405 });
   const headers = { 'Content-Type': 'application/json' };
 
-  try {
-    const { planeta, primeraPalabra } = await req.json();
-    const tema = TEMAS[planeta] || TEMAS.tierra;
-
-    // Si no hay primera palabra, devolver vacío (no mostrar nada)
-    if (!primeraPalabra || primeraPalabra.trim().length < 2) {
+    const { planeta, textoParcial } = await req.json(); // ← CAMBIO: ahora recibimos TODO el texto
+    
+    if (!textoParcial || textoParcial.trim().length < 2) {
       return new Response(JSON.stringify({ prompts: [] }), { headers });
     }
 
@@ -32,9 +29,22 @@ export default async function handler(req) {
       body: JSON.stringify({
         model: "openai/gpt-oss-20b",
         messages: [
-          { role: "system", content: `Eres un experto en ${tema}. El usuario escribió "${primeraPalabra}" como primera palabra de su pregunta. Genera exactamente 5 continuaciones útiles para esa pregunta inicial. En español, máximo 8 palabras cada una, variadas, concretas e interesantes. Sin numeración, sin comillas, sin emojis. Responde SOLO un JSON: {"prompts":["...","...","...","...","..."]}` },
-          { role: "user", content: `Primera palabra: "${primeraPalabra}". Dame las 5 continuaciones.` }
+          { 
+            role: "system", 
+            content: `Eres un asistente predictivo especializado en ${tema}. Tu tarea es completar automáticamente la frase que el usuario está escribiendo actualmente. Debes sugerir exactamente 5 preguntas completas, naturales y específicas relacionadas con ese tema, basándote estrictamente en el inicio de la frase proporcionada ("${textoParcial}"). Las sugerencias deben ser coherentes gramaticalmente con lo que ya escribió el usuario.`
+          },
+          { 
+            role: "user", 
+            content: `Inicio de frase: "${textoParcial}"\nGenera 5 preguntas completas terminadas.`
+          }
         ],
+        response_format: { type: "json_object" },
+        reasoning_effort: "low",
+        max_completion_tokens: 400,
+        temperature: 0.8 // Baja temperatura para mayor precisión/contextualización
+      })
+    });
+  
         response_format: { type: "json_object" },
         reasoning_effort: "low",
         max_completion_tokens: 400,
