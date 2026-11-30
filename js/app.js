@@ -187,7 +187,7 @@ userInput.addEventListener("keydown", (e) => {
 });
 userInput.addEventListener("input", () => {
   userInput.style.height = "auto";
-  userInput.style.height = Math.min(userInput.scrollHeight, 160) + "px";
+  userInput.style.height = Math.min(userInput.scrollHeight, 196) + "px";
 });
 
 // Enviar con el botón
