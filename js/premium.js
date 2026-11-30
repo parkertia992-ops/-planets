@@ -24,15 +24,7 @@ async function cargarPlanUsuario() {
   pintarInsignia();
   if (typeof sincronizarUso === "function") sincronizarUso();
 }
-    if (data && data.pagado_hasta && new Date(data.pagado_hasta) > new Date()) {
-      window.planUsuario = data.plan;
-    } else {
-      window.planUsuario = "free";
-    }
-  } catch { window.planUsuario = "free"; }
-  pintarInsignia();
-  if (typeof pintarChipLimite === "function") pintarChipLimite();
-}
+   
 
 function pintarInsignia() {
   const el = document.getElementById("userEmail");
