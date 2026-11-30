@@ -2866,3 +2866,20 @@ body {
     padding: 9px 12px;
   }
 }
+
+/* ═══════ BOTÓN DETENER (cuadrado gris) ═══════ */
+#sendBtn.deteniendo {
+  background: #666 !important; /* Gris medio, nunca negro */
+  box-shadow: none !important;
+  color: transparent;          /* Oculta el ➢ */
+  position: relative;
+}
+#sendBtn.deteniendo::after {
+  content: "";
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 14px; height: 14px;   /* Cuadrado perfecto */
+  background: #fff;            /* Blanco sobre gris = contraste claro */
+  border-radius: 3px;          /* Bordes ligeramente redondeados */
+}
