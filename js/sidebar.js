@@ -243,3 +243,30 @@ if (togglePassBtn) {
     authPass.focus();
   });
 }
+
+// ═══════ RESPONSIVE: backdrop del sidebar + autocerrado ═══════
+(function () {
+  const sb = document.getElementById("sidebar");
+  if (!sb) return;
+
+  // Crear el fondo oscuro para cerrar tocando fuera
+  const backdrop = document.createElement("div");
+  backdrop.id = "sidebarBackdrop";
+  document.body.appendChild(backdrop);
+
+  // El backdrop sigue a la clase .abierta (sin tocar el toggle existente)
+  new MutationObserver(() => {
+    backdrop.classList.toggle("visible", sb.classList.contains("abierta"));
+  }).observe(sb, { attributes: true, attributeFilter: ["class"] });
+
+  // Tocar fuera cierra el sidebar
+  backdrop.addEventListener("click", () => sb.classList.remove("abierta"));
+
+  // Al abrir una conversación o dar "+ Nueva", el sidebar se cierra solo
+  document.addEventListener("click", (e) => {
+    if (window.innerWidth > 768) return;
+    if (e.target.closest(".conv-item") || e.target.closest("#nuevaConvBtn")) {
+      setTimeout(() => sb.classList.remove("abierta"), 150);
+    }
+  }, true);
+})();
