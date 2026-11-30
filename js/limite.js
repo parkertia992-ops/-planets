@@ -98,6 +98,38 @@ function pintarChipLimite() {
   }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  setInterval(sincronizarUso, 60000); // refrescar cada minuto
-});
+// ═══ ARRANQUE INTELIGENTE: esperar sesión + sincronizar inmediatamente ═══
+function iniciarSistemaLimites() {
+  // Si ya hay usuario logueado, sincronizar YA
+  if (typeof usuarioActual !== "undefined" && usuarioActual) {
+    sincronizarUso().then(() => {
+      // Forzar repintado inmediato tras sync exitoso
+      pintarChipLimite();
+      
+      // Segundo intento a los 2 segundos por si hubo latencia red
+      setTimeout(sincronizarUso, 2000);
+    });
+  } else {
+    // No hay usuario aún: escuchar evento auth para disparar sync
+    const checkAuth = setInterval(() => {
+      if (typeof usuarioActual !== "undefined" && usuarioActual) {
+        clearInterval(checkAuth);
+        sincronizarUso().then(pintarChipLimite);
+        setTimeout(sincronizarUso, 2000); // Retry preventivo
+      }
+    }, 500); // Chequear cada medio segundo
+    
+    // Detener chequeo infinito después de 10 segundos
+    setTimeout(() => clearInterval(checkAuth), 10000);
+  }
+  
+  // Refresco periódico cada minuto (para cambios remotos)
+  setInterval(sincronizarUso, 60000);
+}
+
+// Ejecutar al DOM ready
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', iniciarSistemaLimites);
+} else {
+  iniciarSistemaLimites();
+}
