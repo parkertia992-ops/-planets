@@ -1,0 +1,97 @@
+// ═══════ PLANETS AI: PREMIUM (modal + insignia + carga de plan) ═══════
+window.planUsuario = "free";
+
+async function cargarPlanUsuario() {
+  if (!usuarioActual) { window.planUsuario = "free"; return; }
+  try {
+    const { data } = await db.from("perfiles").select("plan, pagado_hasta").eq("user_id", usuarioActual.id).single();
+    if (data && data.pagado_hasta && new Date(data.pagado_hasta) > new Date()) {
+      window.planUsuario = data.plan;
+    } else {
+      window.planUsuario = "free";
+    }
+  } catch { window.planUsuario = "free"; }
+  pintarInsignia();
+  if (typeof pintarChipLimite === "function") pintarChipLimite();
+}
+
+function pintarInsignia() {
+  const el = document.getElementById("userEmail");
+  if (!el || !usuarioActual) return;
+  const insignia = window.planUsuario === "galaxia" ? " 🌌" : window.planUsuario === "orbita" ? " ✦" : "";
+  el.textContent = usuarioActual.email + insignia;
+}
+
+// ── Modal de planes ──
+(function () {
+  const btn = document.getElementById("premiumBtn");
+  if (!btn) return;
+
+  const modal = document.createElement("div");
+  modal.id = "premiumModal";
+  modal.className = "hidden";
+  modal.innerHTML = `
+    <div class="premium-caja">
+      <button class="premium-cerrar" title="Cerrar">×</button>
+      <h2>Planets AI Premium</h2>
+      <p class="premium-sub">Más mensajes, misma magia. Pago seguro con Payphone.</p>
+      <div class="premium-planes">
+        <div class="premium-plan orbita">
+          <h3>✦ Órbita</h3>
+          <div class="premium-precio">$2.99<span>/mes</span></div>
+          <ul>
+            <li><strong>50 mensajes</strong> al día</li>
+            <li>Insignia ✦ de miembro</li>
+            <li>Acceso anticipado a planetas nuevos</li>
+            <li>Soporte prioritario</li>
+          </ul>
+          <button class="premium-pagar" data-plan="orbita">Elegir Órbita</button>
+        </div>
+        <div class="premium-plan galaxia">
+          <h3>🌌 Galaxia</h3>
+          <div class="premium-precio">$6.00<span>/mes</span></div>
+          <ul>
+            <li><strong>200 mensajes</strong> al día</li>
+            <li>Todo lo de Órbita</li>
+            <li>Prioridad máxima en novedades</li>
+            <li>Apoyas el proyecto al máximo 💜</li>
+          </ul>
+          <button class="premium-pagar" data-plan="galaxia">Elegir Galaxia</button>
+        </div>
+      </div>
+      <p class="premium-nota">Pago con tarjeta o saldo Payphone · Activo por 30 días · Sin renovación automática</p>
+      <p class="premium-msg" id="premiumMsg"></p>
+    </div>`;
+  document.body.appendChild(modal);
+
+  btn.addEventListener("click", () => modal.classList.remove("hidden"));
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal || e.target.closest(".premium-cerrar")) modal.classList.add("hidden");
+  });
+
+  modal.addEventListener("click", async (e) => {
+    const pagar = e.target.closest(".premium-pagar");
+    if (!pagar) return;
+    const msg = document.getElementById("premiumMsg");
+    if (!usuarioActual) { msg.textContent = "Primero inicia sesión."; return; }
+
+    pagar.disabled = true;
+    msg.textContent = "Preparando pago seguro...";
+    try {
+      const { data: { session } } = await db.auth.getSession();
+      const res = await fetch("/api/payphone-preparar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: pagar.dataset.plan, accessToken: session.access_token })
+      });
+      const data = await res.json();
+      const url = data.urlTarjeta || data.urlPayphone;
+      if (!url) throw new Error();
+      msg.textContent = "Abriendo Payphone... completa el pago allá y vuelve aquí.";
+      window.open(url, "_blank"); // pestaña nueva, NUNCA iframe (regla PCI de Payphone)
+    } catch {
+      msg.textContent = "No se pudo iniciar el pago. Intenta de nuevo.";
+    }
+    pagar.disabled = false;
+  });
+})();
