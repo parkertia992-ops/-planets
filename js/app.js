@@ -251,6 +251,7 @@ document.querySelectorAll(".planet-card").forEach(card => {
     
     actualizarColorBarra(); // ← NUEVA LÍNEA PARA CAMBIAR EL BORDE
 if (typeof actualizarSugerencias === "function") actualizarSugerencias(clavePlaneta());
+    if (typeof cargarQuickPrompts === "function") cargarQuickPrompts(clavePlaneta());
   });
 });
 
@@ -1032,3 +1033,67 @@ async function sendMessage(text, esReintento = false, adjuntos = []) {
 
 // ═══ Sugerencias del día al arrancar ═══
 if (typeof actualizarSugerencias === "function") actualizarSugerencias(clavePlaneta());
+
+// ═══════ QUICK PROMPTS GRIS (encima del input, primera línea) ═══════
+let quickContenedor = null;
+let quickTimer = null;
+
+function crearQuickBarra() {
+  if (quickContenedor) return quickContenedor;
+  quickContenedor = document.createElement("div");
+  quickContenedor.id = "quickBar";
+  // Insertarlo JUSTO ANTES del footer.input-bar (encima, mismo margen)
+  const footer = document.querySelector(".input-bar");
+  footer.parentNode.insertBefore(quickContenedor, footer);
+  return quickContenedor;
+}
+
+async function cargarQuickPrompts(planetaClave) {
+  const barra = crearQuickBarra();
+  barra.innerHTML = '<span class="quick-loading">...</span>';
+
+  try {
+    const res = await fetch("/api/quick", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ planeta: planetaClave })
+    });
+    const data = await res.json();
+    const prompts = (data.prompts || []).slice(0, 6);
+    pintarQuick(prompts);
+  } catch {
+    pintarQuick(["Hola", "¿Qué eres?", "Ayuda", "Biología", "Célula", "ADN"]);
+  }
+}
+
+function pintarQuick(items) {
+  const barra = crearQuickBarra();
+  barra.innerHTML = "";
+  items.forEach(texto => {
+    const chip = document.createElement("button");
+    chip.className = "quick-chip";
+    chip.type = "button";
+    chip.textContent = texto;
+    chip.addEventListener("click", () => {
+      if (typeof enviando !== "undefined" && enviando) return;
+      userInput.value = texto;
+      enviar();
+    });
+    barra.appendChild(chip);
+  });
+}
+
+// Detectar SOLO la PRIMERA LÍNEA del input para regenerar
+userInput.addEventListener("input", () => {
+  clearTimeout(quickTimer);
+  quickTimer = setTimeout(() => {
+    const primeraLinea = userInput.value.split("\n")[0].trim();
+    if (primeraLinea.length >= 3) {
+      // Aquí podrías llamar a /api/quick-contextual si quieres personalizar por texto
+      // Por ahora mantenemos los 6 genéricos del planeta
+    }
+  }, 800);
+});
+
+// Cargar al arrancar
+if (typeof clavePlaneta === "function") cargarQuickPrompts(clavePlaneta());
