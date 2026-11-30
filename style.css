@@ -2761,3 +2761,46 @@ body {
   .soporte-pie { flex-direction: column; align-items: stretch; }
   #soporteEnviar { width: 100%; padding: 12px; }
 }
+
+/* ═══════ MULTI-ADJUNTOS: chips en fila + aviso ═══════ */
+#chipsAdjuntos {
+  position: fixed;
+  bottom: 86px; left: 340px; right: 16px;
+  display: flex; gap: 6px; flex-wrap: wrap;
+  z-index: 99;
+}
+.chip-adj {
+  display: flex; align-items: center; gap: 6px;
+  background: #fff; border: 1px solid #000;
+  border-radius: 10px; padding: 4px 8px;
+  font-size: 12px; color: #000; max-width: 200px;
+}
+.chip-adj img { width: 30px; height: 30px; object-fit: cover; border-radius: 6px; }
+.chip-adj .chip-link-icono { font-size: 14px; }
+.chip-adj .chip-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip-adj .chip-x {
+  border: none; background: transparent; color: #000;
+  font-size: 14px; cursor: pointer; padding: 0 2px;
+}
+
+#adjAviso {
+  position: fixed;
+  bottom: 130px; left: 50%;
+  transform: translateX(-50%) translateY(8px);
+  background: #000; color: #fff;
+  border-radius: 999px; padding: 9px 18px;
+  font-size: 13px; z-index: 300;
+  opacity: 0; pointer-events: none;
+  transition: all 0.25s ease;
+  max-width: 90vw; text-align: center;
+}
+#adjAviso.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Varias imágenes en la burbuja: miniaturas en fila */
+.msg-user .burbuja-img { max-width: 140px; display: inline-block; margin: 0 4px 6px 0; }
+
+@media (max-width: 768px) {
+  #chipsAdjuntos { left: 10px; bottom: calc(128px + env(safe-area-inset-bottom)); }
+  #adjAviso { bottom: calc(170px + env(safe-area-inset-bottom)); }
+  .msg-user .burbuja-img { max-width: 100px; }
+}
