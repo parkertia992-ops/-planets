@@ -60,7 +60,20 @@ async function guardarConversacion(mensajesSinSystem, planetaNombre) {
     const primero = mensajesSinSystem.find(m => m.role === "user").content;
     const respuesta = mensajesSinSystem.find(m => m.role === "assistant").content;
     const bonito = await generarTitulo(primero, respuesta);
-    if (bonito) titulo = bonito;
+    if (bonito) {
+      // Verificar si ya existe ese título (normalizado: sin espacios extra ni mayúsculas)
+      const titulosExistentes = await listarConversaciones();
+      const normalizar = s => s.toLowerCase().replace(/\s+/g, " ").trim();
+      const buscado = normalizar(bonito);
+      const coincidencias = titulosExistentes.filter(c => normalizar(c.titulo) === buscado);
+      
+      if (coincidencias.length >= 2) {
+        // Si ya hay 2 o más chats con ese título, agregar "(3)", "(4)", etc.
+        titulo = bonito + " (" + (coincidencias.length + 1) + ")";
+      } else {
+        titulo = bonito;
+      }
+    }
   }
   const fila = {
     user_id: usuarioActual.id,
