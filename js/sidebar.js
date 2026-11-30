@@ -219,13 +219,18 @@ document.getElementById("sidebarToggle").addEventListener("click", () => {
 // ── Arranque: sesión persistida o modal ──
 db.auth.onAuthStateChange((evento, session) => {
   if (session && session.user) {
-    usuarioActual = session.user;
-    authOverlay.classList.add("oculto");
-    if (userEmailSpan) userEmailSpan.textContent = session.user.email;
-        pintarSidebar();
-    if (typeof cargarPlanUsuario === "function") cargarPlanUsuario();
-    if (typeof pintarChipLimite === "function") pintarChipLimite();
-  } else {
+   usuarioActual = session.user;
+   authOverlay.classList.add("oculto");
+   if (userEmailSpan) userEmailSpan.textContent = session.user.email;
+   pintarSidebar();
+   if (typeof cargarPlanUsuario === "function") cargarPlanUsuario();
+   if (typeof pintarChipLimite === "function") pintarChipLimite();
+   
+   // ═══ NUEVO: restaurar última conversación al entrar ═══
+   setTimeout(() => {
+     if (typeof restaurarUltimaConv === "function") restaurarUltimaConv();
+   }, 300);
+ } else {
     usuarioActual = null;
     conversacionActualId = null;
     authOverlay.classList.remove("oculto");
