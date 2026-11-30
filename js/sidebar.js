@@ -231,3 +231,15 @@ db.auth.onAuthStateChange((evento, session) => {
     if (typeof mostrarBienvenida === "function") mostrarBienvenida();
   }
 });
+
+// ── Ojito: mostrar/ocultar contraseña ──
+const togglePassBtn = document.getElementById("togglePass");
+if (togglePassBtn) {
+  togglePassBtn.addEventListener("click", () => {
+    const viendo = authPass.type === "text";
+    authPass.type = viendo ? "password" : "text";
+    togglePassBtn.classList.toggle("viendo", !viendo);
+    togglePassBtn.title = viendo ? "Mostrar contraseña" : "Ocultar contraseña";
+    authPass.focus();
+  });
+}
