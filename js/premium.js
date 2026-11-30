@@ -20,6 +20,8 @@ function pintarInsignia() {
   if (!el || !usuarioActual) return;
   const insignia = window.planUsuario === "galaxia" ? " 🌌" : window.planUsuario === "orbita" ? " ✦" : "";
   el.textContent = usuarioActual.email + insignia;
+    const btnSoporte = document.getElementById("soporteBtn");
+  if (btnSoporte) btnSoporte.style.display = (window.planUsuario !== "free") ? "" : "none";
 }
 
 // ── Modal de planes ──
