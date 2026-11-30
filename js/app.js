@@ -138,21 +138,16 @@ micBtn.addEventListener("click", async () => {
       };
     };
 
-    // Iniciar grabación
-    mediaRecorder.start();
-        // Iniciar grabación
+     // Iniciar grabación
     mediaRecorder.start();
     estaGrabando = true;
     micBtn.classList.add("recording");
-    userInput.placeholder = " Grabando... haz click de nuevo para terminar.";
+    userInput.placeholder = "Grabando... haz click de nuevo para terminar.";
 
     // ═══ LÍMITE ESTRICTO: 90 segundos máximo por grabación ═══
     grabacionTimeout = setTimeout(() => {
       if (estaGrabando) detenerGrabacion();
     }, 90000);
-    estaGrabando = true;
-    micBtn.classList.add("recording");
-    userInput.placeholder = " Grabando... haz click de nuevo para terminar.";
     
   } catch (err) {
     alert("No pude acceder al micrófono. Revisa los permisos de tu navegador.");
