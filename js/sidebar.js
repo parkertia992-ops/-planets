@@ -230,6 +230,8 @@ db.auth.onAuthStateChange((evento, session) => {
    setTimeout(() => {
      if (typeof restaurarUltimaConv === "function") restaurarUltimaConv();
    }, 300);
+       // ═══ NUEVO: cargar contador global de la nube ═══
+   if (typeof sincronizarUso === "function") sincronizarUso();
  } else {
     usuarioActual = null;
     conversacionActualId = null;
