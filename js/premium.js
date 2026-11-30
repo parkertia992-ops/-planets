@@ -97,3 +97,76 @@ function pintarInsignia() {
     pagar.disabled = false;
   });
 })();
+
+// ═══════ SOPORTE PRIORITARIO (solo premium) ═══════
+(function () {
+  const btn = document.getElementById("soporteBtn");
+  if (!btn) return;
+
+  const modal = document.createElement("div");
+  modal.id = "soporteModal";
+  modal.className = "hidden";
+  modal.innerHTML = `
+    <div class="soporte-caja">
+      <button class="soporte-cerrar" title="Cerrar">×</button>
+      <h2>💬 Soporte prioritario</h2>
+      <p class="soporte-sub">Como miembro premium, tu mensaje llega directo al creador. Sugerencias, bugs, ideas — todo bienvenido.</p>
+      <textarea id="soporteTexto" placeholder="Cuéntanos qué necesitas..." maxlength="3000"></textarea>
+      <div class="soporte-pie">
+        <span class="soporte-nota">Se envía con tu correo de cuenta para poder responderte.</span>
+        <button id="soporteEnviar">Enviar</button>
+      </div>
+      <p class="soporte-msg" id="soporteMsg"></p>
+    </div>`;
+  document.body.appendChild(modal);
+
+  btn.addEventListener("click", () => {
+    document.getElementById("soporteMsg").textContent = "";
+    modal.classList.remove("hidden");
+    document.getElementById("soporteTexto").focus();
+  });
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal || e.target.closest(".soporte-cerrar")) modal.classList.add("hidden");
+  });
+
+  document.getElementById("soporteEnviar").addEventListener("click", async () => {
+    const texto = document.getElementById("soporteTexto").value.trim();
+    const msg = document.getElementById("soporteMsg");
+    const enviar = document.getElementById("soporteEnviar");
+    if (texto.length < 5) { msg.textContent = "Cuéntanos un poquito más."; return; }
+
+    // Límite amable: 3 mensajes al día (para no spamearte el Gmail)
+    const hoy = new Date().toISOString().slice(0, 10);
+    const clave = "soporte_" + (usuarioActual ? usuarioActual.id : "");
+    let registro;
+    try { registro = JSON.parse(localStorage.getItem(clave) || "{}"); } catch { registro = {}; }
+    if (registro.fecha !== hoy) registro = { fecha: hoy, usados: 0 };
+    if (registro.usados >= 3) { msg.textContent = "Ya enviaste 3 mensajes hoy. Mañana seguimos 💜"; return; }
+
+    enviar.disabled = true;
+    msg.textContent = "Enviando...";
+    try {
+      const { data: { session } } = await db.auth.getSession();
+      const res = await fetch("/api/soporte", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mensaje: texto, accessToken: session.access_token })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        registro.usados++;
+        localStorage.setItem(clave, JSON.stringify(registro));
+        document.getElementById("soporteTexto").value = "";
+        msg.textContent = "✓ Recibido. Te responderemos pronto a tu correo.";
+        setTimeout(() => modal.classList.add("hidden"), 2200);
+      } else {
+        msg.textContent = data.error === "no_premium"
+          ? "El soporte prioritario es para miembros premium."
+          : "No se pudo enviar. Intenta de nuevo.";
+      }
+    } catch {
+      msg.textContent = "No se pudo enviar. Intenta de nuevo.";
+    }
+    enviar.disabled = false;
+  });
+})();
