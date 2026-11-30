@@ -1050,10 +1050,6 @@ async function sendMessage(text, esReintento = false, adjuntos = []) {
   } catch (err) {
     console.error("Error en sendMessage:", err);
     aiDiv.classList.remove("cargando");
-    aiDiv.textContent = "Tuve un problema conectando con el servidor. Intenta de nuevo.";
-    } catch (err) {
-    console.error("Error en sendMessage:", err);
-    aiDiv.classList.remove("cargando");
     if (err.name === "AbortError") {
       // El usuario frenó manualmente: mostrar lo alcanzado hasta ahora + aviso discreto
       if (!reply.trim()) {
@@ -1065,6 +1061,7 @@ async function sendMessage(text, esReintento = false, adjuntos = []) {
       aiDiv.textContent = "Tuve un problema conectando con el servidor. Intenta de nuevo.";
     }
   } finally {
+    
     enviando = false;
     controllerActual = null;
     sendBtn.classList.remove("deteniendo"); // ← Vuelve al ➢ normal
