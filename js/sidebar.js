@@ -162,9 +162,7 @@ window.addEventListener("resize", cerrarMenuConv);
 // ── Nueva conversación ──
 function nuevaConversacion() {
   conversacionActualId = null;
-  function nuevaConversacion() {
-  conversacionActualId = null;
-  borrarConvActiva(); // ← NUEVA: al dar "+ Nueva", olvidar la anterior
+  borrarConvActiva(); // al dar "+ Nueva", olvidar la anterior
   messages.length = 0;
   messages.push({ role: "system", content: planetaActual.instrucciones });
   chat.innerHTML = "";
