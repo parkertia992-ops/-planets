@@ -77,7 +77,13 @@ fileInput.addEventListener("change", async () => {
     if (pendientesImg >= c.imgMsg) { avisoAdj("Máximo " + c.imgMsg + " imágenes por mensaje."); break; }
     if (cuota.img + pendientesImg - yaImg + yaImg >= c.imgDia) { /* chequeo real abajo */ }
     const usadasHoy = cuota.img + (pendientesImg); // enviadas hoy + seleccionadas ahora
-    if (usadasHoy >= c.imgDia) { avisoAdj("Llegaste a tus " + c.imgDia + " imágenes de hoy. Se reinicia en 24h."); break; }
+        if (usadasHoy >= c.imgDia) { 
+      avisoAdj("Llegaste a tus " + c.imgDia + " imágenes de hoy. Se reinicia en 24h.");
+      if (typeof avisarPremium === "function") {
+        avisarPremium("¿Necesitas más imágenes HOY? Órbita: 30/día · Galaxia: 80/día.");
+      }
+      break; 
+    }
 
     const dataUrl = await comprimirImagen(file);
     adjuntosPendientes.push({ tipo: "imagen", data: dataUrl, nombre: file.name });
@@ -120,7 +126,13 @@ function confirmarLink() {
   const cuota = leerCuotaAdj();
   const yaLinks = adjuntosPendientes.filter(a => a.tipo === "link").length;
   if (yaLinks >= c.linkMsg) { avisoAdj("Máximo " + c.linkMsg + " enlaces por mensaje."); return; }
-  if (cuota.link + yaLinks >= c.linkDia) { avisoAdj("Llegaste a tus " + c.linkDia + " enlaces de hoy. Se reinicia en 24h."); return; }
+    if (cuota.link + yaLinks >= c.linkDia) { 
+    avisoAdj("Llegaste a tus " + c.linkDia + " enlaces de hoy. Se reinicia en 24h.");
+    if (typeof avisarPremium === "function") {
+      avisarPremium("¿Necesitas más enlaces HOY? Órbita: 20/día · Galaxia: 60/día.");
+    }
+    return; 
+  }
   if (adjuntosPendientes.some(a => a.tipo === "link" && a.data === url)) { avisoAdj("Ese enlace ya está en la lista."); return; }
 
   adjuntosPendientes.push({ tipo: "link", data: url, nombre: url.replace(/^https?:\/\//, "").slice(0, 40) });
