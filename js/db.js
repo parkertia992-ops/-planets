@@ -161,25 +161,21 @@ async function pedirPermisoNube(accion) {
   if (!usuarioActual) return { ok: false, error: "no_user" };
   try {
     const { data: { session } } = await db.auth.getSession();
+    if (!session || !session.access_token) return { ok: false, error: "no_session" };
+    
     const res = await fetch("/api/uso", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ accessToken: session.access_token, accion })
+      body: JSON.stringify({ 
+        accessToken: session.access_token, 
+        accion 
+      })
     });
+    
+    if (!res.ok) throw new Error("HTTP " + res.status);
     return await res.json();
-  } catch { return { ok: false, error: "network" }; }
-}
-
-// ═══ Helper para llamar al contador en nube ═══
-async function pedirPermisoNube(accion) {
-  if (!usuarioActual) return { ok: false, error: "no_user" };
-  try {
-    const { data: { session } } = await db.auth.getSession();
-    const res = await fetch("/api/uso", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ accessToken: session.access_token, accion })
-    });
-    return await res.json();
-  } catch { return { ok: false, error: "network" }; }
+  } catch (e) {
+    console.error("pedirPermisoNube fail:", e);
+    return { ok: false, error: e.message };
+  }
 }
