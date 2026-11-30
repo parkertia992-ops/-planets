@@ -963,6 +963,7 @@ async function sendMessage(text, esReintento = false, adjunto = null) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ mensaje: mensajeFinal, planeta: clavePlaneta(), historial })
+      body: JSON.stringify({ mensaje: mensajeFinal, planeta: clavePlaneta(), historial, adjunto })
     });
 
     if (!res.ok) {
