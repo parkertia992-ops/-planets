@@ -1164,3 +1164,73 @@ enviar = async function() {
   if (barra) barra.innerHTML = "";
   ultimaPalabraProcesada = "";
 };
+
+// ═══════ CONTROL DE LÍMITES DIARIOS ═══════
+
+async function pedirPermisoMensaje() {
+  if (!usuarioActual) return { ok: true }; // invitado sin límite
+  
+  try {
+    const res = await fetch("/api/uso", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ 
+        userId: usuarioActual.id,
+        accion: "check_limit"
+      })
+    });
+    
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    
+    // Actualizar UI del contador
+    if (data.usado !== undefined && data.limite !== undefined) {
+      actualizarContadorUI(data.usado, data.limite);
+    }
+    
+    return {
+      ok: data.puede_enviar,
+      usado: data.usado || 0,
+      limite: data.limite || 12,
+      reinicio: data.reinicio_hoy || Date.now() + 86400000
+    };
+  } catch (e) {
+    console.error("pedirPermisoMensaje fail:", e);
+    return { ok: true }; // fallback: si falla, deja pasar
+  }
+}
+
+async function confirmarGastoMensaje() {
+  if (!usuarioActual) return { ok: true };
+  
+  try {
+    const res = await fetch("/api/uso", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ 
+        userId: usuarioActual.id,
+        accion: "increment"
+      })
+    });
+    
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    
+    // Refrescar contador visual tras incremento exitoso
+    if (data.nuevo_valor !== undefined) {
+      actualizarContadorUI(data.nuevo_valor, data.limite_actual || 12);
+    }
+    
+    return { ok: true };
+  } catch (e) {
+    console.error("confirmarGastoMensaje fail:", e);
+    return { ok: false }; // si falla, bloquear para no perder registro
+  }
+}
+
+function actualizarContadorUI(usado, limite) {
+  const contadorEl = document.querySelector(".contador-mensajes");
+  if (contadorEl) {
+    contadorEl.textContent = `${usado}/${limite}`;
+  }
+}
