@@ -985,6 +985,7 @@ async function sendMessage(text, esReintento = false) {
           if (trozo) {
             reply += trozo;
             aiDiv.innerHTML = renderMates(renderMarkdown(reply));
+            aiDiv.classList.toggle("con-marco", !!aiDiv.querySelector(".md-titulo"));
             chat.scrollTop = chat.scrollHeight;
           }
         } catch { /* chunk incompleto, se ignora */ }
