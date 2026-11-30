@@ -219,7 +219,8 @@ db.auth.onAuthStateChange((evento, session) => {
     usuarioActual = session.user;
     authOverlay.classList.add("oculto");
     if (userEmailSpan) userEmailSpan.textContent = session.user.email;
-    pintarSidebar();
+        pintarSidebar();
+    if (typeof cargarPlanUsuario === "function") cargarPlanUsuario();
     if (typeof pintarChipLimite === "function") pintarChipLimite();
   } else {
     usuarioActual = null;
