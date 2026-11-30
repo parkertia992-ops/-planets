@@ -353,26 +353,39 @@ export default async function handler(req) {
         { headers: { 'Content-Type': 'application/json' }, status: 403 });
     }
 
-    // --- RUTA QWEN: si viene imagen o enlace, responde qwen/qwen3.8-27b ---
-    if (adjunto && GROQ_KEY) {
-      const promptRealQ = PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra;
-      let contenidoUsuario;
+   
+  
 
-      if (adjunto.tipo === "imagen") {
+          // --- RUTA QWEN: multi-imágenes (hasta 5) + multi-links, todo en un mensaje ---
+    const listaAdj = Array.isArray(adjuntos) ? adjuntos.slice(0, 10) : [];
+    if (listaAdj.length && GROQ_KEY) {
+      const promptRealQ = PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra;
+      const imagenes = listaAdj.filter(a => a.tipo === "imagen").slice(0, 5);
+      const links = listaAdj.filter(a => a.tipo === "link").slice(0, 5);
+
+      // Leer todos los links en paralelo (servidor, sin CORS)
+      let textoLinks = "";
+      if (links.length) {
+        const lecturas = await Promise.all(links.map(async (l) => {
+          try {
+            const r = await fetch("https://r.jina.ai/" + l.data, { signal: AbortSignal.timeout(15000) });
+            if (!r.ok) return `[Enlace ${l.data}: no se pudo abrir]`;
+            const limpio = (await r.text()).replace(/\s+/g, " ").trim().slice(0, 6000);
+            return `[Contenido del enlace ${l.data}]\n${limpio}`;
+          } catch { return `[Enlace ${l.data}: no se pudo abrir]`; }
+        }));
+        textoLinks = lecturas.join("\n\n") + "\n\n";
+      }
+
+      const pregunta = mensaje || (imagenes.length ? "Analiza estas imágenes según tu especialidad." : "Resume y analiza estos enlaces.");
+      let contenidoUsuario;
+      if (imagenes.length) {
         contenidoUsuario = [
-          { type: "text", text: mensaje || "Describe y analiza esta imagen según tu especialidad." },
-          { type: "image_url", image_url: { url: adjunto.data } }
+          { type: "text", text: textoLinks + "Pregunta del usuario: " + pregunta },
+          ...imagenes.map(im => ({ type: "image_url", image_url: { url: im.data } }))
         ];
       } else {
-        // Leer el enlace desde el servidor (sin CORS, igual que haces con jina)
-        let textoLink = "";
-        try {
-          const r = await fetch("https://r.jina.ai/" + adjunto.data, { signal: AbortSignal.timeout(15000) });
-          if (r.ok) textoLink = (await r.text()).replace(/\s+/g, " ").trim().slice(0, 9000);
-        } catch { /* si falla, seguimos sin contexto */ }
-        contenidoUsuario = textoLink
-          ? `[Contenido del enlace ${adjunto.data}]\n${textoLink}\n\nPregunta del usuario: ${mensaje || "Resume y analiza este enlace."}`
-          : `No pude leer el enlace ${adjunto.data}. Dile al usuario con naturalidad que no pudiste abrirlo y pide que pegue el texto. Pregunta: ${mensaje || ""}`;
+        contenidoUsuario = textoLinks + "Pregunta del usuario: " + pregunta;
       }
 
       const resQwen = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -394,7 +407,6 @@ export default async function handler(req) {
 
       if (!resQwen.ok) throw new Error(`Error Qwen: ${resQwen.status}`);
 
-      // Mismo formato SSE que Grok → tu frontend no nota la diferencia
       return new Response(resQwen.body, {
         headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", "Connection": "keep-alive" }
       });
