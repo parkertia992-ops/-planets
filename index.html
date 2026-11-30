@@ -39,8 +39,8 @@
   <div id="listaConversaciones"></div>
   <div class="sidebar-pie">
     <span id="userEmail"></span>
-        <button id="premiumBtn" title="Planes premium">✦ Premium</button>
-        <button id="soporteBtn" title="Soporte prioritario" style="display:none;">💬</button>
+    <button id="premiumBtn" title="Planes premium">✦ Premium</button>
+    <button id="soporteBtn" title="Soporte prioritario" style="display:none;">💬</button>
     <button id="logoutBtn" title="Cerrar sesión">Salir</button>
   </div>
 </aside>
@@ -51,10 +51,8 @@
   <div class="auth-caja">
     <h2>Planets AI</h2>
     <p class="auth-sub">Entra para guardar tus conversaciones</p>
-  
-    <!-- Inputs ÚNICOS -->
     <input type="email" id="authEmail" placeholder="Correo" autocomplete="email">
-        <div class="pass-wrap">
+    <div class="pass-wrap">
       <input type="password" id="authPass" placeholder="Contraseña" autocomplete="current-password">
       <button type="button" id="togglePass" title="Mostrar contraseña" tabindex="-1">
         <svg class="ojo-abierto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -67,28 +65,25 @@
         </svg>
       </button>
     </div>
-<button id="authBtn">Entrar</button>
-<div id="authMsg"></div>
-
+    <button id="authBtn">Entrar</button>
+    <div id="authMsg"></div>
   </div>
 </div>
-  
+
   <!-- Mensajes -->
  <main id="chat">
   <div id="bienvenida" class="bienvenida no-seleccionar">
     <img src="img/logo.png" alt="" class="bienvenida-logo no-seleccionar" draggable="false" oncontextmenu="return false;" ondragstart="return false;">
     <h1 id="saludoHora" class="bienvenida-titulo no-seleccionar">Bienvenido</h1>
   </div>
-
 </main>
 
-  <!-- Barra abajo: input + botón enviar -->
+  <!-- Barra abajo -->
   <footer class="input-bar">
   <button id="menuBtn" title="Planetas">
   <span></span><span></span><span></span>
 </button>
-
-    <!-- Botón + (adjuntos) -->
+<!-- Botón + (adjuntos) -->
 <button id="plusBtn" title="Adjuntar">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
     <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -109,9 +104,10 @@
   <button id="sendBtn" title="Enviar">➢</button>
 </footer>
 <div class="aviso-ia">La respuesta de la IA puede no ser precisa.</div>
-  <!-- Panel de adjuntos -->
+
+<!-- Panel de adjuntos -->
 <div id="attachPanel" class="attach-panel hidden">
-  <button class="attach-card" id="attachCam" title="Subir imagen">
+  <button class="attach-card" id="attachCam" title="Subir imágenes">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
       <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
       <circle cx="12" cy="13" r="4"></circle>
@@ -137,47 +133,36 @@
 <div id="planetPanel" class="planet-panel hidden">
   <h3>Planetas</h3>
   <div class="planet-list">
-    
-    <!-- LA TIERRA (Biología) -->
     <button class="planet-card active tierra-card" data-planet="tierra">
       <span>🌍 La Tierra</span>
       <small>Biología, ecología y anatomía</small>
     </button>
-
-    <!-- MERCURIO (Matemáticas) - ¡AHORA CON CLASE PROPIA Y DENTRO DE LA LISTA! -->
     <button class="planet-card mercurio-card" data-planet="mercurio">
       <span>🌑 Mercurio</span>
       <small>Cálculo, Álgebra y Estadística</small>
     </button>
-
     <div class="planet-card saturno-card" data-planet="saturno">
-  <span>🪐 Saturno</span>
-  <small>Programación e Informática</small>
-</div>
-
-<div class="planet-card venus-card" data-planet="venus">
-  <span>🌟 Venus</span>
-  <small>Química completa</small>
-</div>
-
-<div class="planet-card martes-card" data-planet="martes">
-  <span>♂ Martes</span>
-  <small>Marketing y Ventas</small>
-</div>
-
-<div class="planet-card neptuno-card" data-planet="neptuno">
-  <span>🔱 Neptuno</span>
-  <small>Innovación y Estrategia</small>
-</div>
-
+      <span>🪐 Saturno</span>
+      <small>Programación e Informática</small>
+    </div>
+    <div class="planet-card venus-card" data-planet="venus">
+      <span>🌟 Venus</span>
+      <small>Química completa</small>
+    </div>
+    <div class="planet-card martes-card" data-planet="martes">
+      <span>♂ Martes</span>
+      <small>Marketing y Ventas</small>
+    </div>
+    <div class="planet-card neptuno-card" data-planet="neptuno">
+      <span>🔱 Neptuno</span>
+      <small>Innovación y Estrategia</small>
+    </div>
   </div>
-</div>
-
 </div>
 
   <script src="/js/planetas/martes.js"></script>
   <script src="/js/planetas/mercurio.js"></script>
-  <script src="/js/planetas/neptuno.js"></script> 
+  <script src="/js/planetas/neptuno.js"></script>
   <script src="/js/planetas/saturno.js"></script>
   <script src="/js/planetas/tierra.js"></script>
   <script src="/js/planetas/venus.js"></script>
