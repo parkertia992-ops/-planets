@@ -1,17 +1,16 @@
-// ═══════ PLANETS AI: CONTADOR GLOBAL EN NUBE (anti-trampas) ═══════
+// ═══════ PLANETS AI: CONTADOR GLOBAL EN NUBE (versión blindada v2) ═══════
 export const config = { runtime: 'edge' };
 
 const SB_URL = "https://koaojvrtqcowbrphycnb.supabase.co";
 const VENTANA_MS = 24 * 60 * 60 * 1000;
 
-// Headers SIEMPRE usando SERVICE KEY (ignora RLS para escritura backend)
 function sbHeaders() {
   const key = process.env.SUPABASE_SERVICE_KEY;
-  if (!key) throw new Error("FALTA SUPABASE_SERVICE_KEY en Vercel");
+  if (!key) throw new Error("FALTA SUPABASE_SERVICE_KEY");
   
   return {
     "apikey": key,
-    "Authorization": "Bearer " + key, // ← Solo Service Key, nada de tokens de usuario aquí
+    "Authorization": "Bearer " + key, // Siempre service_role para escritura total
     "Content-Type": "application/json",
     "Prefer": "return=representation" // Devuelve datos tras update
   };
@@ -20,7 +19,6 @@ function sbHeaders() {
 async function getUsuario(accessToken) {
   if (!accessToken) return null;
   try {
-    // Para verificar identidad usamos el token del USUARIO
     const res = await fetch(SB_URL + "/auth/v1/user", {
       headers: { 
         "apikey": process.env.SUPABASE_SERVICE_KEY, 
@@ -31,40 +29,6 @@ async function getUsuario(accessToken) {
     const u = await res.json();
     return u.id ? u : null;
   } catch { return null; }
-}
-
-async function obtenerUso(userId) {
-  let res = await fetch(`${SB_URL}/rest/v1/uso_diario?user_id=eq.${userId}&select=*`, { 
-    headers: sbHeaders() 
-  });
-  let data = await res.json();
-  
-  if (!data[0]) {
-    // Primera vez: crear fila inicial
-    await fetch(`${SB_URL}/rest/v1/uso_diario`, {
-      method: "POST",
-      headers: sbHeaders(),
-      body: JSON.stringify({ user_id: userId, mensajes: 0, imagenes: 0, enlaces: 0, ancla: new Date().toISOString() })
-    });
-    data = [{ user_id: userId, mensajes: 0, imagenes: 0, enlaces: 0, ancla: new Date().toISOString() }];
-  }
-  
-  const uso = data[0];
-  
-  // ¿Ventana vencida? Resetear automáticamente
-  if (Date.now() >= new Date(uso.ancla).getTime() + VENTANA_MS) {
-    uso.mensajes = 0;
-    uso.imagenes = 0;
-    uso.enlaces = 0;
-    uso.ancla = new Date().toISOString();
-    await fetch(`${SB_URL}/rest/v1/uso_diario?user_id=eq.${userId}`, {
-      method: "PATCH",
-      headers: sbHeaders(),
-      body: JSON.stringify({ mensajes: 0, imagenes: 0, enlaces: 0, ancla: uso.ancla })
-    });
-  }
-  
-  return uso;
 }
 
 export default async function handler(req) {
@@ -81,19 +45,60 @@ export default async function handler(req) {
       return new Response(JSON.stringify({ error: "no_auth" }), { status: 401, headers });
     }
 
-    const uso = await obtenerUso(user.id);
-
-    // CHEQUEAR sin gastar
-    if (accion === "check") {
-      return new Response(JSON.stringify({ ok: true, uso }), { headers });
-    }
-
-    // ═══ INCREMENTO ATÓMICO SIN RPC ═══
     let campo = null;
     if (accion === "add_msg") campo = "mensajes";
     if (accion === "add_img") campo = "imagenes";
     if (accion === "add_link") campo = "enlaces";
 
+    // CHEQUEAR sin gastar (para saber si puede enviar)
+    if (accion === "check") {
+      // Leer estado actual
+      const lectura = await fetch(
+        `${SB_URL}/rest/v1/uso_diario?user_id=eq.${user.id}&select=*`,
+        { headers: sbHeaders() }
+      );
+      
+      if (!lectura.ok) throw new Error(`Lectura fallida: ${await lectura.text()}`);
+      
+      const arr = await lectura.json();
+      
+      // Si NO existe fila, CREARLA AHORA MISMO (con service_key ignorando RLS)
+      if (!arr[0]) {
+        await fetch(`${SB_URL}/rest/v1/uso_diario`, {
+          method: "POST",
+          headers: sbHeaders(),
+          body: JSON.stringify({ 
+            user_id: user.id, 
+            mensajes: 0, 
+            imagenes: 0, 
+            enlaces: 0, 
+            ancla: new Date().toISOString() 
+          })
+        });
+        // Retornar estado inicial
+        return new Response(JSON.stringify({ ok: true, uso: { user_id: user.id, mensajes: 0, imagenes: 0, enlaces: 0, ancla: new Date().toISOString() } }), { headers });
+      }
+      
+      const uso = arr[0];
+      
+      // ¿Ventana vencida? Resetear automáticamente
+      if (Date.now() >= new Date(uso.ancla).getTime() + VENTANA_MS) {
+        uso.mensajes = 0;
+        uso.imagenes = 0;
+        uso.enlaces = 0;
+        uso.ancla = new Date().toISOString();
+        
+        await fetch(`${SB_URL}/rest/v1/uso_diario?user_id=eq.${user.id}`, {
+          method: "PATCH",
+          headers: sbHeaders(),
+          body: JSON.stringify({ mensajes: 0, imagenes: 0, enlaces: 0, ancla: uso.ancla })
+        });
+      }
+      
+      return new Response(JSON.stringify({ ok: true, uso }), { headers });
+    }
+
+    // ═══ INCREMENTO ATÓMICO SIN RPC ═══
     if (!campo) throw new Error("Acción inválida");
 
     // A. Leer valor actual específico
@@ -110,7 +115,7 @@ export default async function handler(req) {
     // B. Guardar valor incrementado (+1)
     await fetch(`${SB_URL}/rest/v1/uso_diario?user_id=eq.${user.id}`, {
       method: "PATCH",
-      headers: sbHeaders(), // ← Usa los mismos headers limpios
+      headers: sbHeaders(),
       body: JSON.stringify({ [campo]: actual + 1 })
     });
 
