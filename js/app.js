@@ -219,7 +219,7 @@ async function enviar() {
     if (!permiso.ok) {
       const hora = new Date(permiso.reinicio).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
       addMessage(text, "user");
-      addMessage("Llegaste a tus 12 mensajes de hoy. Tu contador se reinicia mañana a las " + hora + ". Ahí nos vemos.", "ai");
+      addMessage("Llegaste a tus " + limiteActual() + " mensajes de hoy. Tu contador se reinicia mañana a las " + hora + ". ¿Quieres más? Mira el botón ✦ Premium. Ahí nos vemos.", "ai");
       return;
     }
   }
