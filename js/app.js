@@ -1165,120 +1165,120 @@ enviar = async function() {
   ultimaPalabraProcesada = "";
 };
 
-// ═══════ CONTROL DE LÍMITES DIARIOS ═══════
+// ═══════ SISTEMA DE LÍMITES UNIFICADO (SOLO APP.JS) ═══════
 
-/** Obtiene el límite según plan actual */
 function obtenerLimitePlan() {
   const plan = (typeof window.planUsuario !== "undefined") ? window.planUsuario : "free";
   if (plan === "galaxia") return 300;
   if (plan === "orbita") return 100;
-  return 12; // Free
+  return 12;
 }
 
-/** Constante ventana temporal */
-const VENTANA_MS = 24 * 60 * 60 * 1000;
-
-async function pedirPermisoMensaje() {
+async function validarYRegistrarUso(textoOriginal) {
+  // Si no hay usuario, permitir libremente (modo invitado sin límite estricto aún)
   if (!usuarioActual) return { ok: true };
-  
+
   try {
     const { data: { session } } = await db.auth.getSession();
-    if (!session?.access_token) return { ok: false, error: "no_session" };
-    
-    const res = await fetch("/api/uso", {
+    if (!session?.access_token) throw new Error("No sesión");
+
+    // 1. CHEQUEAR SI PUEDE ENVIAR (Read-only check)
+    const resCheck = await fetch("/api/uso", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ 
         accessToken: session.access_token,
-        accion: "check"
+        accion: "check" 
       })
     });
     
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const data = await res.json();
+    if (!resCheck.ok) throw new Error(`Error checking: ${resCheck.status}`);
+    const dataCheck = await resCheck.json();
     
-    const uso = data.uso || {};
-    const mensajesUsados = Number(uso.mensajes) || 0;
-    const limiteMensajes = obtenerLimitePlan();
-    
-    actualizarContadorUI(mensajesUsados, limiteMensajes);
-    
-    return {
-      ok: mensajesUsados < limiteMensajes,
-      usado: mensajesUsados,
-      limite: limiteMensajes,
-      reinicio: Date.now() + VENTANA_MS
-    };
-  } catch (e) {
-    console.error("pedirPermisoMensaje fail:", e);
-    return { ok: true }; // fallback permisivo si falla red
-  }
-}
+    const usadosActuales = Number(dataCheck.uso?.mensajes) || 0;
+    const limiteHoy = obtenerLimitePlan();
 
-async function confirmarGastoMensaje() {
-  if (!usuarioActual) return { ok: true };
-  
-  try {
-    const { data: { session } } = await db.auth.getSession();
-    if (!session?.access_token) return { ok: false };
-    
-    const res = await fetch("/api/uso", {
+    if (usadosActuales >= limiteHoy) {
+      return { 
+        ok: false, 
+        mensaje: `Límite alcanzado (${usadosActuales}/${limiteHoy}). Espera a mañana.` 
+      };
+    }
+
+    // 2. REGISTRAR GASTO REAL (+1 en Supabase)
+    const resAdd = await fetch("/api/uso", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ 
         accessToken: session.access_token,
-        accion: "add_msg"
+        accion: "add_msg" 
       })
     });
+
+    if (!resAdd.ok) throw new Error(`Error adding: ${resAdd.status}`);
+    const dataAdd = await resAdd.json();
     
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const data = await res.json();
-    
-    const uso = data.uso || {};
-    const nuevosMensajes = Number(uso.mensajes) || 0;
-    const limite = obtenerLimitePlan();
-    
-    actualizarContadorUI(nuevosMensajes, limite);
-    
+    // Actualizar UI inmediatamente con el nuevo valor
+    const nuevosValores = Number(dataAdd.uso?.mensajes) || (usadosActuales + 1);
+    pintarChipVisual(nuevosValores, limiteHoy);
+
     return { ok: true };
-  } catch (e) {
-    console.error("confirmarGastoMensaje fail:", e);
-    return { ok: false };
+
+  } catch (err) {
+    console.error("Fallo crítico en límites:", err);
+    // En caso de error de red/backend, permitimos pasar pero avisamos
+    return { ok: true, warning: "Servidor lento, intentando continuar..." };
   }
 }
 
-function actualizarContadorUI(usado, limite) {
-  // Busca #chipLimite primero (tu estructura original), luego .contador-mensajes como fallback
+function pintarChipVisual(usado, limite) {
   let chip = document.getElementById("chipLimite");
   
+  // Crear si no existe dentro de la barra input
   if (!chip) {
-    chip = document.querySelector(".contador-mensajes");
-  }
-  
-  if (!chip) {
-    // Si no existe NINGÚN elemento, crearlo dinámicamente dentro de la barra input
     chip = document.createElement("div");
     chip.id = "chipLimite";
-    chip.style.cssText = "font-size:12px;color:#9D4EDD;margin-right:8px;white-space:nowrap;font-weight:bold;";
+    chip.style.cssText = "font-size:11px;color:#9D4EDD;margin-right:8px;font-weight:bold;background:rgba(157,78,221,0.1);padding:2px 6px;border-radius:4px;";
     
     const barraInput = document.querySelector(".input-bar");
     if (barraInput) {
-      barraInput.insertBefore(chip, barraInput.firstChild);
+      // Insertarlo justo antes del botón enviar o después del textarea
+      const sendBtn = document.getElementById("sendBtn");
+      if (sendBtn) barraInput.insertBefore(chip, sendBtn);
+      else barraInput.appendChild(chip);
     }
   }
-  
-  // Pintar números reales
+
   chip.textContent = `${usado}/${limite}`;
   
-  // Estilos condicionales visuales
+  // Colores dinámicos
   if (usado >= limite) {
-    chip.style.color = "#ff4d4d"; // Rojo agotado
-    chip.title = "Límite alcanzado. Se reinicia mañana.";
+    chip.style.color = "#ff4d4d";
+    chip.style.background = "rgba(255,77,77,0.1)";
   } else if (usado >= limite - 2) {
-    chip.style.color = "#ffc145"; // Ámbar aviso
-    chip.title = "Te quedan pocos mensajes hoy.";
+    chip.style.color = "#ffc145";
+    chip.style.background = "rgba(255,193,69,0.1)";
   } else {
-    chip.style.color = "#9D4EDD"; // Violeta normal
-    chip.title = "Mensajes disponibles hoy.";
+    chip.style.color = "#9D4EDD";
+    chip.style.background = "rgba(157,78,221,0.1)";
   }
 }
+
+// Integración directa en enviar()
+const _enviarViejo = enviar;
+enviar = async function() {
+  const text = userInput.value.trim();
+  if (!text) return;
+
+  // Validar ANTES de mostrar burbuja o llamar a IA
+  const permiso = await validarYRegistrarUso(text);
+  
+  if (!permiso.ok) {
+    addMessage(text, "user");
+    addMessage(permiso.mensaje || "Has superado tus mensajes diarios.", "ai");
+    return; // Corta ejecución aquí
+  }
+
+  // Si pasó, ejecutar el envío original
+  await _enviarViejo.call(this);
+};
