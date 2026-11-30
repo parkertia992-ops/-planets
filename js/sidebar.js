@@ -168,7 +168,7 @@ function nuevaConversacion() {
 }
 
 
-
+// ── Entrar universal: si no existe la cuenta, se crea sola ──
 authBtn.addEventListener("click", async () => {
   const email = authEmail.value.trim();
   const pass = authPass.value;
@@ -179,21 +179,28 @@ authBtn.addEventListener("click", async () => {
   authBtn.disabled = true;
   authMsg.textContent = "";
   try {
-    if (modoRegistro) {
+    // 1. Intentar entrar normal
+    await entrar(email, pass);
+  } catch (e) {
+    // 2. ¿No existe la cuenta? Crearla en silencio y entrar
+    try {
       const data = await registrar(email, pass);
       if (!data.session) {
+        // Cuenta creada pero Supabase pide confirmar correo
         authMsg.textContent = "Cuenta creada. Revisa tu correo para confirmarla y luego entra.";
-        authBtn.disabled = false;
-        return;
       }
-    } else {
-      await entrar(email, pass);
+      // si hay session, onAuthStateChange ya ocultó el login: éxito total
+    } catch (e2) {
+      // 3. Si el registro dice "ya existe" => la contraseña estaba mal
+      const msg = (e2.message || "").toLowerCase();
+      authMsg.textContent = (msg.includes("already") || msg.includes("registered") || msg.includes("exists"))
+        ? "Contraseña incorrecta."
+        : "No se pudo entrar. Revisa tus datos.";
     }
-  } catch (e) {
-    authMsg.textContent = modoRegistro ? "No se pudo crear la cuenta." : "Correo o contraseña incorrectos.";
   }
   authBtn.disabled = false;
 });
+
 
 authPass.addEventListener("keydown", (e) => { if (e.key === "Enter") authBtn.click(); });
 
