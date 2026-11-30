@@ -1,5 +1,5 @@
-// ═══════ PLANETS AI: LÍMITE DINÁMICO SEGÚN PLAN (12 / 50 / 200 por 24h) ═══════
-const VENTANA_MS = 24 * 60 * 60 * 1000;
+// ═══════ PLANETS AI: LÍMITE GLOBAL EN NUBE (mismo en todos los dispositivos) ═══════
+let cacheUso = { mensajes: 0, imagenes: 0, enlaces: 0, ancla: null };
 
 function limiteActual() {
   const plan = (typeof window.planUsuario !== "undefined") ? window.planUsuario : "free";
@@ -8,36 +8,37 @@ function limiteActual() {
   return 12;
 }
 
-function claveLimite() {
-  const uid = (typeof usuarioActual !== "undefined" && usuarioActual) ? usuarioActual.id : "invitado";
-  return "planets_limite_" + uid;
-}
-
-function leerLimite() {
-  try {
-    const raw = localStorage.getItem(claveLimite());
-    if (!raw) return { usados: 0, ancla: null };
-    const e = JSON.parse(raw);
-    if (e.ancla && Date.now() >= e.ancla + VENTANA_MS) return { usados: 0, ancla: null };
-    return e;
-  } catch { return { usados: 0, ancla: null }; }
-}
-
-function guardarLimite(e) {
-  localStorage.setItem(claveLimite(), JSON.stringify(e));
+// Cargar el uso real desde Supabase al arrancar/login
+async function sincronizarUso() {
+  if (!usuarioActual) return;
+  const r = await pedirPermisoNube("check");
+  if (r && r.uso) {
+    cacheUso = r.uso;
+    pintarChipLimite();
+  }
 }
 
 function pedirPermisoMensaje() {
+  // Verificar contra el CACHE local primero (rápido)
   const LIMITE = limiteActual();
-  const e = leerLimite();
-  if (e.usados >= LIMITE) {
-    return { ok: false, restantes: 0, reinicio: e.ancla + VENTANA_MS };
+  if (cacheUso.mensajes >= LIMITE) {
+    return { ok: false, restantes: 0, reinicio: new Date(cacheUso.ancla).getTime() + 86400000 };
   }
-  e.usados++;
-  if (!e.ancla) e.ancla = Date.now();
-  guardarLimite(e);
-  pintarChipLimite();
-  return { ok: true, restantes: LIMITE - e.usados, reinicio: e.ancla + VENTANA_MS };
+  
+  // Pedir permiso REAL a la nube (aquí se gasta el cupo global)
+  // Nota: esto es ASÍNCRONO pero sendMessage ya es async, así que podemos esperar
+  return { ok: true, pendientes: true }; // flag para que app.js espere confirmación
+}
+
+// Versión asíncrona para usar en sendMessage/enviar
+async function confirmarGastoMensaje() {
+  const r = await pedirPermisoNube("add_msg");
+  if (r && r.uso) {
+    cacheUso = r.uso;
+    pintarChipLimite();
+    return { ok: true, restantes: limiteActual() - r.uso.mensajes };
+  }
+  return { ok: false };
 }
 
 function pintarChipLimite() {
@@ -49,17 +50,17 @@ function pintarChipLimite() {
     const barra = document.querySelector(".input-bar");
     if (barra) barra.appendChild(chip);
   }
-  const e = leerLimite();
-  chip.textContent = e.usados + "/" + LIMITE;
-  chip.classList.toggle("aviso", e.usados >= LIMITE - 2 && e.usados < LIMITE);
-  chip.classList.toggle("agotado", e.usados >= LIMITE);
-  if (e.usados >= LIMITE && e.ancla) {
-    const h = new Date(e.ancla + VENTANA_MS).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
+  chip.textContent = cacheUso.mensajes + "/" + LIMITE;
+  chip.classList.toggle("aviso", cacheUso.mensajes >= LIMITE - 2 && cacheUso.mensajes < LIMITE);
+  chip.classList.toggle("agotado", cacheUso.mensajes >= LIMITE);
+  if (cacheUso.mensajes >= LIMITE && cacheUso.ancla) {
+    const h = new Date(new Date(cacheUso.ancla).getTime() + 86400000).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
     chip.title = "Se reinicia mañana a las " + h;
   } else {
-    chip.title = "Mensajes disponibles hoy";
+    chip.title = "Mensajes disponibles hoy (global)";
   }
 }
 
-setInterval(pintarChipLimite, 30000);
-document.addEventListener("DOMContentLoaded", pintarChipLimite);
+document.addEventListener("DOMContentLoaded", () => {
+  setInterval(sincronizarUso, 60000); // refrescar cada minuto por si cambió en otro lado
+});
