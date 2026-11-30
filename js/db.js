@@ -9,6 +9,22 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 let usuarioActual = null;
 let conversacionActualId = null;
 
+// ═══ Persistencia de la conversación activa entre recargas ═══
+function claveConvActiva() {
+  const uid = (usuarioActual && usuarioActual.id) ? usuarioActual.id : "invitado";
+  return "planets_conv_activa_" + uid;
+}
+function guardarConvActiva(id) {
+  if (!id) return;
+  try { localStorage.setItem(claveConvActiva(), id); } catch {}
+}
+function leerConvActiva() {
+  try { return localStorage.getItem(claveConvActiva()) || null; } catch { return null; }
+}
+function borrarConvActiva() {
+  try { localStorage.removeItem(claveConvActiva()); } catch {}
+}
+
 // ── AUTH ──
 async function registrar(email, password) {
   const { data, error } = await db.auth.signUp({ email, password });
@@ -87,10 +103,11 @@ async function guardarConversacion(mensajesSinSystem, planetaNombre) {
       .update(fila).eq("id", conversacionActualId);
     if (error) console.error("update:", error);
   } else {
-    const { data, error } = await db.from("conversations")
+        const { data, error } = await db.from("conversations")
       .insert(fila).select("id").single();
     if (error) { console.error("insert:", error); return; }
     conversacionActualId = data.id;
+    guardarConvActiva(data.id); // ← NUEVA LÍNEA: persistir al crear chat
   }
   if (typeof pintarSidebar === "function") pintarSidebar();
 }
@@ -114,5 +131,28 @@ async function generarTitulo(primerMensaje, primeraRespuesta) {
     const data = await res.json();
     return data.titulo || null;
   } catch { return null; }
+}
+
+// ═══════ RESTAURAR CONVERSACIÓN AL ARRANCAR ═══════
+async function restaurarUltimaConv() {
+  if (!usuarioActual) return;
+  const idGuardado = leerConvActiva();
+  if (!idGuardado) return;
+  
+  try {
+    // Verificar que exista antes de cargarla
+    const conv = await cargarConversacion(idGuardado);
+    if (conv && conv.mensajes && conv.mensajes.length > 0) {
+      // Si existe y tiene mensajes, abrirla como si fuera click manual
+      if (typeof abrirConversacion === "function") {
+        await abrirConversacion(idGuardado);
+      }
+    } else {
+      // Si no existe o está vacía, limpiar la referencia rota
+      borrarConvActiva();
+    }
+  } catch {
+    borrarConvActiva();
+  }
 }
   
