@@ -361,6 +361,15 @@ body {
   animation: brillar 4s linear infinite;
 }
 
+/* ═══ CONTENEDOR CON BORDE NEÓN (solo para respuestas formateadas) ═══ */
+.msg-ai.con-marco {
+  border: 1px solid rgba(157, 78, 221, 0.45);
+  box-shadow: 0 0 10px rgba(157, 78, 221, 0.2);
+  border-radius: 16px;
+  padding: 18px 20px;
+  color: #595959; /* gris claro para el texto */
+}
+
 /* Subtítulos: emoji también visible */
 .msg-ai .md-subtitulo {
   display: flex;
