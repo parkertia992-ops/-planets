@@ -31,7 +31,7 @@ export default async function handler(req) {
         messages: [
           { 
             role: "system", 
-            content: `Eres un asistente predictivo especializado en ${tema}. Tu tarea es completar automáticamente la frase que el usuario está escribiendo actualmente. Debes sugerir exactamente 5 preguntas completas, naturales y específicas relacionadas con ese tema, basándote estrictamente en el inicio de la frase proporcionada ("${textoParcial}"). Las sugerencias deben ser coherentes gramaticalmente con lo que ya escribió el usuario.`
+            content: `Eres un asistente predictivo especializado en ${tema}. Hoy es ${new Date().getFullYear()}. Tu tarea es completar automáticamente la frase que el usuario está escribiendo actualmente. Debes sugerir exactamente 5 preguntas completas, naturales y específicas relacionadas con ese tema, basándote estrictamente en el inicio de la frase proporcionada ("${textoParcial}"). Las sugerencias deben ser coherentes gramaticalmente con lo que ya escribió el usuario. NUNCA menciones años pasados ni futuros incorrectos; usa SOLO el año actual (${new Date().getFullYear()}) si necesitas referirte a fechas.`
           },
           { 
             role: "user", 
