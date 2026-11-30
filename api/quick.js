@@ -2,12 +2,12 @@
 export const config = { runtime: 'edge' };
 
 const TEMAS = {
-  tierra:   "biología celular, ecología y genética",
-  mercurio: "cálculo, álgebra lineal y estadística",
-  saturno:  "JavaScript, Python y desarrollo web",
-  venus:    "química orgánica, inorgánica y analítica",
-  martes:   "marketing digital, branding y ventas",
-  neptuno:  "innovación, startups y design thinking"
+  tierra:   "biología celular ecología y genética",
+  mercurio: "cálculo álgebra lineal y estadística",
+  saturno:  "JavaScript Python y desarrollo web",
+  venus:    "química orgánica inorgánica analítica",
+  martes:   "marketing digital branding y ventas",
+  neptuno:  "innovación startups y design thinking"
 };
 
 export default async function handler(req) {
@@ -23,12 +23,12 @@ export default async function handler(req) {
     }
 
     const tema = TEMAS[planeta] || TEMAS.tierra;
-    const añoActual = new Date().getFullYear(); // ← Fecha segura aquí arriba
+    const añoActual = new Date().getFullYear(); 
 
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${process.env.GROQ_API_KEY}`,
+        "Authorization": "Bearer " + process.env.GROQ_API_KEY,
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
@@ -36,11 +36,11 @@ export default async function handler(req) {
         messages: [
           { 
             role: "system", 
-            content: `Eres un asistente predictivo especializado en ${tema}. Hoy es ${añoActual}. Tu tarea es completar automáticamente la frase que el usuario está escribiendo actualmente ("${textoParcial}"). Sugiere exactamente 5 preguntas completas, naturales y específicas relacionadas con ese tema. Las sugerencias deben ser coherentes gramaticalmente. NUNCA menciones años pasados ni futuros incorrectos; usa SOLO el año actual (${añoActual}) si necesitas referirte a fechas.`
+            content: "Eres un asistente predictivo especializado en " + tema + ". Hoy es " + añoActual + ". Tu tarea es completar automáticamente la frase que el usuario está escribiendo actualmente (" + textoParcial + "). Sugiere exactamente 5 preguntas completas naturales específicas relacionadas con ese tema. Las sugerencias deben ser coherentes gramaticalmente. NUNCA menciones años pasados ni futuros incorrectos usa SOLO el año actual si necesitas referirte a fechas."
           },
           { 
             role: "user", 
-            content: `Inicio de frase: "${textoParcial}"\nGenera 5 preguntas completas terminadas.`
+            content: "Inicio de frase: \"" + textoParcial + "\"\nGenera 5 preguntas completas terminadas."
           }
         ],
         response_format: { type: "json_object" },
