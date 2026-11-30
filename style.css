@@ -2883,3 +2883,10 @@ body {
   background: #fff;            /* Blanco sobre gris = contraste claro */
   border-radius: 3px;          /* Bordes ligeramente redondeados */
 }
+
+.md-detenido {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #999;
+  font-style: italic;
+}
