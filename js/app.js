@@ -226,7 +226,7 @@ async function enviar() {
   const bienvenida = document.getElementById("bienvenida");
   
   if (bienvenida) bienvenida.remove();
-    sendMessage(text, false, typeof tomarAdjunto === "function" ? tomarAdjunto() : null);
+    sendMessage(text, false, typeof tomarAdjuntos === "function" ? tomarAdjuntos() : []);
 }
 
 // Menú hamburguesa
@@ -930,13 +930,12 @@ function clavePlaneta() {
   return "tierra";
 }
 
-async function sendMessage(text, esReintento = false, adjunto = null) {
+async function sendMessage(text, esReintento = false, adjuntos = []) {
   enviando = true;
 
-  // ═══ En reintento NO se duplica la burbuja ni el historial ═══
-    if (!esReintento) {
+   if (!esReintento) {
     const burbuja = addMessage(text, "user");
-    if (adjunto) {
+    for (const adjunto of adjuntos) {
       if (adjunto.tipo === "imagen") {
         const im = document.createElement("img");
         im.className = "burbuja-img";
@@ -949,7 +948,7 @@ async function sendMessage(text, esReintento = false, adjunto = null) {
         burbuja.prepend(ln);
       }
     }
-    messages.push({ role: "user", content: text }); // historial sigue siendo texto plano (Supabase feliz)
+    messages.push({ role: "user", content: text });
   }
 
   const aiDiv = addMessage("...", "ai");
@@ -974,7 +973,7 @@ async function sendMessage(text, esReintento = false, adjunto = null) {
     const res = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mensaje: mensajeFinal, planeta: clavePlaneta(), historial, adjunto })
+      body: JSON.stringify({ mensaje: mensajeFinal, planeta: clavePlaneta(), historial, adjuntos })
     });
 
     if (!res.ok) {
