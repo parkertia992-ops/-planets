@@ -1,3 +1,5 @@
+
+
 // ═══════ PLANETS AI: QUICK PROMPTS CONTEXTUALES (gpt-oss-20b) ═══════
 export const config = { runtime: 'edge' };
 
