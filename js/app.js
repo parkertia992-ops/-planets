@@ -232,7 +232,7 @@ async function enviar() {
   const bienvenida = document.getElementById("bienvenida");
   
   if (bienvenida) bienvenida.remove();
-    sendMessage(text, false, typeof tomarAdjuntos === "function" ? tomarAdjuntos() : []);
+    const adj = (typeof tomarAdjuntos === "function") ? await tomarAdjuntos() : [];     sendMessage(text, false, adj);
 }
 
 // Menú hamburguesa
