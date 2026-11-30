@@ -2108,3 +2108,83 @@ body {
   background: rgba(230, 57, 118, 0.12);
 }
 
+/* ═══════ BOTÓN + Y PANEL DE ADJUNTOS ═══════ */
+#plusBtn {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  background: #000; color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.25s ease;
+}
+#plusBtn svg { width: 22px; height: 22px; transition: transform 0.25s ease; }
+#plusBtn.abierto svg { transform: rotate(45deg); } /* el + se vuelve × */
+#plusBtn:hover { background: #2a2a3d; box-shadow: 0 0 10px rgba(255,255,255,0.2); }
+
+.attach-panel {
+  position: fixed;
+  bottom: 90px; left: 276px;
+  display: flex; gap: 10px;
+  z-index: 100;
+  animation: menu-aparecer 0.15s ease;
+}
+.attach-panel.hidden { display: none; }
+.attach-card {
+  width: 96px; height: 88px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 8px;
+  background: #fff;
+  border: 1px solid #000;
+  border-radius: 12px;
+  color: #000; cursor: pointer;
+  font-family: inherit; font-size: 12.5px;
+  transition: all 0.15s ease;
+}
+.attach-card svg { width: 26px; height: 26px; }
+.attach-card:hover { background: #f0f0f0; box-shadow: 0 4px 14px rgba(0,0,0,0.15); }
+
+.link-modal {
+  position: fixed;
+  bottom: 90px; left: 276px;
+  display: flex; gap: 8px;
+  background: #fff; border: 1px solid #000;
+  border-radius: 12px; padding: 10px;
+  z-index: 101;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+}
+.link-modal.hidden { display: none; }
+.link-modal input {
+  width: 260px; padding: 10px 14px;
+  border: 1px solid #ccc; border-radius: 8px;
+  font-size: 14px; outline: none; color: #000;
+}
+.link-modal input:focus { border-color: #000; }
+.link-modal button {
+  padding: 10px 16px; border: none; border-radius: 8px;
+  background: #000; color: #fff; font-weight: 600; cursor: pointer;
+}
+
+/* Chip del adjunto pendiente (encima de la barra) */
+#chipAdjunto {
+  position: fixed;
+  bottom: 86px; left: 340px;
+  display: flex; align-items: center; gap: 8px;
+  background: #fff; border: 1px solid #000;
+  border-radius: 10px; padding: 6px 10px;
+  font-size: 12.5px; color: #000;
+  z-index: 99; max-width: 300px;
+}
+#chipAdjunto img { width: 34px; height: 34px; object-fit: cover; border-radius: 6px; }
+#chipAdjunto .chip-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#chipAdjunto .chip-x {
+  border: none; background: transparent; color: #000;
+  font-size: 15px; cursor: pointer; padding: 0 2px;
+}
+
+/* Miniatura dentro de la burbuja del usuario */
+.msg-user .burbuja-img { max-width: 220px; border-radius: 10px; display: block; margin-bottom: 6px; }
+.msg-user .burbuja-link { display: block; font-size: 12px; opacity: 0.85; margin-bottom: 4px; word-break: break-all; }
+
+@media (max-width: 768px) {
+  .attach-panel, .link-modal { left: 16px; }
+  #chipAdjunto { left: 70px; }
+}
