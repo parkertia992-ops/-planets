@@ -17,8 +17,21 @@
     return barraSug;
   }
 
+    // Color del planeta activo (mismos colores que actualizarColorBarra)
+  function colorPlaneta() {
+    if (typeof planetaActual === "undefined") return "#9D4EDD";
+    if (planetaActual === TIERRA)   return "#9D4EDD";
+    if (planetaActual === MERCURIO) return "#00C3FF";
+    if (planetaActual === SATURNO)  return "#FFC145";
+    if (planetaActual === VENUS)    return "#4ECDC4";
+    if (typeof MARTES !== "undefined" && planetaActual === MARTES)   return "#FF6B9D";
+    if (typeof NEPTUNO !== "undefined" && planetaActual === NEPTUNO) return "#00C3FF";
+    return "#9D4EDD";
+  }
+
   function pintar(items) {
     const barra = crearBarra();
+    barra.style.setProperty("--sug-color", colorPlaneta());
     barra.innerHTML = "";
     items.forEach(texto => {
       const chip = document.createElement("button");
