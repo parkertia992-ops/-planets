@@ -2268,12 +2268,35 @@ body {
   outline: none;
   resize: none;
   overflow-y: auto;
-  max-height: 160px;
+  max-height: 196px;              /* 6 líneas visibles, luego scroll */
   line-height: 1.4;
   transition: border-color 0.3s ease, box-shadow 0.3s ease;
+
+  /* Scroll morado como el del chat */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(157, 78, 221, 0.35) transparent;
 }
 .input-bar textarea#userInput:focus {
   box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.05);
+}
+
+/* Chrome, Edge, Brave */
+.input-bar textarea#userInput::-webkit-scrollbar {
+  width: 6px;
+}
+.input-bar textarea#userInput::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 10px 0;                 /* que no toque los bordes redondeados */
+}
+.input-bar textarea#userInput::-webkit-scrollbar-thumb {
+  background: rgba(157, 78, 221, 0.35);
+  border-radius: 10px;
+}
+.input-bar textarea#userInput::-webkit-scrollbar-thumb:hover {
+  background: rgba(157, 78, 221, 0.6);
+}
+.input-bar textarea#userInput::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 /* La burbuja del usuario respeta párrafos y código pegado */
