@@ -40,7 +40,7 @@ function pintarInsignia() {
       <div class="premium-planes">
         <div class="premium-plan orbita">
           <h3>✦ Órbita</h3>
-          <div class="premium-precio">$2.99<span>/mes</span></div>
+          <div class="premium-precio">$4.99<span>/mes</span></div>
                    <ul>
             <li><strong>50 mensajes</strong> al día</li>
             <li><strong>30 imágenes</strong> al día · hasta 5 por mensaje</li>
@@ -53,7 +53,7 @@ function pintarInsignia() {
         </div>
         <div class="premium-plan galaxia">
           <h3>🌌 Galaxia</h3>
-          <div class="premium-precio">$6.00<span>/mes</span></div>
+          <div class="premium-precio">$9.99<span>/mes</span></div>
 
                     <ul>
             <li><strong>200 mensajes</strong> al día</li>
