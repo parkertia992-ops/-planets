@@ -2304,3 +2304,39 @@ body {
 .input-bar textarea#userInput::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+/* ═══════ SUGERENCIAS DIARIAS (encima de la barra, alineadas) ═══════ */
+#sugerenciasBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 16px 8px;
+  margin-left: 260px;           /* mismo margen que .input-bar (sidebar) */
+}
+
+.sug-chip {
+  border: 1px solid rgba(157, 78, 221, 0.35);
+  background: #ffffff;
+  color: #555;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 260px;
+}
+.sug-chip:hover {
+  border-color: #9D4EDD;
+  color: #7B2FBE;
+  background: rgba(157, 78, 221, 0.06);
+  box-shadow: 0 0 10px rgba(157, 78, 221, 0.15);
+}
+
+@media (max-width: 768px) {
+  #sugerenciasBar { margin-left: 0; }
+  .sug-chip { max-width: 46%; flex: 1 1 40%; white-space: normal; text-align: center; }
+}
