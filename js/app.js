@@ -208,16 +208,24 @@ async function enviar() {
       return;
     }
   }
-  // ═══ LÍMITE: 12 mensajes por ventana de 24h exactas ═══
+  // ═══ LÍMITE GLOBAL EN NUBE (mismo en PC y celular) ═══
   if (typeof pedirPermisoMensaje === "function") {
-    const permiso = pedirPermisoMensaje();
-    if (!permiso.ok) {
-      const hora = new Date(permiso.reinicio).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
-            addMessage(text, "user");
+    const permisoLocal = pedirPermisoMensaje();
+    if (!permisoLocal.ok) {
+      const hora = new Date(permisoLocal.reinicio).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
+      addMessage(text, "user");
       addMessage("Llegaste a tus " + limiteActual() + " mensajes de hoy. Tu contador se reinicia mañana a las " + hora + ".", "ai");
       if (typeof avisarPremium === "function") {
         avisarPremium("¿Necesitas más mensajes HOY? Órbita te da 100 diarios · Galaxia 300.");
       }
+      return;
+    }
+    
+    // Confirmar gasto REAL en la nube ANTES de mandar a Grok
+    const confirmado = await confirmarGastoMensaje();
+    if (!confirmado.ok) {
+      addMessage(text, "user");
+      addMessage("Hubo un problema registrando tu mensaje. Intenta de nuevo.", "ai");
       return;
     }
   }
