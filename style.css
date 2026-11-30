@@ -2379,3 +2379,173 @@ body {
 #togglePass .ojo-cerrado { display: none; }
 #togglePass.viendo .ojo-abierto { display: none; }
 #togglePass.viendo .ojo-cerrado { display: block; }
+
+/* ═══════════════════════════════════════════════
+   📱 RESPONSIVE MÓVIL COMPLETO (nada de arriba se toca)
+   ═══════════════════════════════════════════════ */
+
+/* Alto real del móvil (la barra del navegador ya no corta la app) */
+body {
+  height: 100dvh;
+  overscroll-behavior: none;
+}
+
+/* Backdrop para cerrar el sidebar tocando fuera */
+#sidebarBackdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  z-index: 89;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+#sidebarBackdrop.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ── PANTALLAS TÁCTILES: lo que era hover ahora SIEMPRE visible ── */
+@media (hover: none) {
+  .editar-msg { opacity: 0.7 !important; }          /* el lápiz sí existe en touch */
+  .conv-borrar { opacity: 0.7 !important; }          /* la × de borrar también */
+  .ai-acciones { opacity: 1 !important; }
+  .msg-user-wrap:hover .editar-msg { opacity: 1; }
+}
+
+/* ── MÓVIL (≤768px) ── */
+@media (max-width: 768px) {
+
+  /* Barra compacta: que el input respire */
+  .input-bar {
+    gap: 4px;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    align-items: flex-end;
+  }
+  .input-bar #menuBtn { width: 34px; height: 44px; }
+  .input-bar #menuBtn span { width: 19px; }
+  .input-bar #plusBtn,
+  .input-bar #micBtn { width: 34px; height: 44px; }
+  .input-bar #plusBtn svg,
+  .input-bar #micBtn svg { width: 20px; height: 20px; }
+  .input-bar #sendBtn { width: 42px; height: 42px; font-size: 16px; }
+
+  /* Input/textarea: 16px evita el zoom automático de iOS */
+  .input-bar input,
+  .input-bar textarea#userInput {
+    font-size: 16px;
+    padding: 11px 14px;
+    min-width: 0;                       /* que pueda encogerse de verdad */
+  }
+  .input-bar textarea#userInput { max-height: 112px; }  /* 5 líneas en móvil */
+
+  /* Chip del límite: mini */
+  #chipLimite {
+    font-size: 10.5px;
+    padding: 3px 7px;
+    margin-right: 2px;
+    align-self: center;
+  }
+
+  /* Chat: aire abajo para barra + sugerencias + disclaimer */
+  #chat {
+    padding: 16px 10px calc(150px + env(safe-area-inset-bottom)) !important;
+    gap: 14px;
+  }
+  .msg-user-wrap { max-width: 88%; }
+  .msg-ai { max-width: 100%; }
+
+  /* Bienvenida: en columna y a escala móvil */
+  #bienvenida, .bienvenida {
+    flex-direction: column;
+    gap: 14px;
+    min-height: 40vh;
+  }
+  .bienvenida-logo { width: 84px; height: 84px; }
+  #bienvenida h1, .bienvenida-titulo { font-size: 30px; }
+  .bienvenida-orbita { width: 56px; height: 56px; }
+
+  /* Sugerencias: UNA fila con scroll horizontal (no tapan media pantalla) */
+  #sugerenciasBar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 0 10px 8px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  #sugerenciasBar::-webkit-scrollbar { display: none; }
+  .sug-chip {
+    flex: 0 0 auto;
+    max-width: 220px;
+    white-space: nowrap;
+    font-size: 12.5px;
+    padding: 7px 12px;
+  }
+
+  /* Paneles flotantes: dentro de la pantalla SIEMPRE */
+  .planet-panel {
+    left: 10px;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    width: min(230px, calc(100vw - 20px));
+    max-height: calc(100dvh - 160px);
+  }
+  .attach-panel {
+    left: 10px;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  .link-modal {
+    left: 10px;
+    right: 10px;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  .link-modal input { width: 100%; min-width: 0; flex: 1; font-size: 16px; }
+  #chipAdjunto {
+    left: 10px;
+    max-width: calc(100vw - 20px);
+    bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+
+  /* Disclaimer pegado al fondo real */
+  .aviso-ia {
+    left: 0;
+    bottom: calc(1px + env(safe-area-inset-bottom));
+    font-size: 10.5px;
+  }
+
+  /* Login: inputs 16px (adiós zoom de iOS) y caja cómoda */
+  .auth-caja { padding: 26px 20px; }
+  .auth-caja input { font-size: 16px; }
+
+  /* Respuestas: tipografía y tarjetas a escala móvil */
+  .msg-ai .md-titulo { font-size: 18px; }
+  .msg-ai .md-titulo .emoji-titulo { font-size: 21px; }
+  .msg-ai .md-tabla { font-size: 13px; }
+  .msg-ai .katex-display { padding: 10px 12px; }
+  .msg-ai .md-code pre { font-size: 12.5px !important; }
+  .org-grafico { padding: 14px 10px; }
+  .org-caja { min-width: 70px; font-size: 12px; }
+
+  /* Editar mensaje: casi todo el ancho */
+  .edit-caja { width: min(560px, 88vw); }
+
+  /* Botones de acciones IA: dedos, no mouse */
+  .ai-btn { width: 36px; height: 36px; }
+
+  /* Sidebar toggle: esquina segura */
+  #sidebarToggle { top: calc(10px + env(safe-area-inset-top)); left: 10px; }
+
+  /* Menú contextual de chats: que nunca se salga */
+  .conv-menu { max-width: calc(100vw - 16px); }
+}
+
+/* ── CELULARES CHIQUITOS (≤380px): apretar un poco más ── */
+@media (max-width: 380px) {
+  .input-bar { gap: 2px; padding-left: 5px; padding-right: 5px; }
+  .input-bar #menuBtn,
+  .input-bar #plusBtn,
+  .input-bar #micBtn { width: 30px; }
+  .input-bar #sendBtn { width: 38px; height: 38px; }
+  #chipLimite { font-size: 9.5px; padding: 2px 5px; }
+  #bienvenida h1, .bienvenida-titulo { font-size: 26px; }
+  .attach-card { width: 84px; height: 80px; }
+}
