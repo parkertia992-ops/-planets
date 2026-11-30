@@ -42,7 +42,7 @@ function pintarInsignia() {
           <h3>✦ Órbita</h3>
           <div class="premium-precio">$4.99<span>/mes</span></div>
                    <ul>
-            <li><strong>50 mensajes</strong> al día</li>
+            <li><strong>100 mensajes</strong> al día</li>
             <li><strong>30 imágenes</strong> al día · hasta 5 por mensaje</li>
             <li><strong>20 enlaces</strong> al día · hasta 3 por mensaje</li>
             <li>Insignia ✦ de miembro</li>
@@ -56,7 +56,7 @@ function pintarInsignia() {
           <div class="premium-precio">$9.99<span>/mes</span></div>
 
                     <ul>
-            <li><strong>200 mensajes</strong> al día</li>
+            <li><strong>300 mensajes</strong> al día</li>
             <li><strong>80 imágenes</strong> al día · hasta 5 por mensaje</li>
             <li><strong>60 enlaces</strong> al día · hasta 5 por mensaje</li>
             <li>Todo lo de Órbita</li>
