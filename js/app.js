@@ -1101,16 +1101,46 @@ function pintarQuickVertical(items) {
   });
 }
 
-// Detectar SOLO la PRIMERA PALABRA del input para regenerar
+// Detectar el TEXTO PARCIAL COMPLETO para autocompletar contextual
 userInput.addEventListener("input", () => {
   clearTimeout(quickTimer);
-  quickTimer = setTimeout(() => {
-    const primeraLinea = userInput.value.split("\n")[0].trim();
-    const primeraPalabra = primeraLinea.split(/\s+/)[0] || "";
-    if (typeof clavePlaneta === "function") {
-      cargarQuickPromptsContextuales(clavePlaneta(), primeraPalabra);
+  
+  // Debounce más rápido para sentirse reactivo (300ms vs 800ms anterior)
+  quickTimer = setTimeout(async () => {
+    const textoActual = userInput.value.trim();
+    
+    // Solo activar si hay algo escrito mínimo (evitar spam vacío)
+    if (textoActual.length >= 2 && typeof clavePlaneta === "function") {
+      try {
+        const barra = document.getElementById("quickBar");
+        if (!barra) crearQuickBarra();
+        
+        // Limpiar antes de cargar nuevas
+        if (barra) barra.innerHTML = '<span class="quick-loading">...</span>';
+        
+        const res = await fetch("/api/quick", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ 
+            planeta: clavePlaneta(), 
+            textoParcial: textoActual // ← Pasamos TODO el texto actual
+          })
+        });
+        
+        const data = await res.json();
+        pintarQuickVertical(data.prompts || []);
+        
+      } catch (e) {
+        console.error("Autocomplete fail:", e);
+        const barra = document.getElementById("quickBar");
+        if (barra) barra.innerHTML = ""; // Silencioso si falla
+      }
+    } else {
+      // Si borras todo, limpia la lista inmediatamente
+      const barra = document.getElementById("quickBar");
+      if (barra) barra.innerHTML = "";
     }
-  }, 800);
+  }, 300); // ← Reducido a 300ms para respuesta instantánea
 });
 
 // Limpiar cuando se envía el mensaje
