@@ -3,8 +3,8 @@ const VENTANA_MS = 24 * 60 * 60 * 1000;
 
 function limiteActual() {
   const plan = (typeof window.planUsuario !== "undefined") ? window.planUsuario : "free";
-  if (plan === "galaxia") return 200;
-  if (plan === "orbita") return 50;
+  if (plan === "galaxia") return 300;
+  if (plan === "orbita") return 100;
   return 12;
 }
 
