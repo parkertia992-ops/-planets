@@ -4,7 +4,26 @@ window.planUsuario = "free";
 async function cargarPlanUsuario() {
   if (!usuarioActual) { window.planUsuario = "free"; return; }
   try {
-    const { data } = await db.from("perfiles").select("plan, pagado_hasta").eq("user_id", usuarioActual.id).single();
+    // Intentar leer el perfil
+    let { data, error } = await db.from("perfiles").select("plan, pagado_hasta").eq("user_id", usuarioActual.id).maybeSingle();
+    
+    // Si no existe todavía, crearlo como free
+    if (error || !data) {
+      await db.from("perfiles").insert({ user_id: usuarioActual.id, plan: "free" }).then(() => {});
+      data = { plan: "free", pagado_hasta: null };
+    }
+    
+    if (data && data.pagado_hasta && new Date(data.pagado_hasta) > new Date()) {
+      window.planUsuario = data.plan;
+    } else {
+      window.planUsuario = "free";
+    }
+  } catch { 
+    window.planUsuario = "free"; 
+  }
+  pintarInsignia();
+  if (typeof sincronizarUso === "function") sincronizarUso();
+}
     if (data && data.pagado_hasta && new Date(data.pagado_hasta) > new Date()) {
       window.planUsuario = data.plan;
     } else {
