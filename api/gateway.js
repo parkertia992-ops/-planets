@@ -31,7 +31,7 @@ DIAGRAMAS Y ESTRUCTURAS VISUALES:
 - Si el texto es suficiente, responde normalmente.
 - Para crear un diagrama, utiliza exclusivamente este formato:
 
- \`\`\`gateway
+  ${"`" + "`" + "`"}gateway
 {
   "title": "Título opcional",
   "steps": [
@@ -47,7 +47,7 @@ DIAGRAMAS Y ESTRUCTURAS VISUALES:
     }
   ]
 }
-\`\`\`
+ ${"`" + "`" + "`"}
 
 - Cada elemento de steps representa una fila.
 - Cada fila puede contener entre 1 y 3 nodos.
