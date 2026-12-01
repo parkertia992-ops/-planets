@@ -3,18 +3,29 @@
 // ═══════════════════════════════════════════════
 
 async function registrarTurnoCompleto() {
-  if (!usuarioActual) return { ok: true, omitido: true };
+  if (!usuarioActual) {
+    return { ok: false, error: "no_user" };
+  }
 
-  const resultado = await pedirPermisoNube("add_msg");
+  const resultado = await pedirPermisoNube("check");
 
   if (!resultado?.ok) {
-    console.error("TURN CONTROL: no se pudo registrar el turno.", resultado);
-    return { ok: false, error: resultado?.error || "registro_fallido" };
+    console.error("TURN CONTROL: no se pudo actualizar el contador.", resultado);
+    return {
+      ok: false,
+      error: resultado?.error || "consulta_fallida"
+    };
   }
 
   const uso = resultado.uso || {};
+
   const usados = Number(uso.mensajes) || 0;
   const limite = obtenerLimitePlan();
+
+  if (typeof cacheUso !== "undefined") {
+    cacheUso.imagenes = Number(uso.imagenes) || 0;
+    cacheUso.enlaces = Number(uso.enlaces) || 0;
+  }
 
   pintarChipVisual(usados, limite);
 
