@@ -460,7 +460,7 @@ function barraAcciones(aiDiv, idx) {
       messages.length = idx;   // fuera el assistant viejo
       barra.remove();
       aiDiv.remove();
-      sendMessage(userMsg.content, true); // ← modo reintento
+      sendMessage(userMsg.content, true, userMsg.adjuntos || []); // ← modo reintento
     }
   });
 }
@@ -1156,16 +1156,27 @@ async function sendMessage(text, esReintento = false, adjuntos = []) {
             chat.scrollTop = chat.scrollHeight;
           }
         } catch { /* chunk incompleto, se ignora */ }
+            }
+    }
+
+    // Procesar el último fragmento si llegó sin salto de línea.
+    const ultimaLinea = buffer.trim();
+
+    if (ultimaLinea.startsWith("data:")) {
+      const ultimoDato = ultimaLinea.slice(5).trim();
+
+      if (ultimoDato === "[DONE]") {
+        streamCompleto = true;
       }
     }
 
-       if (!streamCompleto || !reply.trim()) {
+    if (!streamCompleto || !reply.trim()) {
       throw new Error("La respuesta no terminó correctamente.");
     }
 
     messages.push({ role: "assistant", content: reply });
 
-    if (typeof registrarTurnoCompleto === "function") {
+       if (!esReintento && typeof registrarTurnoCompleto === "function") {
       await registrarTurnoCompleto();
     }
 
