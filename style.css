@@ -3250,3 +3250,71 @@ body {
     flex: none;
   }
 }
+
+/* ═══════════════════════════════════════
+   SKELETON — RESTAURACIÓN DE CONVERSACIONES
+═══════════════════════════════════════ */
+
+.skeleton-user,
+.skeleton-ai {
+  position: relative;
+  overflow: hidden;
+  background: #e5e5e5;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.skeleton-user {
+  align-self: flex-end;
+  width: min(75%, 480px);
+  height: clamp(65px, 13vh, 125px);
+  border-radius: 18px 18px 4px 18px;
+  margin-bottom: 4px;
+}
+
+.skeleton-ai {
+  align-self: flex-start;
+  width: min(88%, 650px);
+  height: clamp(105px, 19vh, 190px);
+  border-radius: 10px;
+}
+
+.skeleton-user::after,
+.skeleton-ai::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.15) 30%,
+    rgba(255, 255, 255, 0.85) 50%,
+    rgba(255, 255, 255, 0.15) 70%,
+    transparent 100%
+  );
+  animation: skeleton-brillo 1.35s ease-in-out infinite;
+}
+
+@keyframes skeleton-brillo {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (max-width: 600px) {
+  .skeleton-user {
+    width: min(82%, 480px);
+  }
+
+  .skeleton-ai {
+    width: 94%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-user::after,
+  .skeleton-ai::after {
+    animation: none;
+  }
+}
