@@ -1354,14 +1354,9 @@ function pintarChipVisual(usado, limite) {
     
     const barraInput = document.querySelector(".input-bar");
     if (barraInput) {
-     const sendBtn = document.getElementById("sendBtn");
-  if (sendBtn) {
-    sendBtn.style.boxShadow = `0 0 15px ${color}66`; // Color con opacidad hexadecimal (~40%)
-  }
-
-  const quickBar = document.getElementById("quickBar");
-  if (quickBar) quickBar.style.setProperty("--quick-color", color);
-}
+      barraInput.style.position = "relative";
+      barraInput.appendChild(chip);
+    }
 
   // Pintar siempre el texto real
   chip.textContent = `${usado}/${limite}`;
