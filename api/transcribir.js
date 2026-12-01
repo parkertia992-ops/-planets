@@ -18,7 +18,7 @@ export default async function handler(req) {
 
     // Re-armar el FormData para xAI (la API espera formato multipart)
     const nuevoForm = new FormData();
-    nuevoForm.append("file", file, "audio.webm");
+    nuevoForm.append("file", file, file.name || "audio.webm");
     nuevoForm.append("model", "grok-asr-1");
     nuevoForm.append("language", "es");
 
