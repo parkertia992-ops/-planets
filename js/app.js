@@ -1360,7 +1360,7 @@ enviar = async function() {
   }
 
   // Si pasó, ejecutar el envío original
-    userInput.value = "";              // ← el texto se va de la barra SÍ O SÍ
+   
   userInput.style.height = "auto";
   await _enviarViejo.call(this);
 };
