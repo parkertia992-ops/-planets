@@ -54,7 +54,7 @@
     <input type="email" id="authEmail" placeholder="Correo" autocomplete="email">
     <div class="pass-wrap">
       <input type="password" id="authPass" placeholder="Contraseña" autocomplete="current-password">
-      <button type="button" id="togglePass" title="Mostrar contraseña" tabindex="-1">
+      <button type="button" id="togglePass" title="Mostrar contraseña" tabindex="0">
         <svg class="ojo-abierto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
           <circle cx="12" cy="12" r="3"></circle>
@@ -194,7 +194,7 @@ document.addEventListener("click", (event) => {
   boton.title = mostrar
     ? "Ocultar contraseña"
     : "Mostrar contraseña";
-});
+}, true);
   const limpiar = (s) => s
     .replace(/<br\s*\/?>/gi, " ")
     .replace(/<[^>]*>/g, "")
