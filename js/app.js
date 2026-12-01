@@ -1360,6 +1360,7 @@ function pintarChipVisual(usado, limite) {
       barraInput.style.position = "relative";
       barraInput.appendChild(chip);
     }
+  }
 
   // Pintar siempre el texto real
   chip.textContent = `${usado}/${limite}`;
