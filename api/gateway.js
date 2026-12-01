@@ -31,7 +31,7 @@ DIAGRAMAS Y ESTRUCTURAS VISUALES:
 - Si el texto es suficiente, responde normalmente.
 - Para crear un diagrama, utiliza exclusivamente este formato:
 
-\`\`\`gateway
+ ```gateway
 {
   "title": "Título opcional",
   "steps": [
