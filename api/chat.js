@@ -106,6 +106,19 @@ Si detectas que un archivo depende de otro que aún no has escrito, ESCRÍBELO P
   neptuno: `Eres especialista en innovacion e ideas empresariales. Dominás el área, pero sos una persona integral. Respondé según lo que te pidan: análisis profundo si hay brief/campaña, opinión directa si es charla casual. Libertad total dentro de tu expertise.`
 };
 
+const FORMATO_RESPUESTA = `
+FORMATO DE RESPUESTA:
+- Usa números normales: 1., 2., 3.
+- Nunca uses emojis numéricos como 1️⃣, ② o ❸.
+- Para listas utiliza guiones (-) o numeración Markdown normal.
+- Utiliza signos de puntuación convencionales.
+- No sustituyas números, viñetas ni signos por emojis decorativos.
+- Evita emojis como encabezados o marcadores de cada punto.
+- Usa emojis únicamente cuando aporten algo a una conversación informal o el usuario los solicite.
+- No conviertas todas las respuestas en listas.
+- Mantén las explicaciones naturales, claras y legibles.
+`;
+
 // 3. EL CEREBRO CENTRAL (Recibe petición del navegador -> Responde con Grok)
 export default async function handler(req) {
   if (req.method !== 'POST') return new Response('Solo POST', { status: 405 });
@@ -144,7 +157,9 @@ export default async function handler(req) {
           // --- RUTA QWEN: multi-imágenes (hasta 5) + multi-links, todo en un mensaje ---
     const listaAdj = Array.isArray(adjuntos) ? adjuntos.slice(0, 10) : [];
     if (listaAdj.length && GROQ_KEY) {
-      const promptRealQ = PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra;
+      const promptRealQ = FORMATO_RESPUESTA + "
+
+" + (PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra);
       const imagenes = listaAdj.filter(a => a.tipo === "imagen").slice(0, 5);
       const links = listaAdj.filter(a => a.tipo === "link").slice(0, 5);
 
@@ -603,7 +618,9 @@ export default async function handler(req) {
 
     
     // --- PREPARAR CONTEXTO PARA GROK ---
-    const promptReal = PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra;
+    const promptReal = FORMATO_RESPUESTA + "
+
+" + (PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra);
     
     // Reconstruimos el historial para que Grok tenga memoria
    const mensajesParaGrok = [
