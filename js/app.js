@@ -1158,7 +1158,12 @@ function pintarQuickVertical(items) {
   });
 }
 
-
+function vaciarQuickBar() {
+  const barra = document.getElementById("quickBar");
+  if (!barra || !barra.children.length) return;
+  [...barra.children].forEach(c => c.classList.add("saliendo"));
+  setTimeout(() => { barra.innerHTML = ""; }, 220);
+}
         
 // AUTOCOMPLETADO CONTEXTUAL
 let quickRequestId = 0;
@@ -1363,7 +1368,7 @@ enviar = async function() {
   // Si pasó, ejecutar el envío original
    
   userInput.style.height = "auto";
-   const qb = document.getElementById("quickBar"); if (qb) qb.innerHTML = "";
+   vaciarQuickBar();
   await _enviarViejo.call(this);
 };
 
