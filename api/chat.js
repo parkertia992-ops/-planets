@@ -221,9 +221,7 @@ export default async function handler(req) {
         });
       }
 
-      return new Response(resQwen.body, {
-        headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", "Connection": "keep-alive" }
-      });
+     
     }
 
         
