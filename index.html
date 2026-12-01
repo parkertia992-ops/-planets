@@ -54,7 +54,19 @@
     <input type="email" id="authEmail" placeholder="Correo" autocomplete="email">
     <div class="pass-wrap">
       <input type="password" id="authPass" placeholder="Contraseña" autocomplete="current-password">
-      <button type="button" id="togglePass" title="Mostrar contraseña" tabindex="0">
+      <button
+  type="button"
+  id="togglePass"
+  title="Mostrar contraseña"
+  tabindex="0"
+  onclick="
+    const campo = document.getElementById('authPass');
+    const mostrar = campo.type === 'password';
+    campo.type = mostrar ? 'text' : 'password';
+    this.classList.toggle('viendo', mostrar);
+    this.title = mostrar ? 'Ocultar contraseña' : 'Mostrar contraseña';
+  "
+>
         <svg class="ojo-abierto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
           <circle cx="12" cy="12" r="3"></circle>
@@ -176,25 +188,7 @@
   <script src="/js/premium.js"></script>
   <script>
 (() => {
-  // OJO DE CONTRASEÑA — EVENTO GLOBAL
-document.addEventListener("click", (event) => {
-  const boton = event.target.closest("#togglePass");
-  if (!boton) return;
-
-  event.preventDefault();
-
-  const campo = document.getElementById("authPass");
-  if (!campo) return;
-
-  const mostrar = campo.type === "password";
-
-  campo.type = mostrar ? "text" : "password";
-  boton.classList.toggle("viendo", mostrar);
-
-  boton.title = mostrar
-    ? "Ocultar contraseña"
-    : "Mostrar contraseña";
-}, true);
+  
   const limpiar = (s) => s
     .replace(/<br\s*\/?>/gi, " ")
     .replace(/<[^>]*>/g, "")
