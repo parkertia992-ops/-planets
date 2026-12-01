@@ -2440,28 +2440,7 @@ body {
 /* ── MÓVIL (≤768px) ── */
 @media (max-width: 768px) {
 
-  /* Barra compacta: que el input respire */
-  .input-bar {
-    gap: 4px;
-    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
-    align-items: flex-end;
-  }
-  .input-bar #menuBtn { width: 34px; height: 44px; }
-  .input-bar #menuBtn span { width: 19px; }
-  .input-bar #plusBtn,
-  .input-bar #micBtn { width: 34px; height: 44px; }
-  .input-bar #plusBtn svg,
-  .input-bar #micBtn svg { width: 20px; height: 20px; }
-  .input-bar #sendBtn { width: 42px; height: 42px; font-size: 16px; }
-
-  /* Input/textarea: 16px evita el zoom automático de iOS */
-  .input-bar input,
-  .input-bar textarea#userInput {
-    font-size: 16px;
-    padding: 11px 14px;
-    min-width: 0;                       /* que pueda encogerse de verdad */
-  }
-  .input-bar textarea#userInput { max-height: 112px; }  /* 5 líneas en móvil */
+ 
 
   /* Chip del límite: mini */
   #chipLimite {
@@ -2564,11 +2543,12 @@ body {
 
 /* ── CELULARES CHIQUITOS (≤380px): apretar un poco más ── */
 @media (max-width: 380px) {
-  .input-bar { gap: 2px; padding-left: 5px; padding-right: 5px; }
-  .input-bar #menuBtn,
-  .input-bar #plusBtn,
-  .input-bar #micBtn { width: 30px; }
-  .input-bar #sendBtn { width: 38px; height: 38px; }
+  .input-bar {
+    gap: 2px;
+    padding-left: 5px;
+    padding-right: 5px;
+  }
+
   #chipLimite { font-size: 9.5px; padding: 2px 5px; }
   #bienvenida h1, .bienvenida-titulo { font-size: 26px; }
   .attach-card { width: 84px; height: 80px; }
@@ -2660,6 +2640,10 @@ body {
     border: 1px solid #e5e5e5 !important;   /* borde visible para saber dónde escribir */
     border-radius: 20px;
     margin-bottom: 2px;
+  }
+
+    .input-bar textarea#userInput {
+    max-height: 112px;
   }
 
   /* FILA 2: los botones, cómodos y separados */
