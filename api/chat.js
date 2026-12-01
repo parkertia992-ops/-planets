@@ -821,11 +821,23 @@ export default async function handler(req) {
     const promptReal = PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra;
     
     // Reconstruimos el historial para que Grok tenga memoria
-    const mensajesParaGrok = [
-      { role: "system", content: promptReal },
-      ...(historial || []).slice(-8), // Últimos 8 turnos para ahorrar tokens
-      { role: "user", content: contextoWeb + mensaje }
-    ];
+   const mensajesParaGrok = [
+  { role: "system", content: promptReal },
+
+  ...(instruccionesInvestigacionWeb
+    ? [{
+        role: "system",
+        content: instruccionesInvestigacionWeb
+      }]
+    : []),
+
+  ...(historial || []).slice(-8),
+
+  {
+    role: "user",
+    content: contextoWeb + mensaje
+  }
+];
 
     // --- LLAMADA A GROK (xAI) ---
     // Usamos la variable de entorno XAI_KEY que configuraremos luego
