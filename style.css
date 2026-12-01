@@ -2835,7 +2835,12 @@ body {
   flex-direction: column;
   gap: 4px;
   padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
-  margin-left: 260px;           /* MISMO margen que .input-bar */
+    margin-left: 0;
+  position: fixed;
+  left: 260px;
+  right: 0;
+  bottom: 105px;
+  z-index: 98;      /* MISMO margen que .input-bar */
   background: #fafafa;
   border-top: 1px solid #eee;
   position: relative;
@@ -2882,6 +2887,10 @@ body {
 
 @media (max-width: 768px) {
   #quickBar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(145px + env(safe-area-inset-bottom));
     margin-left: 0;
     padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
     gap: 3px;
