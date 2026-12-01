@@ -68,14 +68,13 @@ let cargaEnCurso = null;
 // ============================================
 // 🎤 LÓGICA DE GROK VOICE TRANSCRIBE
 // ============================================
+
+
 const micBtn = document.getElementById("micBtn");
 let mediaRecorder;
 let audioChunks = [];
 let estaGrabando = false;
-
-
-
-let grabacionTimeout = null; // ← declarar aquí si no estaba arriba
+let grabacionTimeout = null;
 
 micBtn.addEventListener("click", async () => {
   if (estaGrabando) {
@@ -83,51 +82,119 @@ micBtn.addEventListener("click", async () => {
     return;
   }
 
+  let stream = null;
+
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+    // Comprobar compatibilidad del navegador.
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("MICROFONO_NO_DISPONIBLE");
+    }
+
+    if (typeof MediaRecorder === "undefined") {
+      throw new Error("GRABADOR_NO_COMPATIBLE");
+    }
+
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true
+      }
+    });
+
+    // Elegir automáticamente el formato compatible.
+    const formatos = [
+      "audio/webm;codecs=opus",
+      "audio/webm",
+      "audio/mp4",
+      "audio/ogg;codecs=opus",
+      "audio/ogg"
+    ];
+
+    let opciones = {};
+
+    if (typeof MediaRecorder.isTypeSupported === "function") {
+      const formato = formatos.find(tipo =>
+        MediaRecorder.isTypeSupported(tipo)
+      );
+
+      if (formato) opciones.mimeType = formato;
+    }
+
+    mediaRecorder = new MediaRecorder(stream, opciones);
     audioChunks = [];
 
     mediaRecorder.ondataavailable = (e) => {
-      if (e.data.size > 0) audioChunks.push(e.data);
+      if (e.data && e.data.size > 0) {
+        audioChunks.push(e.data);
+      }
     };
 
     mediaRecorder.onstop = async () => {
       stream.getTracks().forEach(track => track.stop());
-      const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+
+      const tipoAudio =
+        mediaRecorder.mimeType ||
+        audioChunks.find(chunk => chunk.type)?.type ||
+        "audio/webm";
+
+      const audioBlob = new Blob(audioChunks, {
+        type: tipoAudio
+      });
+
+      if (!audioBlob.size) {
+        userInput.placeholder = "No se grabó audio. Intenta de nuevo.";
+        setTimeout(() => {
+          userInput.placeholder = "Escribe tu pregunta...";
+        }, 3000);
+        return;
+      }
+
+      const extension = tipoAudio.includes("mp4") ? "mp4"
+        : tipoAudio.includes("ogg") ? "ogg"
+        : "webm";
 
       userInput.placeholder = "🔄 Transcribiendo...";
       userInput.disabled = true;
 
       try {
-        // Mandar al BACKEND invisible (no exponemos XAI_API_KEY)
         const fd = new FormData();
-        fd.append("file", audioBlob, "audio.webm");
+
+        fd.append("file", audioBlob, `audio.${extension}`);
 
         const res = await fetch("/api/transcribir", {
           method: "POST",
           body: fd
         });
 
-        if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || "Error de transcripción");
+        }
 
         userInput.value = data.texto || "";
         userInput.focus();
+
       } catch (error) {
         console.error("Error transcripción:", error);
-        userInput.value = "";
         userInput.placeholder = "No se pudo transcribir. Intenta de nuevo.";
+
         setTimeout(() => {
           userInput.placeholder = "Escribe tu pregunta...";
         }, 3000);
+
       } finally {
         userInput.disabled = false;
-        if (!userInput.value) userInput.placeholder = "Escribe tu pregunta...";
+
+        if (!userInput.value) {
+          userInput.placeholder = "Escribe tu pregunta...";
+        }
       }
     };
 
     mediaRecorder.start();
+
     estaGrabando = true;
     micBtn.classList.add("recording");
     userInput.placeholder = "🔴 Grabando... click para terminar.";
@@ -137,8 +204,21 @@ micBtn.addEventListener("click", async () => {
     }, 90000);
 
   } catch (err) {
-    alert("No pude acceder al micrófono. Revisa los permisos de tu navegador.");
-    console.error(err);
+    if (stream) {
+      stream.getTracks().forEach(track => track.stop());
+    }
+
+    console.error("Error al iniciar micrófono:", err);
+
+    const mensaje = {
+      MICROFONO_NO_DISPONIBLE: "Este navegador no permite acceder al micrófono.",
+      GRABADOR_NO_COMPATIBLE: "Este navegador no admite grabación de audio."
+    };
+
+    alert(
+      mensaje[err.message] ||
+      "No pude acceder al micrófono. Revisa los permisos del navegador."
+    );
   }
 });
 
@@ -147,9 +227,10 @@ function detenerGrabacion() {
     mediaRecorder.stop();
     estaGrabando = false;
     micBtn.classList.remove("recording");
-    clearTimeout(grabacionTimeout); // ← nueva línea
+    clearTimeout(grabacionTimeout);
   }
 }
+
 const chat = document.getElementById("chat");
 const userInput = document.getElementById("userInput");
 const sendBtn = document.getElementById("sendBtn");
