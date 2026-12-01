@@ -2999,3 +2999,64 @@ body {
   from { opacity: 1; transform: translateY(0); }
   to   { opacity: 0; transform: translateY(6px); }
 }
+
+/* ═══════ QUICK PROMPTS: DISEÑO Y ANIMACIONES ═══════ */
+
+#quickBar {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  border-radius: 22px !important;
+  box-shadow: none !important;
+  padding: 8px 0 !important;
+  overflow: visible !important;
+}
+
+#quickBar::before,
+#quickBar::after {
+  content: none !important;
+  display: none !important;
+}
+
+.quick-chip-vertical {
+  border-radius: 18px !important;
+  background: #fff !important;
+  border: 1px solid color-mix(
+    in srgb,
+    var(--quick-color, #9D4EDD) 28%,
+    #e8e8e8
+  ) !important;
+  box-shadow: 0 2px 9px rgba(0, 0, 0, 0.045) !important;
+  animation: quickPromptEntrada 0.22s ease both !important;
+}
+
+.quick-chip-vertical:hover {
+  border-radius: 18px !important;
+}
+
+.quick-chip-vertical.saliendo {
+  animation: quickPromptSalida 0.22s ease both !important;
+  pointer-events: none !important;
+}
+
+@keyframes quickPromptEntrada {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes quickPromptSalida {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
