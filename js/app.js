@@ -492,6 +492,21 @@ function renderMarkdown(texto) {
     return "\u0000B" + (bloquesCodigo.length - 1) + "\u0000";
   });
 
+  // Convertir numerales decorativos a números convencionales.
+const numerosDecorativos = {
+  "⓿":"0", "⓪":"0", "①":"1", "②":"2", "③":"3", "④":"4",
+  "⑤":"5", "⑥":"6", "⑦":"7", "⑧":"8", "⑨":"9", "⑩":"10",
+  "❶":"1", "❷":"2", "❸":"3", "❹":"4", "❺":"5",
+  "❻":"6", "❼":"7", "❽":"8", "❾":"9", "❿":"10",
+  "➊":"1", "➋":"2", "➌":"3", "➍":"4", "➎":"5",
+  "➏":"6", "➐":"7", "➑":"8", "➒":"9", "➓":"10"
+};
+
+texto = texto.replace(
+  /[⓿⓪①②③④⑤⑥⑦⑧⑨⑩❶❷❸❹❺❻❼❽❾❿➊➋➌➍➎➏➐➑➒➓]/g,
+  numero => numerosDecorativos[numero]
+);
+
   let t = texto.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
   // Mata keycaps CON y SIN caracter invisible
