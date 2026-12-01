@@ -1186,12 +1186,24 @@ async function sendMessage(text, esReintento = false, adjuntos = []) {
     controllerActual = new AbortController();
     sendBtn.classList.add("deteniendo"); // ← Cambia a cuadrado gris
 
+    const { data: { session } } = await db.auth.getSession();
+
+if (!session?.access_token) {
+  throw new Error("Inicia sesión para utilizar Planets AI.");
+}
+
     let res;
     try {
       res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mensaje: mensajeFinal, planeta: clavePlaneta(), historial, adjuntos }),
+        body: JSON.stringify({
+  accessToken: session.access_token,
+  mensaje: mensajeFinal,
+  planeta: clavePlaneta(),
+  historial,
+  adjuntos
+}),
         signal: controllerActual.signal // ← La magia: permite abortar
       });
     } catch (e) {
@@ -1475,10 +1487,12 @@ async function validarYRegistrarUso(textoOriginal = null) {
   // Si textoOriginal es null/empty, solo hacemos CHECK sin registrar gasto
   const soloCheck = !textoOriginal || textoOriginal.trim() === "";
 
-  if (!usuarioActual) {
-    console.log("Sin usuario activo, omitiendo sync");
-    return { ok: true }; // Permitir continuar aunque no haya cuenta
-  }
+ if (!usuarioActual) {
+  return {
+    ok: false,
+    mensaje: "Inicia sesión para utilizar Planets AI."
+  };
+}
 
   try {
     const { data: { session } } = await db.auth.getSession();
