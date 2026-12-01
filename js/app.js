@@ -362,7 +362,8 @@ document.querySelectorAll(".planet-card").forEach(card => {
     
     actualizarColorBarra(); // ← NUEVA LÍNEA PARA CAMBIAR EL BORDE
 if (typeof actualizarSugerencias === "function") actualizarSugerencias(clavePlaneta());
-    if (typeof cargarQuickPrompts === "function") cargarQuickPrompts(clavePlaneta());
+    const barraQuick = document.getElementById("quickBar");
+    if (barraQuick) barraQuick.innerHTML = "";
   });
 });
 
@@ -1180,6 +1181,7 @@ function crearQuickBarra() {
   // Insertarlo JUSTO ANTES del footer.input-bar (encima, mismo margen)
   const footer = document.querySelector(".input-bar");
   footer.parentNode.insertBefore(quickContenedor, footer);
+  if (typeof actualizarColorBarra === "function") actualizarColorBarra();
   return quickContenedor;
 }
 
@@ -1373,11 +1375,14 @@ function pintarChipVisual(usado, limite) {
     
     const barraInput = document.querySelector(".input-bar");
     if (barraInput) {
-      const sendBtn = document.getElementById("sendBtn");
-      if (sendBtn) barraInput.insertBefore(chip, sendBtn);
-      else barraInput.appendChild(chip);
-    }
+     const sendBtn = document.getElementById("sendBtn");
+  if (sendBtn) {
+    sendBtn.style.boxShadow = `0 0 15px ${color}66`; // Color con opacidad hexadecimal (~40%)
   }
+
+  const quickBar = document.getElementById("quickBar");
+  if (quickBar) quickBar.style.setProperty("--quick-color", color);
+}
 
   // Pintar siempre el texto real
   chip.textContent = `${usado}/${limite}`;
