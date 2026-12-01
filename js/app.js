@@ -19,11 +19,14 @@ function actualizarColorBarra() {
   // Aplica el color al borde del input
   input.style.borderColor = color;
   
-  // Opcional: aplica un brillo sutil al botón de enviar también
+   // Opcional: aplica un brillo sutil al botón de enviar también
   const sendBtn = document.getElementById("sendBtn");
   if (sendBtn) {
     sendBtn.style.boxShadow = `0 0 15px ${color}66`; // Color con opacidad hexadecimal (~40%)
   }
+
+  const quickBar = document.getElementById("quickBar");
+  if (quickBar) quickBar.style.setProperty("--quick-color", color);
 }
 
 // ═══════ BIENVENIDA ROTATIVA POR HORA (SIN EMOJIS) ═══════
