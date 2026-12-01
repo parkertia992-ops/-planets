@@ -1339,32 +1339,11 @@ async function validarYRegistrarUso(textoOriginal = null) {
     return { ok: true, warning: true };
   }
 }
-    // 2. REGISTRAR GASTO REAL (+1 en Supabase)
-    const resAdd = await fetch("/api/uso", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ 
-        accessToken: session.access_token,
-        accion: "add_msg" 
-      })
-    });
+   
 
-    if (!resAdd.ok) throw new Error(`Error adding: ${resAdd.status}`);
-    const dataAdd = await resAdd.json();
     
-    // Actualizar UI inmediatamente con el nuevo valor
-    const nuevosValores = Number(dataAdd.uso?.mensajes) || (usadosActuales + 1);
-    pintarChipVisual(nuevosValores, limiteHoy);
-
-    return { ok: true };
-
-  } catch (err) {
-    console.error("Fallo crítico en límites:", err);
-    return { ok: true, warning: "Servidor lento, intentando continuar..." };
-  }
-}
-
 function pintarChipVisual(usado, limite) {
+  
   let chip = document.getElementById("chipLimite");
   
   if (!chip) {
