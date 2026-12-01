@@ -1,23 +1,21 @@
-// ═══════ PLANETS AI: CONTADOR GLOBAL EN NUBE (Versión Final Estable) ═══════
+// ═══════ PLANETS AI: CONTADOR GLOBAL EN NUBE ═══════
 export const config = { runtime: 'edge' };
 
 const SB_URL = "https://koaojvrtqcowbrphycnb.supabase.co";
 const VENTANA_MS = 24 * 60 * 60 * 1000;
 
-async function getUsuario(accessToken) {
-  if (!accessToken) return null;
-  try {
-    const res = await fetch(SB_URL + "/auth/v1/user", {
-      headers: { 
-        "apikey": process.env.SUPABASE_SERVICE_KEY, 
-        "Authorization": "Bearer " + accessToken,
-        "Accept-Profile": "public"
-      }
-    });
-    if (!res.ok) return null;
-    const u = await res.json();
-    return u.id ? u : null;
-  } catch { return null; }
+function sbHeaders() {
+  const key = process.env.SUPABASE_SERVICE_KEY;
+  if (!key) throw new Error("FALTA SUPABASE_SERVICE_KEY");
+  
+  return {
+    "apikey": key,
+    "Authorization": "Bearer " + key,
+    "Content-Type": "application/json",
+    "Prefer": "return=representation",
+    "Accept-Profile": "public",
+    "Content-Profile": "public"
+  };
 }
 
 async function getUsuario(accessToken) {
@@ -26,13 +24,15 @@ async function getUsuario(accessToken) {
     const res = await fetch(SB_URL + "/auth/v1/user", {
       headers: { 
         "apikey": process.env.SUPABASE_SERVICE_KEY, 
-        "Authorization": "Bearer " + accessToken 
+        "Authorization": "Bearer " + accessToken
       }
     });
     if (!res.ok) return null;
     const u = await res.json();
     return u.id ? u : null;
-  } catch { return null; }
+  } catch { 
+    return null; 
+  }
 }
 
 export default async function handler(req) {
@@ -42,7 +42,6 @@ export default async function handler(req) {
   try {
     const { accessToken, accion } = await req.json(); 
     
-    // Validación estricta de auth
     const user = await getUsuario(accessToken);
     if (!user) {
       console.error("USO ERROR: No autenticado.");
@@ -54,9 +53,8 @@ export default async function handler(req) {
     if (accion === "add_img") campo = "imagenes";
     if (accion === "add_link") campo = "enlaces";
 
-    // CHEQUEAR sin gastar (para saber si puede enviar)
+    // ── CHECK ──
     if (accion === "check") {
-      // Leer estado actual
       const lectura = await fetch(
         `${SB_URL}/rest/v1/uso_diario?user_id=eq.${user.id}&select=*`,
         { headers: sbHeaders() }
@@ -66,7 +64,6 @@ export default async function handler(req) {
       
       const arr = await lectura.json();
       
-      // Si NO existe fila, CREARLA AHORA MISMO
       if (!arr[0]) {
         await fetch(`${SB_URL}/rest/v1/uso_diario`, {
           method: "POST",
@@ -79,32 +76,33 @@ export default async function handler(req) {
             ancla: new Date().toISOString() 
           })
         });
-        return new Response(JSON.stringify({ ok: true, uso: { user_id: user.id, mensajes: 0, imagenes: 0, enlaces: 0, ancla: new Date().toISOString() } }), { headers });
+        return new Response(JSON.stringify({ 
+          ok: true, 
+          uso: { user_id: user.id, mensajes: 0, imagenes: 0, enlaces: 0, ancla: new Date().toISOString() } 
+        }), { headers });
       }
       
       const uso = arr[0];
       
-      // ¿Ventana vencida? Resetear automáticamente
-      if (Date.now() >= new Date(uso.ancla).getTime() + VENTANA_MS) {
-        uso.mensajes = 0;
-        uso.imagenes = 0;
-        uso.enlaces = 0;
-        uso.ancla = new Date().toISOString();
-        
+      if (uso.ancla && Date.now() >= new Date(uso.ancla).getTime() + VENTANA_MS) {
+        const nuevoAncla = new Date().toISOString();
         await fetch(`${SB_URL}/rest/v1/uso_diario?user_id=eq.${user.id}`, {
           method: "PATCH",
           headers: sbHeaders(),
-          body: JSON.stringify({ mensajes: 0, imagenes: 0, enlaces: 0, ancla: uso.ancla })
+          body: JSON.stringify({ mensajes: 0, imagenes: 0, enlaces: 0, ancla: nuevoAncla })
         });
+        uso.mensajes = 0;
+        uso.imagenes = 0;
+        uso.enlaces = 0;
+        uso.ancla = nuevoAncla;
       }
       
       return new Response(JSON.stringify({ ok: true, uso }), { headers });
     }
 
-    // ═══ INCREMENTO VIA PATCH SIMPLE (Sin RPC complicada) ═══
+    // ── ADD ──
     if (!campo) throw new Error("Acción inválida");
 
-    // A. Leer valor actual específico
     const lectura = await fetch(
       `${SB_URL}/rest/v1/uso_diario?user_id=eq.${user.id}&select=${campo}`,
       { headers: sbHeaders() }
@@ -115,7 +113,6 @@ export default async function handler(req) {
     const arr = await lectura.json();
     const actual = Number(arr[0]?.[campo]) || 0;
 
-    // B. Guardar valor incrementado (+1)
     const escritura = await fetch(`${SB_URL}/rest/v1/uso_diario?user_id=eq.${user.id}`, {
       method: "PATCH",
       headers: sbHeaders(),
@@ -124,7 +121,6 @@ export default async function handler(req) {
 
     if (!escritura.ok) throw new Error(`Escritura fallida: ${await escritura.text()}`);
 
-    // C. Retornar estado final fresco
     const resCheck = await fetch(`${SB_URL}/rest/v1/uso_diario?user_id=eq.${user.id}&select=*`, {
       headers: sbHeaders()
     });
