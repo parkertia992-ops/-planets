@@ -1288,9 +1288,12 @@ async function validarYRegistrarUso(textoOriginal = null) {
     pintarChipVisual(usadosActuales, limiteHoy);
 
 
-    return { ok: true };
+       return { ok: true };
 
-     return { ok: false, mensaje: "No pude verificar tu cupo. Revisa tu conexión e intenta de nuevo." };
+  } catch (err) {
+    console.error("Fallo crítico en límites:", err);
+    return { ok: false, mensaje: "No pude verificar tu cupo. Revisa tu conexión e intenta de nuevo." };
+  }
 }
    
 
