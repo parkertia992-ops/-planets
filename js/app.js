@@ -1363,6 +1363,7 @@ enviar = async function() {
   // Si pasó, ejecutar el envío original
    
   userInput.style.height = "auto";
+   const qb = document.getElementById("quickBar"); if (qb) qb.innerHTML = "";
   await _enviarViejo.call(this);
 };
 
