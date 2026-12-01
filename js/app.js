@@ -198,27 +198,121 @@ async function enviar() {
       return;
     }
   }
-  // ═══ LÍMITE GLOBAL EN NUBE (mismo en PC y celular) ═══
-  if (typeof pedirPermisoMensaje === "function") {
-    const permisoLocal = pedirPermisoMensaje();
-    if (!permisoLocal.ok) {
-      const hora = new Date(permisoLocal.reinicio).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
-      addMessage(text, "user");
-      addMessage("Llegaste a tus " + limiteActual() + " mensajes de hoy. Tu contador se reinicia mañana a las " + hora + ".", "ai");
-      if (typeof avisarPremium === "function") {
-        avisarPremium("¿Necesitas más mensajes HOY? Órbita te da 100 diarios · Galaxia 300.");
-      }
-      return;
-    }
-    
-    // Confirmar gasto REAL en la nube ANTES de mandar a Grok
-    const confirmado = await confirmarGastoMensaje();
-    if (!confirmado.ok) {
-      addMessage(text, "user");
-      addMessage("Hubo un problema registrando tu mensaje. Intenta de nuevo.", "ai");
-      return;
+
+// ═══════ SISTEMA UNIFICADO DE LÍMITES (NUBE) ═══════
+
+function obtenerLimitePlan() {
+  const plan = (typeof window.planUsuario !== "undefined") ? window.planUsuario : "free";
+  if (plan === "galaxia") return 300;
+  if (plan === "orbita") return 100;
+  return 12;
+}
+
+function pintarChipVisual(usado, limite) {
+  let chip = document.getElementById("chipLimite");
+  if (!chip) {
+    chip = document.createElement("div");
+    chip.id = "chipLimite";
+    chip.style.cssText = "font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px;margin-right:6px;white-space:nowrap;";
+    const barra = document.querySelector(".input-bar");
+    if (barra) {
+      const sendBtn = document.getElementById("sendBtn");
+      if (sendBtn) barra.insertBefore(chip, sendBtn);
+      else barra.appendChild(chip);
     }
   }
+  const restantes = Math.max(0, limite - usado);
+  chip.textContent = restantes + " mensajes";
+  if (usado >= limite) {
+    chip.style.color = "#ff4d4d";
+    chip.style.background = "rgba(255,77,77,0.12)";
+  } else if (restantes <= 2) {
+    chip.style.color = "#ffc145";
+    chip.style.background = "rgba(255,193,69,0.12)";
+  } else {
+    chip.style.color = "#9D4EDD";
+    chip.style.background = "rgba(157,78,221,0.12)";
+  }
+}
+
+async function sincronizarUso() {
+  if (!usuarioActual) return;
+  try {
+    const { data: { session } } = await db.auth.getSession();
+    if (!session?.access_token) return;
+    const res = await fetch("/api/uso", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accessToken: session.access_token, accion: "check" })
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    const usados = Number(data.uso?.mensajes) || 0;
+    pintarChipVisual(usados, obtenerLimitePlan());
+  } catch (e) {
+    console.error("sincronizarUso:", e);
+  }
+}
+
+async function validarYRegistrarUso() {
+  if (!usuarioActual) return { ok: true };
+
+  try {
+    const { data: { session } } = await db.auth.getSession();
+    if (!session?.access_token) return { ok: true };
+
+    // 1. Check
+    const resCheck = await fetch("/api/uso", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accessToken: session.access_token, accion: "check" })
+    });
+    if (!resCheck.ok) throw new Error("check failed");
+    const dataCheck = await resCheck.json();
+    const usados = Number(dataCheck.uso?.mensajes) || 0;
+    const limite = obtenerLimitePlan();
+
+    if (usados >= limite) {
+      pintarChipVisual(usados, limite);
+      return { ok: false, mensaje: `Llegaste a tus ${limite} mensajes de hoy.` };
+    }
+
+    // 2. Sumar +1
+    const resAdd = await fetch("/api/uso", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accessToken: session.access_token, accion: "add_msg" })
+    });
+    if (!resAdd.ok) throw new Error("add failed");
+    const dataAdd = await resAdd.json();
+    const nuevos = Number(dataAdd.uso?.mensajes) || (usados + 1);
+    pintarChipVisual(nuevos, limite);
+    return { ok: true };
+  } catch (err) {
+    console.error("validarYRegistrarUso:", err);
+    return { ok: true }; // fail-open temporal
+  }
+}
+
+// Sobrescribe enviar para que el límite SIEMPRE se ejecute primero
+const _enviarOriginal = enviar;
+enviar = async function () {
+  const text = userInput.value.trim();
+  if (text === "" || enviando) return;
+
+  const permiso = await validarYRegistrarUso();
+  if (!permiso.ok) {
+    addMessage(text, "user");
+    addMessage(permiso.mensaje || "Has superado tus mensajes diarios.", "ai");
+    if (typeof avisarPremium === "function") {
+      avisarPremium("¿Necesitas más mensajes HOY? Órbita te da 100 · Galaxia 300.");
+    }
+    return; // ← DETIENE de verdad
+  }
+
+  await _enviarOriginal.apply(this, arguments);
+};
+  
   const bienvenida = document.getElementById("bienvenida");
   
   if (bienvenida) bienvenida.remove();
