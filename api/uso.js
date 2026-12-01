@@ -47,6 +47,15 @@ export default async function handler(req) {
       console.error("USO ERROR: No autenticado.");
       return new Response(JSON.stringify({ error: "no_auth" }), { status: 401, headers });
     }
+    if (accion !== "check") {
+  return new Response(JSON.stringify({
+    ok: false,
+    error: "accion_no_permitida"
+  }), {
+    status: 400,
+    headers
+  });
+}
 
     let campo = null;
     if (accion === "add_msg") campo = "mensajes";
