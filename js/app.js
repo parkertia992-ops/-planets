@@ -1371,7 +1371,7 @@ async function validarYRegistrarUso(textoOriginal = null) {
         const adj = (typeof adjuntosPendientes !== "undefined") ? adjuntosPendientes : [];
     const nImg = adj.filter(a => a.tipo === "imagen").length;
     const nLink = adj.filter(a => a.tipo !== "imagen").length;
-    let accion = soloCheck ? "check" : "add_msg";
+    const accion = "check";
     
     const res = await fetch("/api/uso", {
       method: "POST",
