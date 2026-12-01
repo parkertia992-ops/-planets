@@ -1367,7 +1367,8 @@ function pintarChipVisual(usado, limite) {
   if (!chip) {
     chip = document.createElement("div");
     chip.id = "chipLimite";
-    chip.style.cssText = "font-size:11px;color:#9D4EDD;margin-right:8px;font-weight:bold;background:rgba(157,78,221,0.1);padding:2px 6px;border-radius:4px;";
+    // ⚡ CAMBIO CLAVE: Ya no usamos display:none
+    chip.style.cssText = `font-size:11px;color:#9D4EDD;margin-right:8px;font-weight:bold;background:rgba(157,78,221,0.1);padding:2px 6px;border-radius:4px;`;
     
     const barraInput = document.querySelector(".input-bar");
     if (barraInput) {
@@ -1377,8 +1378,10 @@ function pintarChipVisual(usado, limite) {
     }
   }
 
+  // Pintar siempre el texto real
   chip.textContent = `${usado}/${limite}`;
   
+  // Estilos condicionales visuales
   if (usado >= limite) {
     chip.style.color = "#ff4d4d";
     chip.style.background = "rgba(255,77,77,0.1)";
@@ -1390,7 +1393,6 @@ function pintarChipVisual(usado, limite) {
     chip.style.background = "rgba(157,78,221,0.1)";
   }
 }
-
 // Integración directa en enviar(): sobrescribir para usar NUEVO sistema
 const _enviarViejo = enviar;
 enviar = async function() {
