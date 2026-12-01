@@ -169,10 +169,21 @@ function mostrarSkeletonConversacion() {
       burbuja.parentElement.dataset.idx = idxRestaurado;
     }
     else if (m.role === "assistant") {
-      const div = addMessage("", "ai");
-      div.innerHTML = renderMates(renderMarkdown(m.content));
-      if (typeof barraAcciones === "function") barraAcciones(div, idxRestaurado);
-    }
+  const div = addMessage("", "ai");
+
+  div.innerHTML = renderMates(renderMarkdown(m.content));
+
+  if (m.detenida) {
+    const marcaDetenida = document.createElement("div");
+    marcaDetenida.className = "md-detenido";
+    marcaDetenida.textContent = "⏹ Respuesta detenida";
+    div.appendChild(marcaDetenida);
+  }
+
+  if (typeof barraAcciones === "function") {
+    barraAcciones(div, idxRestaurado);
+  }
+}
   }
   pintarSidebar();
 }
