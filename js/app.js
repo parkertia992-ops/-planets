@@ -1095,6 +1095,7 @@ function posicionarQuickBarra() {
     barra.style.right = "auto";
     barra.style.bottom = `${Math.max(0, window.innerHeight - rect.top + 8)}px`;
   });
+}
 
 
 window.addEventListener("resize", posicionarQuickBarra);
