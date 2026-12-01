@@ -1086,10 +1086,17 @@ function crearQuickBarra() {
 function posicionarQuickBarra() {
   const barra = document.getElementById("quickBar");
   const input = document.getElementById("userInput");
-
   if (!barra || !input) return;
 
-  const rect = input.getBoundingClientRect();
+  requestAnimationFrame(() => {
+    const rect = input.getBoundingClientRect();
+    barra.style.left = `${rect.left}px`;
+    barra.style.width = `${rect.width}px`;
+    barra.style.right = "auto";
+    barra.style.bottom = `${Math.max(0, window.innerHeight - rect.top + 8)}px`;
+  });
+}
+
 
   // La barra tendrá exactamente el ancho y la posición del input.
   barra.style.left = `${rect.left}px`;
