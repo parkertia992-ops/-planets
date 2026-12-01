@@ -2310,7 +2310,7 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 0 16px 8px;
+ padding: 0 16px 20px; /* Espacio extra abajo para empujarla hacia arriba visualmente respecto al contenedor padre si es necesario */
   margin-left: 260px;
   --sug-color: #9D4EDD;         /* default violeta, JS lo cambia por planeta */
 }
