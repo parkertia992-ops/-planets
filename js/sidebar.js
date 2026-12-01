@@ -221,14 +221,12 @@ document.getElementById("sidebarToggle").addEventListener("click", () => {
 // ── Arranque: sesión persistida o modal ──
 db.auth.onAuthStateChange((evento, session) => {
  if (session && session.user) {
-    usuarioActual = session.user;
+        usuarioActual = session.user;
     authOverlay.classList.add("oculto");
     if (userEmailSpan) userEmailSpan.textContent = session.user.email;
-    
     pintarSidebar();
-    
-    // Cargar plan premium desde Supabase
     if (typeof cargarPlanUsuario === "function") cargarPlanUsuario();
+    if (typeof sincronizarUso === "function") sincronizarUso();
     
     // ═══ FIX CRÍTICO: FORZAR SINCRONIZACIÓN INMEDIATA ═══
     // No confiar solo en iniciarSistemaLimites: llamar directo aquí también
