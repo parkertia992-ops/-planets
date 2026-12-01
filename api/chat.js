@@ -157,9 +157,10 @@ export default async function handler(req) {
           // --- RUTA QWEN: multi-imágenes (hasta 5) + multi-links, todo en un mensaje ---
     const listaAdj = Array.isArray(adjuntos) ? adjuntos.slice(0, 10) : [];
     if (listaAdj.length && GROQ_KEY) {
-      const promptRealQ = FORMATO_RESPUESTA + "
-
-" + (PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra);
+      const promptRealQ =
+  FORMATO_RESPUESTA +
+  "\n\n" +
+  (PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra);
       const imagenes = listaAdj.filter(a => a.tipo === "imagen").slice(0, 5);
       const links = listaAdj.filter(a => a.tipo === "link").slice(0, 5);
 
@@ -618,9 +619,10 @@ export default async function handler(req) {
 
     
     // --- PREPARAR CONTEXTO PARA GROK ---
-    const promptReal = FORMATO_RESPUESTA + "
-
-" + (PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra);
+    const promptReal =
+  FORMATO_RESPUESTA +
+  "\n\n" +
+  (PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra);
     
     // Reconstruimos el historial para que Grok tenga memoria
    const mensajesParaGrok = [
