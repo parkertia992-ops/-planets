@@ -2867,6 +2867,11 @@ body {
   display: none;
 }
 
+/* Suspender sugerencias mientras se seleccionan planetas */
+#quickBar.quick-suspendida {
+  display: none !important;
+}
+
 #quickBar::-webkit-scrollbar {
   display: none;
   width: 0;
