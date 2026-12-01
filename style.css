@@ -2955,3 +2955,12 @@ body {
   border-radius: 3px !important;        /* Bordes suaves pero cuadrados */
   z-index: 10 !important;               /* Por encima de todo lo demás */
 }
+
+/* Entrada suave de sugerencias y quick prompts */
+.sug-chip, .quick-chip-vertical {
+  animation: chip-aparecer 0.25s ease both;
+}
+@keyframes chip-aparecer {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
