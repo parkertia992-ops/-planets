@@ -1097,8 +1097,6 @@ function posicionarQuickBarra() {
   });
 
 
-
-// Recalcular cuando cambia el tamaño de pantalla.
 window.addEventListener("resize", posicionarQuickBarra);
 
 // Recalcular mientras se escribe.
