@@ -1099,7 +1099,7 @@ function posicionarQuickBarra() {
 
 
 ${Math.max(0, window.innerHeight - rect.top + 8)}px`;
-}
+
 
 // Recalcular cuando cambia el tamaño de pantalla.
 window.addEventListener("resize", posicionarQuickBarra);
