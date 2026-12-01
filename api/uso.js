@@ -149,7 +149,11 @@ export default async function handler(req) {
     
     const arr = await lectura.json();
     const actual = Number(arr[0]?.[campo]) || 0;
-
+       // Tope duro por plan (el frontend puede mentir; el servidor no)
+    const topes = { mensajes: 300, imagenes: 80, enlaces: 60 };
+    if (actual >= topes[campo]) {
+      return new Response(JSON.stringify({ ok: false, error: "limite", uso: arr[0] }), { status: 403, headers });
+    }
     const escritura = await fetch(`${SB_URL}/rest/v1/uso_diario?user_id=eq.${user.id}`, {
       method: "PATCH",
       headers: sbHeaders(),
