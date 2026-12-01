@@ -2308,7 +2308,7 @@ body {
 /* ═══════ SUGERENCIAS DIARIAS (AHORA FLOTAN ENCIMA DEL INPUT) ═══════ */
 #sugerenciasBar {
   position: fixed;              /* ← CLAVE: Saca la barra del flujo normal */
-  bottom: 75px;                 /* ← CLAVE: La pone justo encima de la barra de input (~75px alto) */
+  bottom: 125px;                 /* ← CLAVE: La pone justo encima de la barra de input (~75px alto) */
   left: 260px;                  /* Respeta el sidebar desktop */
   right: 0;                     /* Ocupa todo el ancho restante */
   display: flex;
