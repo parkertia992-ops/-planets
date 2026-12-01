@@ -1048,29 +1048,43 @@ function clavePlaneta() {
   return "tierra";
 }
 
+function pintarAdjuntosEnBurbuja(burbuja, adjuntos = []) {
+  for (const adjunto of adjuntos) {
+    if (adjunto.tipo === "imagen") {
+      const im = document.createElement("img");
+      im.className = "burbuja-img";
+      im.src = adjunto.data;
+      burbuja.prepend(im);
+    } else if (adjunto.tipo === "link") {
+      const ln = document.createElement("span");
+      ln.className = "burbuja-link";
+      ln.textContent = "🔗 " + adjunto.data;
+      burbuja.prepend(ln);
+    }
+  }
+}
+
 async function sendMessage(text, esReintento = false, adjuntos = []) {
   enviando = true;
 
    if (!esReintento) {
-    const burbuja = addMessage(text, "user");
-    for (const adjunto of adjuntos) {
-      if (adjunto.tipo === "imagen") {
-        const im = document.createElement("img");
-        im.className = "burbuja-img";
-        im.src = adjunto.data;
-        burbuja.prepend(im);
-      } else {
-        const ln = document.createElement("span");
-        ln.className = "burbuja-link";
-        ln.textContent = "🔗 " + adjunto.data;
-        burbuja.prepend(ln);
-      }
-    }
-    messages.push({ role: "user", content: text });
+        const burbuja = addMessage(text, "user");
+    pintarAdjuntosEnBurbuja(burbuja, adjuntos);
+    
+        messages.push({
+      role: "user",
+      content: text,
+      adjuntos: adjuntos.map(a => ({
+        tipo: a.tipo,
+        data: a.data,
+        nombre: a.nombre
+      }))
+    });
   }
 
   const aiDiv = addMessage("...", "ai");
   let reply = "";
+  let streamCompleto = false;
 
   try {
     // 1. Si la pregunta necesita libros de referencia, los trae
@@ -1129,7 +1143,10 @@ async function sendMessage(text, esReintento = false, adjuntos = []) {
         const l = linea.trim();
         if (!l.startsWith("data:")) continue;
         const data = l.slice(5).trim();
-        if (data === "[DONE]") continue;
+                if (data === "[DONE]") {
+          streamCompleto = true;
+          continue;
+        }
         try {
           const json = JSON.parse(data);
           const trozo = json.choices?.[0]?.delta?.content || "";
@@ -1142,9 +1159,16 @@ async function sendMessage(text, esReintento = false, adjuntos = []) {
       }
     }
 
-    if (!reply.trim()) reply = "No obtuve respuesta, intenta de nuevo.";
+       if (!streamCompleto || !reply.trim()) {
+      throw new Error("La respuesta no terminó correctamente.");
+    }
 
     messages.push({ role: "assistant", content: reply });
+
+    if (typeof registrarTurnoCompleto === "function") {
+      await registrarTurnoCompleto();
+    }
+
     barraAcciones(aiDiv, messages.length - 1);
 
     if (typeof guardarConversacion === "function" && typeof usuarioActual !== "undefined" && usuarioActual) {
