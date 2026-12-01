@@ -176,6 +176,25 @@
   <script src="/js/premium.js"></script>
   <script>
 (() => {
+  // OJO DE CONTRASEÑA — EVENTO GLOBAL
+document.addEventListener("click", (event) => {
+  const boton = event.target.closest("#togglePass");
+  if (!boton) return;
+
+  event.preventDefault();
+
+  const campo = document.getElementById("authPass");
+  if (!campo) return;
+
+  const mostrar = campo.type === "password";
+
+  campo.type = mostrar ? "text" : "password";
+  boton.classList.toggle("viendo", mostrar);
+
+  boton.title = mostrar
+    ? "Ocultar contraseña"
+    : "Mostrar contraseña";
+});
   const limpiar = (s) => s
     .replace(/<br\s*\/?>/gi, " ")
     .replace(/<[^>]*>/g, "")
