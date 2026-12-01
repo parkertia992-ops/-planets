@@ -1265,7 +1265,7 @@ async function validarYRegistrarUso(textoOriginal = null) {
     const { data: { session } } = await db.auth.getSession();
     if (!session?.access_token) throw new Error("No sesión disponible");
 
-        const adj = (typeof tomarAdjuntos === "function") ? tomarAdjuntos() : [];
+        const adj = (typeof adjuntosPendientes !== "undefined") ? adjuntosPendientes : [];
     const nImg = adj.filter(a => a.tipo === "imagen").length;
     const nLink = adj.filter(a => a.tipo !== "imagen").length;
     let accion = soloCheck ? "check" : "add_msg";
