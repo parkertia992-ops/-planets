@@ -470,6 +470,71 @@ function renderMarkdown(texto) {
  texto = texto.replace(/([0-9#*])[\uFE0E\uFE0F\u200D]*\u20E3/gu, "$1");
 texto = texto.replace(/[\uFE0E\uFE0F\u20E3]/gu, "");
 
+    // ═══ GATEWAY: DIAGRAMAS VISUALES ═══
+  const bloquesGateway = [];
+
+  texto = texto.replace(
+    /```gateway\s*\r?\n([\s\S]*?)```/gi,
+    (original, contenido) => {
+      try {
+        const datos = JSON.parse(contenido);
+
+        if (!Array.isArray(datos.steps)) return original;
+
+        const escapar = valor =>
+          String(valor || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+
+        const filas = datos.steps
+          .slice(0, 8)
+          .map(fila => {
+            if (!Array.isArray(fila.nodes)) return "";
+
+            const nodos = fila.nodes
+              .slice(0, 3)
+              .map(nodo => `
+                <div class="gateway-node ${nodo.primary === true ? "gateway-primary" : ""}">
+                  <strong>${escapar(nodo.title)}</strong>
+                  ${nodo.subtitle ? `<span class="gateway-subtitle">${escapar(nodo.subtitle)}</span>` : ""}
+                  ${nodo.description ? `<p>${escapar(nodo.description)}</p>` : ""}
+                </div>
+              `)
+              .join("");
+
+            return nodos
+              ? `<div class="gateway-row">${nodos}</div>`
+              : "";
+          })
+          .filter(Boolean);
+
+        if (!filas.length) return original;
+
+        const html = `
+          <section class="gateway-diagram">
+            ${datos.title ? `<h3 class="gateway-diagram-title">${escapar(datos.title)}</h3>` : ""}
+            <div class="gateway-flow">
+              ${filas.map((fila, i) =>
+                `${i > 0 ? '<div class="gateway-arrow">↓</div>' : ""}${fila}`
+              ).join("")}
+            </div>
+          </section>
+        `;
+
+        bloquesGateway.push(html);
+
+        return "\u0000G" + (bloquesGateway.length - 1) + "\u0000";
+
+      } catch (error) {
+        console.warn("GATEWAY: diagrama inválido", error);
+        return original;
+      }
+    }
+  );
+
   // ═══ SATURNO: archivos descargables [[ARCHIVO: nombre]] ═══
   const entregados = [];
   texto = texto.replace(/\[\[ARCHIVO:\s*([^\]\n]+?)\s*\]\]\s*\r?\n?```([\w+-]*)\r?\n([\s\S]*?)```\s*(?:\[\[FIN\]\])?/g,
