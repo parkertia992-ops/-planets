@@ -1095,11 +1095,8 @@ function posicionarQuickBarra() {
     barra.style.right = "auto";
     barra.style.bottom = `${Math.max(0, window.innerHeight - rect.top + 8)}px`;
   });
-}
 
 
-${Math.max(0, window.innerHeight - rect.top + 8)}px`;
-{
 
 // Recalcular cuando cambia el tamaño de pantalla.
 window.addEventListener("resize", posicionarQuickBarra);
