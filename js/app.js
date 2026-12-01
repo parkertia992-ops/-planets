@@ -58,6 +58,7 @@ function mostrarBienvenida() {
 }
 
 let planetaActual = TIERRA;
+actualizarColorBarra();
 const cacheLibros = {}; // guarda los libros ya leídos para no bajarlos cada vez
 let cargaEnCurso = null;
 // ============================================
