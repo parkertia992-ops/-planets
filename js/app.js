@@ -1151,6 +1151,7 @@ async function cargarQuickPromptsContextuales(planetaClave, primeraPalabra) {
 }
 
 function pintarQuickVertical(items) {
+    posicionarQuickBarra();
   const barra = crearQuickBarra();
   barra.innerHTML = "";
   items.forEach(texto => {
