@@ -385,7 +385,7 @@ body {
 
 /* Emojis dentro del texto: que no se encojan */
 .msg-ai {
-  font-variant-emoji: emoji;
+  
 }
 
 /* Emoji del título VISIBLE, texto con degradado */
