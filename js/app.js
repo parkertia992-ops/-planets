@@ -1098,14 +1098,7 @@ function posicionarQuickBarra() {
 }
 
 
-  // La barra tendrá exactamente el ancho y la posición del input.
-  barra.style.left = `${rect.left}px`;
-  barra.style.width = `${rect.width}px`;
-  barra.style.right = "auto";
-
-  // Ocho píxeles de separación respecto al input.
-  barra.style.bottom =
-    `${Math.max(0, window.innerHeight - rect.top + 8)}px`;
+${Math.max(0, window.innerHeight - rect.top + 8)}px`;
 }
 
 // Recalcular cuando cambia el tamaño de pantalla.
