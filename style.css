@@ -2953,3 +2953,12 @@ body {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
 }
+
+/* Salida suave de sugerencias y quick prompts */
+.quick-chip-vertical.saliendo, .sug-chip.saliendo {
+  animation: chip-salir 0.22s ease both;
+}
+@keyframes chip-salir {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(6px); }
+}
