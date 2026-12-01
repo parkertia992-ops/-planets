@@ -295,27 +295,31 @@ async function enviar() {
     const adj = (typeof tomarAdjuntos === "function") ? await tomarAdjuntos() : [];     sendMessage(text, false, adj);
 }
 
-// Menú hamburguesa
+// Menú de planetas: coordinación con los demás paneles
 const menuBtn = document.getElementById("menuBtn");
 const planetPanel = document.getElementById("planetPanel");
 
 menuBtn.addEventListener("click", () => {
-  const quickBar = document.getElementById("quickBar");
+  const seVaAAbrir = planetPanel.classList.contains("hidden");
 
-  const planetasEstanAbiertos = !planetPanel.classList.contains("hidden");
-
-  if (!planetasEstanAbiertos) {
-    // ABRIR PLANETAS: ocultar sugerencias.
-    if (quickBar) {
-      quickBar.classList.add("quick-suspendida");
+  if (seVaAAbrir) {
+    // Cerrar paneles incompatibles.
+    if (typeof window.cerrarPanelesAdjuntos === "function") {
+      window.cerrarPanelesAdjuntos();
     }
 
-    planetPanel.classList.remove("hidden");
+    // Cerrar sidebar móvil.
+    document.getElementById("sidebar")?.classList.remove("abierta");
 
+    // Ocultar sugerencias rápidas mientras se muestran los planetas.
+    const quickBar = document.getElementById("quickBar");
+    if (quickBar) quickBar.classList.add("quick-suspendida");
+
+    planetPanel.classList.remove("hidden");
   } else {
-    // CERRAR PLANETAS: recuperar sugerencias.
     planetPanel.classList.add("hidden");
 
+    const quickBar = document.getElementById("quickBar");
     if (quickBar) {
       quickBar.classList.remove("quick-suspendida");
 
