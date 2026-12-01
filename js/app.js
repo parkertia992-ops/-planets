@@ -1232,58 +1232,80 @@ function pintarQuickVertical(items) {
   });
 }
 
-// Detectar el TEXTO PARCIAL COMPLETO para autocompletar contextual
+
+        
+// AUTOCOMPLETADO CONTEXTUAL
+let quickRequestId = 0;
+
 userInput.addEventListener("input", () => {
+  const solicitud = ++quickRequestId;
+
   clearTimeout(quickTimer);
-  
-  // Debounce más rápido para sentirse reactivo (300ms vs 800ms anterior)
+
   quickTimer = setTimeout(async () => {
     const textoActual = userInput.value.trim();
-    
-    // Solo activar si hay algo escrito mínimo (evitar spam vacío)
-    if (textoActual.length >= 2 && typeof clavePlaneta === "function") {
-      if (typeof ocultarSugerencias === "function") ocultarSugerencias(true);
-      try {
-        const barra = document.getElementById("quickBar");
-        if (!barra) crearQuickBarra();
-        
-        // Limpiar antes de cargar nuevas
-        if (barra) barra.innerHTML = '<span class="quick-loading">...</span>';
-        
-        const res = await fetch("/api/quick", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ 
-            planeta: clavePlaneta(), 
-            textoParcial: textoActual // ← Pasamos TODO el texto actual
-          })
-        });
-        
-        const data = await res.json();
-        pintarQuickVertical(data.prompts || []);
-        
-      } catch (e) {
-        console.error("Autocomplete fail:", e);
-        const barra = document.getElementById("quickBar");
-        if (barra) barra.innerHTML = ""; // Silencioso si falla
+
+    if (textoActual.length < 2) {
+      if (typeof ocultarSugerencias === "function") {
+        ocultarSugerencias(false);
       }
-    } else {
-      // Si borras todo, limpia la lista inmediatamente
-      if (typeof ocultarSugerencias === "function") ocultarSugerencias(false);
+
       const barra = document.getElementById("quickBar");
       if (barra) barra.innerHTML = "";
-    }
-  }, 300); // ← Reducido a 300ms para respuesta instantánea
-});
 
-// Limpiar cuando se envía el mensaje
-const _enviarOriginal = enviar;
-enviar = async function() {
-  await _enviarOriginal.apply(this, arguments);
-  const barra = document.getElementById("quickBar");
-  if (barra) barra.innerHTML = "";
-  ultimaPalabraProcesada = "";
-};
+      return;
+    }
+
+    if (typeof clavePlaneta !== "function") return;
+
+    if (typeof ocultarSugerencias === "function") {
+      ocultarSugerencias(true);
+    }
+
+    try {
+      let barra = document.getElementById("quickBar");
+
+      if (!barra) barra = crearQuickBarra();
+
+      const res = await fetch("/api/quick", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          planeta: clavePlaneta(),
+          textoParcial: textoActual
+        })
+      });
+
+      const data = await res.json();
+
+      if (solicitud !== quickRequestId) return;
+
+      if (!res.ok) {
+        throw new Error(data.error || "Error HTTP " + res.status);
+      }
+
+      if (userInput.value.trim() !== textoActual) return;
+
+      const prompts = Array.isArray(data.prompts)
+        ? data.prompts.filter(p => typeof p === "string" && p.trim()).slice(0, 5)
+        : [];
+
+      if (prompts.length > 0) {
+        pintarQuickVertical(prompts);
+      } else {
+        console.warn("QUICK: Groq respondió sin sugerencias:", data);
+      }
+
+    } catch (e) {
+      if (solicitud !== quickRequestId) return;
+
+      console.error("ERROR EN SUGERENCIAS CONTEXTUALES:", e);
+    }
+
+  }, 500);
+});
 
 // ═══════ SISTEMA UNIFICADO DE LÍMITES (SOLO EN APP.JS) ═══════
 
