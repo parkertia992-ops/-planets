@@ -2851,8 +2851,8 @@ body {
   padding: 8px 16px;
   margin: 0;
 
-  background: #fafafa;
-  border-top: 1px solid #eee;
+   background: transparent;
+  border-top: none;
 
   z-index: 150;
 
