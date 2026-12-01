@@ -1277,6 +1277,7 @@ async function validarYRegistrarUso(textoOriginal = null) {
     const data = await res.json();
     
     const uso = data.uso || {};
+    cacheUso = { imagenes: Number(uso.imagenes) || 0, enlaces: Number(uso.enlaces) || 0 };
     const usadosActuales = Number(uso.mensajes) || 0;
     const limiteHoy = obtenerLimitePlan();
         if (!soloCheck && usadosActuales >= limiteHoy) {
@@ -1417,3 +1418,14 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 });
+
+// ═══ CUOTAS DE ADJUNTOS POR PLAN ═══
+function cuotasAdjuntos() {
+  const plan = window.planUsuario || "free";
+  if (plan === "galaxia") return { imgDia: 80, imgMsg: 5, linkDia: 60, linkMsg: 5 };
+  if (plan === "orbita")  return { imgDia: 30, imgMsg: 5, linkDia: 20, linkMsg: 3 };
+  return { imgDia: 5, imgMsg: 2, linkDia: 3, linkMsg: 1 }; // Free
+}
+
+// Cache local del uso de HOY (lo actualiza validarYRegistrarUso)
+let cacheUso = { imagenes: 0, enlaces: 0 };
