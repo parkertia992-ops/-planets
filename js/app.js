@@ -1286,36 +1286,56 @@ function obtenerLimitePlan() {
   return 12; // Free
 }
 
-async function validarYRegistrarUso(textoOriginal) {
-  if (!usuarioActual) return { ok: true };
+async function validarYRegistrarUso(textoOriginal = null) {
+  // Si textoOriginal es null/empty, solo hacemos CHECK sin registrar gasto
+  const soloCheck = !textoOriginal || textoOriginal.trim() === "";
+
+  if (!usuarioActual) {
+    console.log("Sin usuario activo, omitiendo sync");
+    return { ok: true }; // Permitir continuar aunque no haya cuenta
+  }
 
   try {
     const { data: { session } } = await db.auth.getSession();
-    if (!session?.access_token) throw new Error("No sesión");
+    if (!session?.access_token) throw new Error("No sesión disponible");
 
-    // 1. CHEQUEAR SI PUEDE ENVIAR (Read-only check)
-    const resCheck = await fetch("/api/uso", {
+    let accion = soloCheck ? "check" : "add_msg";
+    
+    const res = await fetch("/api/uso", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ 
         accessToken: session.access_token,
-        accion: "check" 
+        accion 
       })
     });
     
-    if (!resCheck.ok) throw new Error(`Error checking: ${resCheck.status}`);
-    const dataCheck = await resCheck.json();
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
     
-    const usadosActuales = Number(dataCheck.uso?.mensajes) || 0;
+    const uso = data.uso || {};
+    const usadosActuales = Number(uso.mensajes) || 0;
     const limiteHoy = obtenerLimitePlan();
 
-    if (usadosActuales >= limiteHoy) {
+    // Actualizar UI siempre que tengamos datos válidos
+    pintarChipVisual(usadosActuales, limiteHoy);
+
+    // Solo bloquear si estamos tratando de enviar Y superamos límite
+    if (!soloCheck && usadosActuales >= limiteHoy) {
       return { 
         ok: false, 
         mensaje: `Límite alcanzado (${usadosActuales}/${limiteHoy}). Espera a mañana.` 
       };
     }
 
+    return { ok: true };
+
+  } catch (err) {
+    console.error("Fallo crítico en límites:", err);
+    // En errores de red/backend, permitimos pasar pero avisamos discretamente
+    return { ok: true, warning: true };
+  }
+}
     // 2. REGISTRAR GASTO REAL (+1 en Supabase)
     const resAdd = await fetch("/api/uso", {
       method: "POST",
