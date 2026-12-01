@@ -514,80 +514,102 @@ texto = texto.replace(
   t = t.replace(/\u20E3/g, '');
   
 
-  // Tablas
-  t = t.replace(/((?:^\|.*\|\s*$\n?)+)/gm, (bloque) => {
-    const filas = bloque.trim().split("\n").filter(f => !/^\|[\s\-:|]+\|$/.test(f));
-    const celdas = filas.map((f, i) => {
-      const cells = f.split("|").slice(1, -1).map(c => c.trim());
-      const tag = i === 0 ? "th" : "td";
-      return "<tr>" + cells.map(c => `<${tag}>${c}</${tag}>`).join("") + "</tr>";
-    }).join("");
-    return `<div class="md-tabla-wrap"><table class="md-tabla">${celdas}</table></div>`;
-  });
+  
+  // FORMATO EDITORIAL GLOBAL: Markdown limpio y convencional.
 
-  // ═══ ORGANIZADORES GRÁFICOS NEÓN ═══
-  t = t.replace(/((?:^\[\[.*\]\]\s*$\n?)+)/gm, (bloque) => {
-    const lineas = bloque.trim().split("\n").map(l => l.trim()).filter(Boolean);
-    let html = '<div class="org-grafico">';
-    let colorIdx = 0;
-    for (const linea of lineas) {
-      const contenido = linea.slice(2, -2).trim();
-      if (contenido.startsWith("TITULO:")) {
-        html += `<div class="org-titulo">${contenido.slice(7).trim()}</div>`;
-      } else if (contenido.startsWith("FLECHA")) {
-        html += `<div class="org-flecha">▼</div>`;
-      } else if (contenido.startsWith("RAMAS:")) {
-        const ramas = contenido.slice(6).split("|").map(r => r.trim());
-        html += '<div class="org-ramas">' + ramas.map(r => {
-          const [titulo, ...resto] = r.split(":");
-          return `<div class="org-rama"><div class="org-rama-titulo">${titulo.trim()}</div>${resto.length ? `<div class="org-rama-texto">${resto.join(":").trim()}</div>` : ""}</div>`;
-        }).join("") + '</div>';
-      } else if (contenido.includes("|") && !contenido.match(/^PASO/i)) {
-        const cajas = contenido.split("|").map(c => c.trim());
-        html += '<div class="org-fila">' + cajas.map((c, i) =>
-          `<div class="org-caja color-${i % 4}">${c}</div>` + (i < cajas.length - 1 ? '<div class="org-conector">→</div>' : "")
-        ).join("") + '</div>';
-      } else if (contenido.match(/^PASO/i)) {
-        const numMatch = contenido.match(/(\d+)/);
-        const num = numMatch ? numMatch[1] : "•";
-        const textoPaso = contenido.replace(/^PASO\s*\d*\s*[️⃣0-9]*:?\s*/i, "").replace(/[️⃣]/g, "");
-        html += `<div class="org-paso color-${colorIdx % 4}"><span class="org-num">${num}</span><span class="org-paso-texto">${textoPaso}</span></div>`;
-        colorIdx++;
-      } else {
-        html += `<div class="org-caja-suelta">${contenido}</div>`;
-      }
-    }
-    return html + '</div>';
-  });
-
-  t = t.replace(/^---$/gm, '<div class="md-divisor"></div>');
-  t = t.replace(/^### (.+)$/gm, '<h4 class="md-subtitulo">$1</h4>');
-  t = t.replace(/^## (\p{Extended_Pictographic}[\uFE0F\u200D\p{Extended_Pictographic}]*)\s*(.+)$/gmu, '<h3 class="md-titulo"><span class="emoji-titulo">$1</span><span class="texto-titulo">$2</span></h3>');
-  t = t.replace(/^## (.+)$/gm, '<h3 class="md-titulo"><span class="texto-titulo">$1</span></h3>');
-  t = t.replace(/^(?:&gt;\s*)?💡\s*(?:Ejemplo:)?\s*(.+)$/gm, '<div class="md-ejemplo"><span class="md-ejemplo-icono">💡</span><div>$1</div></div>');
-  t = t.replace(/^(?:&gt;\s*)?🔬\s*(?:¿Sabías que\.\.\.\?)?\s*(.+)$/gm, '<div class="md-dato"><span class="md-ejemplo-icono">🔬</span><div>$1</div></div>');
-  t = t.replace(/^(?:&gt;\s*)?🐛\s*(?:Error común:)?\s*(.+)$/gm, '<div class="md-bug"><span class="md-ejemplo-icono">🐛</span><div>$1</div></div>');
-  t = t.replace(/^(?:&gt;\s*)?🎯\s*(?:Métrica clave:)?\s*(.+)$/gm, '<div class="md-metrica"><span class="md-ejemplo-icono">🎯</span><div>$1</div></div>');
-  t = t.replace(/^&gt;\s*(.+)$/gm, '<div class="md-ejemplo"><span class="md-ejemplo-icono">✦</span><div>$1</div></div>');
-  t = t.replace(/^- (.+)$/gm, '<li class="md-item">$1</li>');
-  t = t.replace(/\*\*(.+?)\*\*/g, '<strong class="md-clave">$1</strong>');
-  t = t.replace(/^(?:&gt;\s*)?🧪\s*(?:Experimento:)?\s*(.+)$/gm, '<div class="md-experimento"><span class="md-ejemplo-icono">🧪</span><div>$1</div></div>');
-
-  // Inline code con chip ámbar SOLO en Saturno (en los otros planetas queda texto normal)
-  if (typeof SATURNO !== "undefined" && planetaActual === SATURNO) {
-    t = t.replace(/`([^`\n]+)`/g, '<code class="md-code-inline">$1</code>');
+  function formatoInline(texto) {
+    return texto
+      .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,
+        '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/__(.+?)__/g, "<strong>$1</strong>")
+      .replace(/\*(.+?)\*/g, "<em>$1</em>")
+      .replace(/_(.+?)_/g, "<em>$1</em>");
   }
 
+  const lineas = t.split("\n");
+  const salida = [];
+  let parrafo = [];
+  let lista = null;
 
+  function cerrarParrafo() {
+    if (!parrafo.length) return;
+    salida.push("<p>" + formatoInline(parrafo.join(" ")) + "</p>");
+    parrafo = [];
+  }
 
-  t = t.replace(/\n/g, "<br>");
-  t = t.replace(/<br>\s*(<h3|<h4|<div|<table|<li)/g, "$1");
-  t = t.replace(/(<\/h3>|<\/h4>|<\/div>|<\/table>|<\/li>)\s*<br>/g, "$1");
+  function cerrarLista() {
+    if (!lista) return;
+    salida.push(`</${lista}>`);
+    lista = null;
+  }
 
-  // ═══ Restaurar bloques de código ya resaltados ═══
+  for (const lineaOriginal of lineas) {
+    const linea = lineaOriginal.trim();
+
+    if (!linea) {
+      cerrarParrafo();
+      cerrarLista();
+      continue;
+    }
+
+    const titulo = linea.match(/^(#{1,3})\s+(.+)$/);
+    if (titulo) {
+      cerrarParrafo();
+      cerrarLista();
+      const nivel = titulo[1].length;
+      salida.push(`<h${nivel}>${formatoInline(titulo[2])}</h${nivel}>`);
+      continue;
+    }
+
+    if (/^---+$/.test(linea)) {
+      cerrarParrafo();
+      cerrarLista();
+      salida.push("<hr>");
+      continue;
+    }
+
+    const elemento = linea.match(/^[-*+]\s+(.+)$/);
+    const numerado = linea.match(/^\d+[.)]\s+(.+)$/);
+
+    if (elemento || numerado) {
+      cerrarParrafo();
+
+      const tipo = elemento ? "ul" : "ol";
+
+      if (lista !== tipo) {
+        cerrarLista();
+        lista = tipo;
+        salida.push(`<${lista}>`);
+      }
+
+      salida.push(`<li>${formatoInline((elemento || numerado)[1])}</li>`);
+      continue;
+    }
+
+    cerrarLista();
+
+    // Conserva los bloques de código protegidos.
+    if (/^\u0000B\d+\u0000$/.test(linea)) {
+      cerrarParrafo();
+      salida.push(linea);
+      continue;
+    }
+
+    parrafo.push(linea);
+  }
+
+  cerrarParrafo();
+  cerrarLista();
+
+  t = salida.join("\n");
+
+  // Restaurar bloques de código ya resaltados
   t = t.replace(/\u0000B(\d+)\u0000/g, (m, i) => bloquesCodigo[+i]);
   t = t.replace(/<br>\s*(<div class="md-code")/g, "$1");
   t = t.replace(/(<\/pre><\/div>)\s*<br>/g, "$1");
+
 
    // ═══ Restaurar tarjetas de archivo ═══
   const tarjetas = entregados.map(f => tarjetaArchivo(f));
