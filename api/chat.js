@@ -1,5 +1,6 @@
 // ═══════ PLANETS AI: COFRE SECRETO (SOLO LO VE VERCEL) ═══════
 export const config = { runtime: 'edge' }; // Le dice a Vercel: "Ejecútame rápido y barato"
+import { crearMensajesGateway } from "./gateway.js";
 
 // 1. TUS LLAVES SECRETAS (Nadie podrá verlas nunca)
 const XAI_KEY = process.env.XAI_API_KEY; 
