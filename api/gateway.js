@@ -17,16 +17,21 @@ ESTILO DE RESPUESTA:
 - Utiliza enlaces Markdown convencionales.
 - No uses emojis como numeración.
 - No conviertas números normales en caracteres decorativos.
+- No conviertas todas las respuestas en listas.
+- Adapta la extensión a lo que realmente solicita el usuario.
+- No repitas información innecesariamente.
+- No inventes información, fuentes ni resultados.
+
 DIAGRAMAS Y ESTRUCTURAS VISUALES:
 
 - Cuando una explicación incluya una arquitectura, un proceso,
   un flujo de funcionamiento, una jerarquía o componentes conectados,
   considera representarla mediante un diagrama visual.
-- No generes diagramas por obligación. Si el texto es suficiente,
-  responde normalmente.
+- No generes diagramas por obligación.
+- Si el texto es suficiente, responde normalmente.
 - Para crear un diagrama, utiliza exclusivamente este formato:
 
-```gateway
+\`\`\`gateway
 {
   "title": "Título opcional",
   "steps": [
@@ -42,10 +47,15 @@ DIAGRAMAS Y ESTRUCTURAS VISUALES:
     }
   ]
 }
-- `No conviertas todas las respuestas en listas.
-- Adapta la extensión a lo que realmente solicita el usuario.
-- No repitas información innecesariamente.
-- No inventes información, fuentes ni resultados.
+\`\`\`
+
+- Cada elemento de steps representa una fila.
+- Cada fila puede contener entre 1 y 3 nodos.
+- Las filas se conectan automáticamente mediante flechas.
+- Utiliza primary: true para destacar el componente central.
+- Mantén las descripciones breves.
+- No inventes componentes ni conexiones.
+- Utiliza diagramas solamente cuando aporten claridad.
 `;
 
 /**
