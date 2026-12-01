@@ -4,16 +4,20 @@ export const config = { runtime: 'edge' };
 const SB_URL = "https://koaojvrtqcowbrphycnb.supabase.co";
 const VENTANA_MS = 24 * 60 * 60 * 1000;
 
-function sbHeaders() {
-  const key = process.env.SUPABASE_SERVICE_KEY;
-  if (!key) throw new Error("FALTA SUPABASE_SERVICE_KEY");
-  
-  return {
-    "apikey": key,
-    "Authorization": "Bearer " + key,
-    "Content-Type": "application/json",
-    "Prefer": "return=representation"
-  };
+async function getUsuario(accessToken) {
+  if (!accessToken) return null;
+  try {
+    const res = await fetch(SB_URL + "/auth/v1/user", {
+      headers: { 
+        "apikey": process.env.SUPABASE_SERVICE_KEY, 
+        "Authorization": "Bearer " + accessToken,
+        "Accept-Profile": "public"
+      }
+    });
+    if (!res.ok) return null;
+    const u = await res.json();
+    return u.id ? u : null;
+  } catch { return null; }
 }
 
 async function getUsuario(accessToken) {
