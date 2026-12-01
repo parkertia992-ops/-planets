@@ -38,13 +38,21 @@ export default async function handler(req) {
         messages: [
           { 
             role: "system", 
-            content: "Eres un asistente predictivo especializado en " + tema + ". Hoy es " + añoActual + ". Tu tarea es completar automáticamente la frase que el usuario está escribiendo actualmente (" + textoParcial + "). Sugiere exactamente 5 preguntas completas naturales específicas relacionadas con ese tema. Las sugerencias deben ser coherentes gramaticalmente. NUNCA menciones años pasados ni futuros incorrectos usa SOLO el año actual si necesitas referirte a fechas."
+            content: "Eres un asistente predictivo especializado en " + tema +
+". Hoy es " + añoActual +
+". Tu tarea es completar la frase que el usuario está escribiendo: " + textoParcial +
+". Genera exactamente 5 preguntas completas, naturales y específicas. " +
+"IMPORTANTE: responde exclusivamente con un objeto JSON válido que tenga esta estructura exacta: " +
+'{"prompts":["pregunta 1","pregunta 2","pregunta 3","pregunta 4","pregunta 5"]}. ' +
+"No utilices ninguna otra propiedad. No escribas texto fuera del JSON."
           },
           { 
             role: "user", 
             content: "Inicio de frase: \"" + textoParcial + "\"\nGenera 5 preguntas completas terminadas."
           }
         ],
+        // La respuesta debe tener obligatoriamente esta estructura:
+// { "prompts": ["pregunta 1", "pregunta 2", ...] }
         response_format: { type: "json_object" },
         reasoning_effort: "low",
         max_completion_tokens: 400,
