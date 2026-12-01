@@ -2835,23 +2835,60 @@ body {
  /* ═══════ QUICK PROMPTS CONTEXTUALES ═══════ */
 
 #quickBar {
+  position: fixed;
+  background: transparent !important; /* ← MATA EL CUADRADO FEO */
+  border: none !important;            /* ← SIN BORDES */
+  box-shadow: none !important;        /* ← SIN SOMBRAS */
+  padding: 8px 16px;                  /* Solo espacio interno */
+  z-index: 999;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
-  margin-left: 260px;
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  position: fixed;
-  z-index: 98;
-  max-height: 200px;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(157, 78, 221, 0.35) transparent;
-  --quick-color: #9D4EDD;
+  gap: 6px;                           /* Separación entre chips */
+  
+  /* Animaciones nativas para entrada/salida fluida */
+  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
+/* Los CHIPS individuales son los que tienen el diseño bonito */
+.quick-chip-vertical {
+  width: 100%;
+  text-align: left;
+  padding: 12px 16px;
+  border-radius: 16px;                /* Esquinas redondeadas perfectas */
+  border: 1px solid var(--quick-color, #ddd);
+  background: white;                  /* Fondo blanco limpio por chip */
+  color: #333;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  
+  /* Entrada escalonada */
+  animation: chipEntrar 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  opacity: 0;                         /* Empieza invisible */
+}
+
+/* Hover del chip */
+.quick-chip-vertical:hover {
+  transform: translateX(4px);
+  border-color: var(--quick-color);
+  box-shadow: 0 4px 12px rgba(var(--quick-color-rgb), 0.15);
+}
+
+/* LA ANIMACIÓN DE SALIDA (la que pidió tu JS con .saliendo) */
+.quick-chip-vertical.saliendo {
+  animation: chipSalir 0.25s ease-in forwards !important;
+}
+
+@keyframes chipEntrar {
+  from { opacity: 0; transform: translateY(10px) scale(0.95); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes chipSalir {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to   { opacity: 0; transform: translateY(-5px) scale(0.95); filter: blur(2px); }
+}
 #quickBar:empty {
   display: none;
 }
