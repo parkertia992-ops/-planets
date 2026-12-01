@@ -25,20 +25,37 @@ export default async function handler(req) {
     if (!resUser.ok) return new Response(JSON.stringify({ error: "no_autenticado" }), { status: 401, headers });
     const user = await resUser.json();
 
-    // 2. Identificador único de esta transacción
-    const clientTxId = (user.id.slice(0, 8) + "-" + Date.now()).slice(0, 50);
+        // 2. Identificador único de esta transacción
+    const clientTxId = crypto.randomUUID();
 
-    // 3. Registrar la intención de pago (service key, solo servidor)
-    await fetch("https://koaojvrtqcowbrphycnb.supabase.co/rest/v1/pagos", {
+    // 3. Registrar la intención de pago antes de abrir Payphone
+    const resPago = await fetch("https://koaojvrtqcowbrphycnb.supabase.co/rest/v1/pagos", {
       method: "POST",
       headers: {
         "apikey": process.env.SUPABASE_SERVICE_KEY,
         "Authorization": "Bearer " + process.env.SUPABASE_SERVICE_KEY,
         "Content-Type": "application/json",
-        "Prefer": "return=minimal"
+        "Prefer": "return=minimal",
+        "Accept-Profile": "public",
+        "Content-Profile": "public"
       },
-      body: JSON.stringify({ client_tx_id: clientTxId, user_id: user.id, plan, estado: "pendiente" })
+      body: JSON.stringify({
+        client_tx_id: clientTxId,
+        user_id: user.id,
+        plan,
+        estado: "pendiente",
+        monto_centavos: elegido.monto,
+        moneda: "USD"
+      })
     });
+
+    if (!resPago.ok) {
+      console.error("No se pudo registrar el pago:", await resPago.text());
+      return new Response(JSON.stringify({ error: "registro_pago_fallido" }), {
+        status: 500,
+        headers
+      });
+    }
 
     // 4. Preparar el cobro real en Payphone (montos en CENTAVOS)
     const resPrepare = await fetch("https://pay.payphonetodoesposible.com/api/button/Prepare", {
@@ -63,8 +80,10 @@ export default async function handler(req) {
       })
     });
 
-    const data = await resPrepare.json();
-    if (!data.payWithCard && !data.payWithPayPhone) {
+        const data = await resPrepare.json().catch(() => ({}));
+
+    if (!resPrepare.ok || (!data.payWithCard && !data.payWithPayPhone)) {
+      console.error("Payphone Prepare falló:", data);
       return new Response(JSON.stringify({ error: "payphone_fallo" }), { status: 502, headers });
     }
 
