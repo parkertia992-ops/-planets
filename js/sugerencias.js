@@ -88,8 +88,18 @@
     finally { peticionEnCurso = null; }
   }
 
-  // Expuesta para app.js (cambio de planeta y arranque)
+ // Expuesta para app.js (cambio de planeta y arranque)
   window.actualizarSugerencias = cargar;
+
+  // Expuesta para ocultarla mientras se muestran las quick prompts al escribir
+  window.ocultarSugerencias = function (ocultar) {
+    if (!barraSug) return;
+    if (ocultar) {
+      barraSug.style.display = "none";
+    } else {
+      chequearVisibilidad();
+    }
+  };
 
   // Mostrar/ocultar según el estado del chat (nueva conv, abrir conv, primer mensaje)
   window.addEventListener("load", () => {
