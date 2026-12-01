@@ -241,10 +241,23 @@ document.getElementById("nuevaConvBtn").addEventListener("click", nuevaConversac
 
 // Toggle sidebar en móvil
 const sidebarEl = document.getElementById("sidebar");
+
 document.getElementById("sidebarToggle").addEventListener("click", () => {
+  const seVaAAbrir = !sidebarEl.classList.contains("abierta");
+
+  if (seVaAAbrir) {
+    document.getElementById("planetPanel")?.classList.add("hidden");
+
+    if (typeof window.cerrarPanelesAdjuntos === "function") {
+      window.cerrarPanelesAdjuntos();
+    }
+
+    const quickBar = document.getElementById("quickBar");
+    if (quickBar) quickBar.classList.remove("quick-suspendida");
+  }
+
   sidebarEl.classList.toggle("abierta");
 });
-
 
     
 // ── Arranque: sesión persistida o modal ──
