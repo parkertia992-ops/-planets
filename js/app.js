@@ -1187,6 +1187,39 @@ function crearQuickBarra() {
   if (typeof actualizarColorBarra === "function") actualizarColorBarra();
   return quickContenedor;
 }
+// POSICIONAMIENTO INTELIGENTE DE QUICK BAR
+function posicionarQuickBarra() {
+  const barra = document.getElementById("quickBar");
+  const input = document.getElementById("userInput");
+
+  if (!barra || !input) return;
+
+  const rect = input.getBoundingClientRect();
+
+  // La barra tendrá exactamente el ancho y la posición del input.
+  barra.style.left = `${rect.left}px`;
+  barra.style.width = `${rect.width}px`;
+  barra.style.right = "auto";
+
+  // Ocho píxeles de separación respecto al input.
+  barra.style.bottom =
+    `${Math.max(0, window.innerHeight - rect.top + 8)}px`;
+}
+
+// Recalcular cuando cambia el tamaño de pantalla.
+window.addEventListener("resize", posicionarQuickBarra);
+
+// Recalcular mientras se escribe.
+userInput.addEventListener("input", posicionarQuickBarra);
+
+// Detectar cambios de tamaño del propio input.
+if (window.ResizeObserver) {
+  const quickInputObserver = new ResizeObserver(() => {
+    posicionarQuickBarra();
+  });
+
+  quickInputObserver.observe(userInput);
+}
 
 async function cargarQuickPromptsContextuales(planetaClave, primeraPalabra) {
   const barra = crearQuickBarra();
