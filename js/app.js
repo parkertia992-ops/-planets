@@ -208,27 +208,45 @@ function obtenerLimitePlan() {
   return 12;
 }
 
-function pintarChipVisual(usado, limite) {
+
+  
+ function pintarChipVisual(usado, limite) {
   let chip = document.getElementById("chipLimite");
+  
   if (!chip) {
     chip = document.createElement("div");
     chip.id = "chipLimite";
-    chip.style.cssText = "font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px;margin-right:6px;white-space:nowrap;";
+    chip.style.cssText = `
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 20px;
+      white-space: nowrap;
+      z-index: 10;
+      pointer-events: none;
+    `;
+    
     const barra = document.querySelector(".input-bar");
     if (barra) {
-      const sendBtn = document.getElementById("sendBtn");
-      if (sendBtn) barra.insertBefore(chip, sendBtn);
-      else barra.appendChild(chip);
+      barra.style.position = "relative";
+      barra.appendChild(chip);
     }
   }
+
   const restantes = Math.max(0, limite - usado);
-  chip.textContent = restantes + " mensajes";
+  chip.textContent = restantes + " mensajes restantes";
+
   if (usado >= limite) {
     chip.style.color = "#ff4d4d";
-    chip.style.background = "rgba(255,77,77,0.12)";
+    chip.style.background = "rgba(255,77,77,0.15)";
   } else if (restantes <= 2) {
     chip.style.color = "#ffc145";
-    chip.style.background = "rgba(255,193,69,0.12)";
+    chip.style.background = "rgba(255,193,69,0.15)";
   } else {
     chip.style.color = "#9D4EDD";
     chip.style.background = "rgba(157,78,221,0.12)";
