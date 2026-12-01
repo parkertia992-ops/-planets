@@ -163,10 +163,14 @@ export default async function handler(req) {
           // --- RUTA QWEN: multi-imágenes (hasta 5) + multi-links, todo en un mensaje ---
     const listaAdj = Array.isArray(adjuntos) ? adjuntos.slice(0, 10) : [];
     if (listaAdj.length && GROQ_KEY) {
-      const promptRealQ =
-  FORMATO_RESPUESTA +
-  "\n\n" +
-  (PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra);
+      const mensajesGatewayQwen = crearMensajesGateway({
+  instruccionesPlaneta:
+    PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra,
+
+  historial,
+
+  contenidoUsuario
+});
       const imagenes = listaAdj.filter(a => a.tipo === "imagen").slice(0, 5);
       const links = listaAdj.filter(a => a.tipo === "link").slice(0, 5);
 
@@ -200,11 +204,7 @@ export default async function handler(req) {
         headers: { "Authorization": `Bearer ${GROQ_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           model: "qwen/qwen3.8-27b",
-          messages: [
-            { role: "system", content: promptRealQ },
-            ...(historial || []).slice(-8),
-            { role: "user", content: contenidoUsuario }
-          ],
+          messages: mensajesGatewayQwen,
           stream: true,
           temperature: 0.7,
           max_completion_tokens: 8000,
@@ -623,31 +623,17 @@ export default async function handler(req) {
 
     }
 
-    
-    // --- PREPARAR CONTEXTO PARA GROK ---
-    const promptReal =
-  FORMATO_RESPUESTA +
-  "\n\n" +
-  (PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra);
-    
-    // Reconstruimos el historial para que Grok tenga memoria
-   const mensajesParaGrok = [
-  { role: "system", content: promptReal },
+    const mensajesParaGrok = crearMensajesGateway({
+  instruccionesPlaneta:
+    PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra,
 
-  ...(instruccionesInvestigacionWeb
-    ? [{
-        role: "system",
-        content: instruccionesInvestigacionWeb
-      }]
-    : []),
+  instruccionesAdicionales:
+    instruccionesInvestigacionWeb,
 
-  ...(historial || []).slice(-8),
+  historial,
 
-  {
-    role: "user",
-    content: contextoWeb + mensaje
-  }
-];
+  mensaje: contextoWeb + mensaje
+});
 
     // --- LLAMADA A GROK (xAI) ---
     // Usamos la variable de entorno XAI_KEY que configuraremos luego
