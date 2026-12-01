@@ -189,14 +189,7 @@ async function tomarAdjuntos() {
   const cont = document.getElementById("chipsAdjuntos");
   if (cont) cont.remove();
 
-  // Descontar en la nube
-  const imgs = lista.filter(a => a.tipo === "imagen").length;
-  const links = lista.filter(a => a.tipo === "link").length;
-  
-    for (let i = 0; i < imgs; i++) await pedirPermisoNube("add_img");
-  for (let i = 0; i < links; i++) await pedirPermisoNube("add_link");
-  cacheUso.imagenes += imgs;
-  cacheUso.enlaces += links;
-
-  return lista;
+ // El servidor reservará y confirmará estos adjuntos
+// únicamente cuando la respuesta de la IA termine.
+return lista;
 }
