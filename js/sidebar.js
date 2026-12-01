@@ -119,7 +119,24 @@ window.addEventListener("resize", cerrarMenuConv);
 
 // ── Abrir una conversación guardada ──
 
+function mostrarSkeletonConversacion() {
+  chat.innerHTML = `
+    <div class="skeleton-user">
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
+    <div class="skeleton-ai">
+      <span></span>
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
+  `;
+}
   async function abrirConversacion(id) {
+  mostrarSkeletonConversacion();
+
   const conv = await cargarConversacion(id);
   if (!conv) return;
   conversacionActualId = conv.id;
