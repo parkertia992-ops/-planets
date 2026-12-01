@@ -656,7 +656,7 @@ texto = texto.replace(
     cerrarLista();
 
     // Conserva los bloques de código protegidos.
-    if (/^\u0000B\d+\u0000$/.test(linea)) {
+    if (/^\u0000[BG]\d+\u0000$/.test(linea)) {
       cerrarParrafo();
       salida.push(linea);
       continue;
@@ -673,6 +673,12 @@ texto = texto.replace(
   // Restaurar bloques de código ya resaltados
   t = t.replace(/\u0000B(\d+)\u0000/g, (m, i) => bloquesCodigo[+i]);
   t = t.replace(/<br>\s*(<div class="md-code")/g, "$1");
+
+    // Restaurar diagramas visuales de GATEWAY
+  t = t.replace(
+    /\u0000G(\d+)\u0000/g,
+    (m, i) => bloquesGateway[+i] || ""
+  );
   t = t.replace(/(<\/pre><\/div>)\s*<br>/g, "$1");
 
 
