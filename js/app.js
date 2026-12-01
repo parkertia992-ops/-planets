@@ -1411,3 +1411,54 @@ enviar = async function() {
   // Si pasó, ejecutar el envío original
   await _enviarViejo.call(this);
 };
+
+// ═══════ AUTO-SYNC DE CONTADOR AL ARRANCAR ═══════
+
+async function sincronizarContadorInicial() {
+  // Si aún no hay usuario definido (esperando login), reintentamos en 1 segundo
+  if (!usuarioActual) {
+    setTimeout(sincronizarContadorInicial, 1000);
+    return;
+  }
+
+  try {
+    console.log("🔄 Sincronizando contador desde nube...");
+    
+    // Usamos la helper que ya tienes en db.js para hacer un CHECK simple
+    const res = await pedirPermisoNube("check");
+    
+    if (res && res.ok && res.uso) {
+      const usados = Number(res.uso.mensajes) || 0;
+      const limite = obtenerLimitePlan(); // Usa la función de db.js
+      
+      // Pinta el chip INMEDIATAMENTE con los datos reales
+      actualizarContadorUI(usados, limite);
+      
+      console.log(`✅ Contador actualizado: ${usados}/${limite}`);
+    } else {
+      console.warn("⚠️ No se pudo leer el uso inicial:", res?.error);
+      // Opcional: mostrar placeholder si falla
+      actualizarContadorUI(0, obtenerLimitePlan()); 
+    }
+  } catch (e) {
+    console.error("❌ Error fatal en sync inicial:", e);
+  }
+}
+
+// Ejecutar cuando DOM esté listo y Supabase haya restaurado sesión
+document.addEventListener("DOMContentLoaded", () => {
+  // Esperamos a que Supabase confirme la sesión persistente
+  db.auth.onAuthStateChange((_event, session) => {
+    if (session && session.user) {
+      usuarioActual = session.user; // Aseguramos variable global
+      
+      // ¡ACÁ ESTÁ LA MAGIA! Apenas inicia sesión/recarga, pintamos el contador
+      sincronizarContadorInicial();
+    } else {
+      usuarioActual = null;
+      // Limpiar chip si sale sesión
+      const chip = document.getElementById("chipLimite");
+      if (chip) chip.remove();
+    }
+  });
+});
