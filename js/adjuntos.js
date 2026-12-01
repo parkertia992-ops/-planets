@@ -29,6 +29,13 @@ function avisoAdj(texto) {
 
 // ── Panel + ──
 plusBtn.addEventListener("click", () => {
+  const seVaAAbrir = attachPanel.classList.contains("hidden");
+
+  if (seVaAAbrir) {
+    document.getElementById("planetPanel")?.classList.add("hidden");
+    document.getElementById("sidebar")?.classList.remove("abierta");
+  }
+
   linkModal.classList.add("hidden");
   attachPanel.classList.toggle("hidden");
   plusBtn.classList.toggle("abierto", !attachPanel.classList.contains("hidden"));
@@ -43,6 +50,8 @@ function cerrarPanelesAdjuntos() {
   linkModal.classList.add("hidden");
   plusBtn.classList.remove("abierto");
 }
+
+window.cerrarPanelesAdjuntos = cerrarPanelesAdjuntos;
 
 // ── Imágenes (varias a la vez) ──
 document.getElementById("attachCam").addEventListener("click", () => fileInput.click());
