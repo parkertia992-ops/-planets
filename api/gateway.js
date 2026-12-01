@@ -57,7 +57,6 @@ DIAGRAMAS Y ESTRUCTURAS VISUALES:
 - No inventes componentes ni conexiones.
 - Utiliza diagramas solamente cuando aporten claridad.
 `;
-
 /**
  * GATEWAY recibe el contexto completo y construye
  * los mensajes que utilizará el modelo seleccionado.
