@@ -203,137 +203,9 @@ async function enviar() {
     }
   }
 
-// ═══════ SISTEMA UNIFICADO DE LÍMITES (NUBE) ═══════
-
-function obtenerLimitePlan() {
-  const plan = (typeof window.planUsuario !== "undefined") ? window.planUsuario : "free";
-  if (plan === "galaxia") return 300;
-  if (plan === "orbita") return 100;
-  return 12;
-}
 
 
-  
- function pintarChipVisual(usado, limite) {
-  let chip = document.getElementById("chipLimite");
-  
-  if (!chip) {
-    chip = document.createElement("div");
-    chip.id = "chipLimite";
-    chip.style.cssText = `
-      position: absolute;
-      bottom: 100%;
-      left: 50%;
-      transform: translateX(-50%);
-      margin-bottom: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 4px 12px;
-      border-radius: 20px;
-      white-space: nowrap;
-      z-index: 10;
-      pointer-events: none;
-    `;
-    
-    const barra = document.querySelector(".input-bar");
-    if (barra) {
-      barra.style.position = "relative";
-      barra.appendChild(chip);
-    }
-  }
 
-  const restantes = Math.max(0, limite - usado);
-  chip.textContent = restantes + " mensajes restantes";
-
-  if (usado >= limite) {
-    chip.style.color = "#ff4d4d";
-    chip.style.background = "rgba(255,77,77,0.15)";
-  } else if (restantes <= 2) {
-    chip.style.color = "#ffc145";
-    chip.style.background = "rgba(255,193,69,0.15)";
-  } else {
-    chip.style.color = "#9D4EDD";
-    chip.style.background = "rgba(157,78,221,0.12)";
-  }
-}
-
-async function sincronizarUso() {
-  if (!usuarioActual) return;
-  try {
-    const { data: { session } } = await db.auth.getSession();
-    if (!session?.access_token) return;
-    const res = await fetch("/api/uso", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ accessToken: session.access_token, accion: "check" })
-    });
-    if (!res.ok) return;
-    const data = await res.json();
-    const usados = Number(data.uso?.mensajes) || 0;
-    pintarChipVisual(usados, obtenerLimitePlan());
-  } catch (e) {
-    console.error("sincronizarUso:", e);
-  }
-}
-
-async function validarYRegistrarUso() {
-  if (!usuarioActual) return { ok: true };
-
-  try {
-    const { data: { session } } = await db.auth.getSession();
-    if (!session?.access_token) return { ok: true };
-
-    // 1. Check
-    const resCheck = await fetch("/api/uso", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ accessToken: session.access_token, accion: "check" })
-    });
-    if (!resCheck.ok) throw new Error("check failed");
-    const dataCheck = await resCheck.json();
-    const usados = Number(dataCheck.uso?.mensajes) || 0;
-    const limite = obtenerLimitePlan();
-
-    if (usados >= limite) {
-      pintarChipVisual(usados, limite);
-      return { ok: false, mensaje: `Llegaste a tus ${limite} mensajes de hoy.` };
-    }
-
-    // 2. Sumar +1
-    const resAdd = await fetch("/api/uso", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ accessToken: session.access_token, accion: "add_msg" })
-    });
-    if (!resAdd.ok) throw new Error("add failed");
-    const dataAdd = await resAdd.json();
-    const nuevos = Number(dataAdd.uso?.mensajes) || (usados + 1);
-    pintarChipVisual(nuevos, limite);
-    return { ok: true };
-  } catch (err) {
-    console.error("validarYRegistrarUso:", err);
-    return { ok: true }; // fail-open temporal
-  }
-}
-
-// Sobrescribe enviar para que el límite SIEMPRE se ejecute primero
-const _enviarOriginal = enviar;
-enviar = async function () {
-  const text = userInput.value.trim();
-  if (text === "" || enviando) return;
-
-  const permiso = await validarYRegistrarUso();
-  if (!permiso.ok) {
-    addMessage(text, "user");
-    addMessage(permiso.mensaje || "Has superado tus mensajes diarios.", "ai");
-    if (typeof avisarPremium === "function") {
-      avisarPremium("¿Necesitas más mensajes HOY? Órbita te da 100 · Galaxia 300.");
-    }
-    return; // ← DETIENE de verdad
-  }
-
-  await _enviarOriginal.apply(this, arguments);
-};
   
   const bienvenida = document.getElementById("bienvenida");
   
@@ -1385,14 +1257,19 @@ async function validarYRegistrarUso(textoOriginal = null) {
     const { data: { session } } = await db.auth.getSession();
     if (!session?.access_token) throw new Error("No sesión disponible");
 
-    let accion = soloCheck ? "check" : "add_msg";
+        const adj = (typeof tomarAdjuntos === "function") ? tomarAdjuntos() : [];
+    const nImg = adj.filter(a => a.tipo === "imagen").length;
+    const nLink = adj.filter(a => a.tipo !== "imagen").length;
+    let accion = soloCheck ? "check" : "consumir";
     
     const res = await fetch("/api/uso", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ 
+            body: JSON.stringify({ 
         accessToken: session.access_token,
-        accion 
+        accion,
+        imgs: nImg,
+        links: nLink
       })
     });
     
@@ -1402,25 +1279,18 @@ async function validarYRegistrarUso(textoOriginal = null) {
     const uso = data.uso || {};
     const usadosActuales = Number(uso.mensajes) || 0;
     const limiteHoy = obtenerLimitePlan();
+        if (!soloCheck && usadosActuales >= limiteHoy) {
+      pintarChipVisual(usadosActuales, limiteHoy);
+      return { ok: false, mensaje: "Llegaste a tu límite de hoy." };
+    }
 
     // Actualizar UI siempre que tengamos datos válidos
     pintarChipVisual(usadosActuales, limiteHoy);
 
-    // Solo bloquear si estamos tratando de enviar Y superamos límite
-    if (!soloCheck && usadosActuales >= limiteHoy) {
-      return { 
-        ok: false, 
-        mensaje: `Límite alcanzado (${usadosActuales}/${limiteHoy}). Espera a mañana.` 
-      };
-    }
 
     return { ok: true };
 
-  } catch (err) {
-    console.error("Fallo crítico en límites:", err);
-    // En errores de red/backend, permitimos pasar pero avisamos discretamente
-    return { ok: true, warning: true };
-  }
+     return { ok: false, mensaje: "No pude verificar tu cupo. Revisa tu conexión e intenta de nuevo." };
 }
    
 
@@ -1466,13 +1336,30 @@ enviar = async function() {
   // Validar ANTES de mostrar burbuja o llamar a IA
   const permiso = await validarYRegistrarUso(text);
   
-  if (!permiso.ok) {
-    addMessage(text, "user");
-    addMessage(permiso.mensaje || "Has superado tus mensajes diarios.", "ai");
-    return; // Corta ejecución aquí
+    if (!permiso.ok) {
+    // NADA de addMessage: no se crea chat ni burbuja. Solo aviso flotante.
+    let aviso = document.getElementById("adjAviso");
+    if (!aviso) {
+      aviso = document.createElement("div");
+      aviso.id = "adjAviso";
+      document.body.appendChild(aviso);
+    }
+    aviso.textContent = permiso.mensaje || "Límite alcanzado.";
+    aviso.classList.add("visible");
+    setTimeout(() => aviso.classList.remove("visible"), 3500);
+
+    userInput.disabled = true;
+    sendBtn.disabled = true;
+    userInput.placeholder = "Límite alcanzado · vuelve mañana o hazte Premium ✦";
+    if (typeof avisarPremium === "function") {
+      avisarPremium("¿Necesitas más mensajes HOY? Órbita te da 100 diarios · Galaxia 300.");
+    }
+    return;
   }
 
   // Si pasó, ejecutar el envío original
+    userInput.value = "";              // ← el texto se va de la barra SÍ O SÍ
+  userInput.style.height = "auto";
   await _enviarViejo.call(this);
 };
 
