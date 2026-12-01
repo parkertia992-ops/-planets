@@ -1269,7 +1269,7 @@ if (!session?.access_token) {
 
     messages.push({ role: "assistant", content: reply });
 
-       if (!esReintento && typeof registrarTurnoCompleto === "function") {
+       if (typeof registrarTurnoCompleto === "function") {
       await registrarTurnoCompleto();
     }
 
