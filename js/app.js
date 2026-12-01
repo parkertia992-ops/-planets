@@ -346,7 +346,30 @@ const menuBtn = document.getElementById("menuBtn");
 const planetPanel = document.getElementById("planetPanel");
 
 menuBtn.addEventListener("click", () => {
-  planetPanel.classList.toggle("hidden");
+  const quickBar = document.getElementById("quickBar");
+
+  const planetasEstanAbiertos = !planetPanel.classList.contains("hidden");
+
+  if (!planetasEstanAbiertos) {
+    // ABRIR PLANETAS: ocultar sugerencias.
+    if (quickBar) {
+      quickBar.classList.add("quick-suspendida");
+    }
+
+    planetPanel.classList.remove("hidden");
+
+  } else {
+    // CERRAR PLANETAS: recuperar sugerencias.
+    planetPanel.classList.add("hidden");
+
+    if (quickBar) {
+      quickBar.classList.remove("quick-suspendida");
+
+      if (quickBar.children.length > 0) {
+        posicionarQuickBarra();
+      }
+    }
+  }
 });
 
 document.querySelectorAll(".planet-card").forEach(card => {
