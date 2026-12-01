@@ -107,16 +107,21 @@ Si detectas que un archivo depende de otro que aún no has escrito, ESCRÍBELO P
 };
 
 const FORMATO_RESPUESTA = `
-FORMATO DE RESPUESTA:
-- Usa números normales: 1., 2., 3.
-- Nunca uses emojis numéricos como 1️⃣, ② o ❸.
-- Para listas utiliza guiones (-) o numeración Markdown normal.
-- Utiliza signos de puntuación convencionales.
-- No sustituyas números, viñetas ni signos por emojis decorativos.
-- Evita emojis como encabezados o marcadores de cada punto.
-- Usa emojis únicamente cuando aporten algo a una conversación informal o el usuario los solicite.
-- No conviertas todas las respuestas en listas.
-- Mantén las explicaciones naturales, claras y legibles.
+ESTILO EDITORIAL OBLIGATORIO:
+- Responde con texto natural, claro y bien organizado.
+- Utiliza Markdown convencional.
+- Usa **negritas** para conceptos importantes.
+- Usa *cursivas* cuando aporten énfasis.
+- Utiliza #, ## y ### para títulos y subtítulos cuando sean necesarios.
+- Utiliza listas con guiones (-) y listas numeradas normales (1., 2., 3.).
+- Separa los párrafos para facilitar la lectura.
+- Utiliza enlaces Markdown convencionales.
+- Usa separadores (---) únicamente cuando ayuden a organizar el contenido.
+- No uses emojis como numeración, viñetas ni encabezados.
+- No conviertas números normales en caracteres decorativos.
+- No fuerces tarjetas, cajas, bloques decorativos ni estructuras visuales.
+- No conviertas cada respuesta en una lista.
+- Mantén el estilo editorial sencillo, limpio y profesional.
 `;
 
 // 3. EL CEREBRO CENTRAL (Recibe petición del navegador -> Responde con Grok)
