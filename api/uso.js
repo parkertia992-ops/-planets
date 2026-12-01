@@ -100,6 +100,43 @@ export default async function handler(req) {
       return new Response(JSON.stringify({ ok: true, uso }), { headers });
     }
 
+
+        // ── CONSUMIR: mensaje + imágenes + links en UN solo viaje, con tope duro ──
+    if (accion === "consumir") {
+      const body = await req.clone().json().catch(() => ({}));
+      const imgs = Math.max(0, Math.min(10, Number(body.imgs) || 0));
+      const links = Math.max(0, Math.min(10, Number(body.links) || 0));
+
+      const lectura = await fetch(
+        `${SB_URL}/rest/v1/uso_diario?user_id=eq.${user.id}&select=*`,
+        { headers: sbHeaders() }
+      );
+      if (!lectura.ok) throw new Error(`Lectura fallida: ${await lectura.text()}`);
+      const arr = await lectura.json();
+      const uso = arr[0] || { mensajes: 0, imagenes: 0, enlaces: 0 };
+
+      // Tope duro EN EL SERVIDOR: aunque el frontend mienta, aquí no pasa
+      const LIMITE = 300; // techo absoluto (Galaxia). El plan real lo aplica el frontend.
+      const total = (Number(uso.mensajes)||0) + 1 + imgs + links;
+      if ((Number(uso.mensajes)||0) >= LIMITE) {
+        return new Response(JSON.stringify({ ok: false, error: "limite", uso }), { status: 403, headers });
+      }
+
+      const escritura = await fetch(`${SB_URL}/rest/v1/uso_diario?user_id=eq.${user.id}`, {
+        method: "PATCH",
+        headers: sbHeaders(),
+        body: JSON.stringify({
+          mensajes: (Number(uso.mensajes)||0) + 1,
+          imagenes: (Number(uso.imagenes)||0) + imgs,
+          enlaces:  (Number(uso.enlaces)||0)  + links
+        })
+      });
+      if (!escritura.ok) throw new Error(`Escritura fallida: ${await escritura.text()}`);
+
+      const resFinal = await fetch(`${SB_URL}/rest/v1/uso_diario?user_id=eq.${user.id}&select=*`, { headers: sbHeaders() });
+      const dataFinal = await resFinal.json();
+      return new Response(JSON.stringify({ ok: true, uso: dataFinal[0] }), { headers });
+    }
     // ── ADD ──
     if (!campo) throw new Error("Acción inválida");
 
