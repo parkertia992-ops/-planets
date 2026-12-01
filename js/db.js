@@ -136,6 +136,10 @@ async function generarTitulo(primerMensaje, primeraRespuesta) {
 // ═══════ RESTAURAR CONVERSACIÓN AL ARRANCAR ═══════
 async function restaurarUltimaConv() {
   if (!usuarioActual) return;
+
+  if (typeof mostrarSkeletonConversacion === "function") {
+    mostrarSkeletonConversacion();
+  }
   const idGuardado = leerConvActiva();
   if (!idGuardado) return;
   
