@@ -210,6 +210,7 @@ async function enviar() {
   const bienvenida = document.getElementById("bienvenida");
   
   if (bienvenida) bienvenida.remove();
+  if (typeof ocultarSugerencias === "function") ocultarSugerencias(true);
     const adj = (typeof tomarAdjuntos === "function") ? await tomarAdjuntos() : [];     sendMessage(text, false, adj);
 }
 
