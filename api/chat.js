@@ -163,14 +163,7 @@ export default async function handler(req) {
           // --- RUTA QWEN: multi-imágenes (hasta 5) + multi-links, todo en un mensaje ---
     const listaAdj = Array.isArray(adjuntos) ? adjuntos.slice(0, 10) : [];
     if (listaAdj.length && GROQ_KEY) {
-      const mensajesGatewayQwen = crearMensajesGateway({
-  instruccionesPlaneta:
-    PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra,
-
-  historial,
-
-  contenidoUsuario
-});
+      
       const imagenes = listaAdj.filter(a => a.tipo === "imagen").slice(0, 5);
       const links = listaAdj.filter(a => a.tipo === "link").slice(0, 5);
 
@@ -199,6 +192,13 @@ export default async function handler(req) {
         contenidoUsuario = textoLinks + "Pregunta del usuario: " + pregunta;
       }
 
+      const mensajesGatewayQwen = crearMensajesGateway({
+        instruccionesPlaneta:
+          PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra,
+        historial,
+        contenidoUsuario
+      });
+      
       const resQwen = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
         headers: { "Authorization": `Bearer ${GROQ_KEY}`, "Content-Type": "application/json" },
