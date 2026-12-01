@@ -1,6 +1,12 @@
 // ═══════ PLANETS AI: COFRE SECRETO (SOLO LO VE VERCEL) ═══════
 export const config = { runtime: 'edge' }; // Le dice a Vercel: "Ejecútame rápido y barato"
 import { crearMensajesGateway } from "./gateway.js";
+import {
+  obtenerUsuario,
+  reservarTurno,
+  liberarReserva,
+  contabilizarStream
+} from "../lib/uso.js";
 
 // 1. TUS LLAVES SECRETAS (Nadie podrá verlas nunca)
 const XAI_KEY = process.env.XAI_API_KEY; 
@@ -126,12 +132,82 @@ ESTILO EDITORIAL OBLIGATORIO:
 `;
 
 // 3. EL CEREBRO CENTRAL (Recibe petición del navegador -> Responde con Grok)
+let reservaId = null;
 export default async function handler(req) {
   if (req.method !== 'POST') return new Response('Solo POST', { status: 405 });
 
   try {
-    const body = await req.json();
-    const { mensaje, planeta, historial, adjuntos } = body;
+   const body = await req.json();
+
+const {
+  mensaje: mensajeEntrada,
+  planeta,
+  historial,
+  adjuntos,
+  accessToken
+} = body;
+
+const mensaje = String(mensajeEntrada || "");
+
+// La API exige una sesión real de Supabase.
+const usuario = await obtenerUsuario(accessToken);
+
+if (!usuario) {
+  return new Response(JSON.stringify({
+    error: "no_auth",
+    msg: "Inicia sesión para utilizar Planets AI."
+  }), {
+    status: 401,
+    headers: { "Content-Type": "application/json" }
+  });
+}
+
+// Validar los adjuntos recibidos.
+const listaAdj = Array.isArray(adjuntos)
+  ? adjuntos.slice(0, 10)
+  : [];
+
+const adjuntosValidos = listaAdj.every(a =>
+  a &&
+  ["imagen", "link"].includes(a.tipo) &&
+  typeof a.data === "string" &&
+  a.data.length > 0
+);
+
+if (!adjuntosValidos) {
+  return new Response(JSON.stringify({
+    error: "adjuntos_invalidos",
+    msg: "Los archivos adjuntos no son válidos."
+  }), {
+    status: 400,
+    headers: { "Content-Type": "application/json" }
+  });
+}
+
+const imgs = listaAdj.filter(a => a.tipo === "imagen").length;
+const links = listaAdj.filter(a => a.tipo === "link").length;
+
+// Consultar y reservar los límites directamente en Supabase.
+const reserva = await reservarTurno(usuario.id, imgs, links);
+
+if (!reserva?.ok) {
+  const mensajes = {
+    limite_mensajes: "Llegaste al límite de mensajes de tu plan.",
+    limite_imagenes: "Llegaste al límite diario de imágenes.",
+    limite_enlaces: "Llegaste al límite diario de enlaces.",
+    limite_por_mensaje: "Superaste el máximo de adjuntos por mensaje."
+  };
+
+  return new Response(JSON.stringify({
+    error: "limite",
+    msg: mensajes[reserva?.error] || "No tienes cupo disponible."
+  }), {
+    status: 429,
+    headers: { "Content-Type": "application/json" }
+  });
+}
+
+reservaId = reserva.reserva_id;
 
     // --- SEGURIDAD INTERNA (Portero Groq) ---
     // Verificamos si el mensaje es ataque ANTES de gastar dinero en Grok
@@ -153,15 +229,23 @@ export default async function handler(req) {
     }
 
     if (!seguro) {
-      return new Response(JSON.stringify({ error: "blocked", msg: "Mensaje bloqueado por seguridad." }), 
-        { headers: { 'Content-Type': 'application/json' }, status: 403 });
-    }
+  await liberarReserva(reservaId);
+  reservaId = null;
+
+  return new Response(JSON.stringify({
+    error: "blocked",
+    msg: "Mensaje bloqueado por seguridad."
+  }), {
+    headers: { "Content-Type": "application/json" },
+    status: 403
+  });
+}
 
    
   
 
           // --- RUTA QWEN: multi-imágenes (hasta 5) + multi-links, todo en un mensaje ---
-    const listaAdj = Array.isArray(adjuntos) ? adjuntos.slice(0, 10) : [];
+    
     if (listaAdj.length && GROQ_KEY) {
       
       const imagenes = listaAdj.filter(a => a.tipo === "imagen").slice(0, 5);
@@ -216,7 +300,7 @@ export default async function handler(req) {
         console.error("Qwen falló:", resQwen.status);
         // No rompemos el chat: caemos a Grok normal (sin ver las imágenes, pero responde)
       } else {
-        return new Response(resQwen.body, {
+        return new Response(contabilizarStream(resQwen.body, reservaId), {
           headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", "Connection": "keep-alive" }
         });
       }
@@ -654,7 +738,7 @@ export default async function handler(req) {
 
     // --- DEVOLVER STREAM AL USUARIO ---
     // Reenviamos los pedacitos de texto tal cual llegan de Grok hacia tu navegador
-    return new Response(resGrok.body, {
+    return new Response(contabilizarStream(resGrok.body, reservaId), {
       headers: {
         "Content-Type": "text/event-stream",
         "Cache-Control": "no-cache",
@@ -663,7 +747,20 @@ export default async function handler(req) {
     });
 
   } catch (e) {
-    console.error("Fallo interno:", e);
-    return new Response(JSON.stringify({ error: "server_error" }), { status: 500 });
+  console.error("Fallo interno:", e);
+
+  if (reservaId) {
+    await liberarReserva(reservaId).catch(error => {
+      console.error("Error liberando reserva:", error);
+    });
   }
+
+  return new Response(JSON.stringify({
+    error: "server_error",
+    msg: "No se pudo completar la respuesta."
+  }), {
+    status: 500,
+    headers: { "Content-Type": "application/json" }
+  });
+}
 }
