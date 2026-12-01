@@ -497,7 +497,7 @@ function renderMarkdown(texto) {
   // Mata keycaps CON y SIN caracter invisible
   t = t.replace(/([0-9#*])\s*\uFE0F?\s*\u20E3/g, '$1');
   t = t.replace(/\u20E3/g, '');
-  t = t.replace(/([0-9])\s+([0-9])/g, '$1$2');
+  
 
   // Tablas
   t = t.replace(/((?:^\|.*\|\s*$\n?)+)/gm, (bloque) => {
