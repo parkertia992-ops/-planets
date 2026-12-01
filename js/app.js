@@ -1242,6 +1242,7 @@ userInput.addEventListener("input", () => {
     
     // Solo activar si hay algo escrito mínimo (evitar spam vacío)
     if (textoActual.length >= 2 && typeof clavePlaneta === "function") {
+      if (typeof ocultarSugerencias === "function") ocultarSugerencias(true);
       try {
         const barra = document.getElementById("quickBar");
         if (!barra) crearQuickBarra();
@@ -1268,6 +1269,7 @@ userInput.addEventListener("input", () => {
       }
     } else {
       // Si borras todo, limpia la lista inmediatamente
+      if (typeof ocultarSugerencias === "function") ocultarSugerencias(false);
       const barra = document.getElementById("quickBar");
       if (barra) barra.innerHTML = "";
     }
