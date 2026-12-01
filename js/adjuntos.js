@@ -193,8 +193,10 @@ async function tomarAdjuntos() {
   const imgs = lista.filter(a => a.tipo === "imagen").length;
   const links = lista.filter(a => a.tipo === "link").length;
   
-  if (imgs > 0) await confirmarGastoImagenes(imgs);
-  if (links > 0) await confirmarGastoEnlaces(links);
+    for (let i = 0; i < imgs; i++) await pedirPermisoNube("add_img");
+  for (let i = 0; i < links; i++) await pedirPermisoNube("add_link");
+  cacheUso.imagenes += imgs;
+  cacheUso.enlaces += links;
 
   return lista;
 }
