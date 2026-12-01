@@ -467,8 +467,8 @@ function barraAcciones(aiDiv, idx) {
 
 function renderMarkdown(texto) {
   // ═══ KEYCAPS FUERA PRIMERO QUE NADA ═══
-  texto = texto.replace(/([0-9#*])\s*\uFE0F?\s*\u20E3/g, "$1");
-  texto = texto.replace(/\u20E3/g, "");
+ texto = texto.replace(/([0-9#*])[\uFE0E\uFE0F\u200D]*\u20E3/gu, "$1");
+texto = texto.replace(/[\uFE0E\uFE0F\u20E3]/gu, "");
 
   // ═══ SATURNO: archivos descargables [[ARCHIVO: nombre]] ═══
   const entregados = [];
