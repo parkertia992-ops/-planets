@@ -1288,7 +1288,8 @@ async function validarYRegistrarUso(textoOriginal = null) {
     pintarChipVisual(usadosActuales, limiteHoy);
 
 
-       return { ok: true };
+      
+    return { ok: true };
 
   } catch (err) {
     console.error("Fallo crítico en límites:", err);
