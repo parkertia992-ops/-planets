@@ -1283,13 +1283,37 @@ if (!session?.access_token) {
     console.error("Error en sendMessage:", err);
     aiDiv.classList.remove("cargando");
     if (err.name === "AbortError") {
-      // El usuario frenó manualmente: mostrar lo alcanzado hasta ahora + aviso discreto
-      if (!reply.trim()) {
-        aiDiv.textContent = "Respuesta detenida.";
-      } else {
-        aiDiv.innerHTML = renderMates(renderMarkdown(reply)) + '<div class="md-detenido">⏹ Respuesta detenida</div>';
-      }
-    } else {
+  // Guardar también las respuestas interrumpidas.
+  const contenidoDetenido = reply.trim()
+    ? reply
+    : "Respuesta detenida.";
+
+  messages.push({
+    role: "assistant",
+    content: contenidoDetenido,
+    detenida: true
+  });
+
+  aiDiv.innerHTML = renderMates(renderMarkdown(contenidoDetenido));
+
+  const marcaDetenida = document.createElement("div");
+  marcaDetenida.className = "md-detenido";
+  marcaDetenida.textContent = "⏹ Respuesta detenida";
+  aiDiv.appendChild(marcaDetenida);
+
+  // Persistir inmediatamente la conversación.
+  if (
+    typeof guardarConversacion === "function" &&
+    typeof usuarioActual !== "undefined" &&
+    usuarioActual
+  ) {
+    await guardarConversacion(
+      messages.filter(m => m.role !== "system"),
+      clavePlaneta()
+    );
+  }
+
+} else {
       aiDiv.textContent = "Tuve un problema conectando con el servidor. Intenta de nuevo.";
     }
   } finally {
