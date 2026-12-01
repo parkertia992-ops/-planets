@@ -147,7 +147,8 @@ window.addEventListener("resize", cerrarMenuConv);
   for (const m of conv.mensajes) {
     if (m.role === "user") {
       idxRestaurado++;
-      const burbuja = addMessage(m.content, "user");
+           const burbuja = addMessage(m.content, "user");
+      pintarAdjuntosEnBurbuja(burbuja, m.adjuntos || []);
       burbuja.parentElement.dataset.idx = idxRestaurado;
     }
     else if (m.role === "assistant") {
