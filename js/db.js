@@ -228,21 +228,3 @@ function actualizarContadorUI(usado, limite) {
   }
 }
 
-// ═══════ MOSTRAR / OCULTAR CONTRASEÑA ═══════
-(() => {
-  const boton = document.getElementById("togglePass");
-  const campo = document.getElementById("authPass");
-
-  if (!boton || !campo) return;
-
-  boton.addEventListener("click", () => {
-    const mostrando = campo.type === "password";
-
-    campo.type = mostrando ? "text" : "password";
-    boton.classList.toggle("viendo", mostrando);
-
-    boton.title = mostrando
-      ? "Ocultar contraseña"
-      : "Mostrar contraseña";
-  });
-})();
