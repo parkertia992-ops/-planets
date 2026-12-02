@@ -16,13 +16,13 @@ export default async function handler(req) {
       });
     }
 
-    // Re-armar el FormData para xAI (la API espera formato multipart)
+       // Re-armar el FormData para xAI (la API espera formato multipart)
     const nuevoForm = new FormData();
-    nuevoForm.append("file", file, file.name || "audio.webm");
-    nuevoForm.append("model", "grok-asr-1");
+    nuevoForm.append("model", "Grok-Voice-Transcribe");
     nuevoForm.append("language", "es");
+    nuevoForm.append("file", file, file.name || "audio.webm"); // el "file" debe ir al final del form
 
-    const res = await fetch("https://api.x.ai/v1/audio/transcriptions", {
+    const res = await fetch("https://api.x.ai/v1/stt", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${XAI_KEY}`
