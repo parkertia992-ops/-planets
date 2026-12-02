@@ -2290,9 +2290,14 @@ body {
 
 /* ═══════ TEXTAREA MULTILÍNEA (Enter envía, Shift+Enter salto) ═══════ */
 .input-bar textarea#userInput {
-  flex: 1;
-  box-sizing: content-box;        /* ← EL FIX: height mide solo el texto, sin padding */
-  height: 22px;                   /* 1 línea exacta al arrancar */
+  flex: 1 1 0%;
+  width: 0;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  height: 50px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;                /* 1 línea exacta al arrancar */
   padding: 14px 18px;
   border-radius: 24px;
   border: 1px solid transparent;
