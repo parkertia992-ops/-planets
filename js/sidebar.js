@@ -267,6 +267,14 @@ sidebarBackdropEl?.addEventListener("click", () => {
   sidebarBackdropEl.classList.remove("visible");
 });
 
+// Toggle del sidebar en escritorio (botón estilo ChatGPT)
+const sidebarCollapseBtn = document.getElementById("sidebarCollapseBtn");
+if (sidebarCollapseBtn) {
+  sidebarCollapseBtn.addEventListener("click", () => {
+    document.body.classList.toggle("sidebar-colapsado");
+  });
+}
+
     
 // ── Arranque: sesión persistida o modal ──
 db.auth.onAuthStateChange((evento, session) => {
