@@ -13,6 +13,10 @@ const XAI_KEY = process.env.XAI_API_KEY;
 const GROQ_KEY = process.env.GROQ_API_KEY;
 const SERPER_KEY = process.env.SERPER_API_KEY;
 
+const SERPER_KEY =
+  process.env.SERPER_API_KEY ||
+  process.env.SERPER_KEY;
+
 // 2. TUS SYSTEM PROMPTS OCULTOS (Copia aquí los textos que sacaste de tierra.js, mercurio.js...)
 const PROMPTS_SECRETOS = {
   
@@ -332,14 +336,10 @@ reservaId = reserva.reserva_id;
       /[?¿]/.test(textoConsulta) ||
       /\b(qué es|que es|quién es|quien es|cómo funciona|como funciona|por qué|porque|cuál es|cual es|cuáles son|cuales son|cuánto|cuanto|cuándo|cuando|dónde|donde|explica|explícame|explicame|investiga|investigación|investigacion|analiza|compara|contrasta|evidencia|estudios|fuentes|artículos|articulos|causas|consecuencias|diferencias|actualidad|actualmente|último|ultima|última|reciente|hoy|ahora|noticias|precio|resultados|historia|origen|desarrollo|impacto|función|funcion|características|caracteristicas)\b/i.test(consultaNormalizada);
 
-    const debeBuscarEnWeb =
-      textoConsulta.length >= 18 &&
-      !esSaludo &&
-      !esTareaLocal &&
-      (
-        tieneIntencionDeInvestigar ||
-        textoConsulta.split(/\s+/).length >= 9
-      );
+   const debeBuscarEnWeb =
+  textoConsulta.length > 0 &&
+  !esSaludo &&
+  !esTareaLocal;
 
     // ------------------------------------------------------------
     // 2. EJECUTAR INVESTIGACIÓN
@@ -429,7 +429,7 @@ reservaId = reserva.reserva_id;
 
               body: JSON.stringify(payloadSerper),
 
-              signal: AbortSignal.timeout(10000)
+              signal: AbortSignal.timeout(15000)
             }
           );
 
