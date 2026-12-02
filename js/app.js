@@ -714,6 +714,8 @@ texto = texto.replace(
   .replace(/\*(.+?)\*/g, "<em>$1</em>")
   .replace(/_(.+?)_/g, "<em>$1</em>");
 
+ } 
+    
   const lineas = t.split("\n");
   const salida = [];
   let parrafo = [];
