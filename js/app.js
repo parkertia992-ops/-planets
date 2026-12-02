@@ -1469,7 +1469,7 @@ async function sendMessage(text, esReintento = false, adjuntos = []) {
 
 const aiDiv = addMessage("...", "ai");
 
-let fuentesWidget = null;
+let fuentesPersistentes = [];
 
 if (debeMostrarInvestigacion(text, adjuntos)) {
   fuentesWidget = crearVisualizadorFuentes();
@@ -1560,8 +1560,22 @@ const reader = res.body.getReader();
          const json = JSON.parse(data);
 
 // Eventos de investigación enviados por Gateway Search.
-if (json.planetsResearch && fuentesWidget) {
+if (json.planetsResearch) {
   const investigacion = json.planetsResearch;
+
+  if (Array.isArray(investigacion.fuentes)) {
+    fuentesPersistentes = investigacion.fuentes.map(f => ({
+      titulo: String(f.titulo || ""),
+      url: String(f.url || "")
+    }));
+  }
+
+  if (fuentesWidget) {
+    fuentesWidget.actualizar(fuentesPersistentes);
+  }
+
+  continue;
+}
 
   if (
     Array.isArray(investigacion.fuentes) &&
@@ -1606,7 +1620,11 @@ const trozo = json.choices?.[0]?.delta?.content || "";
       throw new Error("La respuesta no terminó correctamente.");
     }
 
-    messages.push({ role: "assistant", content: reply });
+    messages.push({
+  role: "assistant",
+  content: reply,
+  fuentes: fuentesPersistentes
+});
 
        if (typeof registrarTurnoCompleto === "function") {
       await registrarTurnoCompleto();
