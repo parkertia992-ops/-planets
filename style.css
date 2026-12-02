@@ -3738,3 +3738,52 @@ width: 100%;
 .gateway-fuentes-panel {
   box-sizing: border-box;
 }
+
+
+/* ═══════════════════════════════════════
+   PLANETS: CONTROL GLOBAL DE SELECCIÓN
+   ═══════════════════════════════════════ */
+
+/* La interfaz no debe permitir seleccionar texto */
+body,
+body * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Las conversaciones SÍ deben poder seleccionarse */
+#chat .msg-user,
+#chat .msg-ai:not(.cargando),
+#chat .msg-user *,
+#chat .msg-ai:not(.cargando) * {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* El texto de carga del sistema solar es decorativo */
+#chat .cargando,
+#chat .cargando * {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Los iconos e imágenes de la interfaz no se seleccionan */
+button,
+button *,
+img,
+svg,
+.no-seleccionar {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Los campos de escritura siguen funcionando normalmente */
+input,
+textarea,
+[contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
