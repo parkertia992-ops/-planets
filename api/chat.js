@@ -377,15 +377,38 @@ const stream = new ReadableStream({
 
         // GATEWAY EXTRACTOR: solo se activa para listas autorizadas.
         const imagenesGateway = await ejecutarGatewayExtractor({
-          consulta: textoConsulta,
-          apiKey: SERPER_KEY
-        });
+  consulta: textoConsulta,
+  apiKey: SERPER_KEY
+});
 
-        if (imagenesGateway.length) {
-          enviarEventoInvestigacion({
-            imagenesGateway
-          });
-        }
+if (imagenesGateway.length) {
+  instruccionesInvestigacionWeb += `
+
+GATEWAY EXTRACTOR — IMÁGENES DISPONIBLES
+
+Se han encontrado imágenes reales para los elementos de esta consulta.
+
+Cuando presentes una lista, identifica a qué elemento corresponde cada imagen y coloca su marcador inmediatamente después de la descripción de ese elemento.
+
+MARCADORES DISPONIBLES:
+${imagenesGateway.map((imagen, indice) =>
+  `[[PLANETS_IMAGE_${indice + 1}]] — ${imagen.titulo}`
+).join("\n")}
+
+REGLAS:
+- Utiliza un marcador únicamente cuando la imagen corresponda al elemento descrito.
+- Coloca el marcador al final del elemento correspondiente.
+- No agrupes todos los marcadores al final de la respuesta.
+- No inventes imágenes ni marcadores.
+- No repitas marcadores.
+- Si una imagen no corresponde claramente a ningún elemento, no la utilices.
+- Mantén la estructura y la calidad de la respuesta.
+`;
+
+  enviarEventoInvestigacion({
+    imagenesGateway
+  });
+}
       }
 
       const mensajesParaGrok = crearMensajesGateway({
