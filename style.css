@@ -3410,3 +3410,30 @@ width: 100%;
     animation: none;
   }
 }
+
+/* Orden original de la barra: solo PC */
+@media (min-width: 769px) {
+  .input-bar #chipLimite {
+    order: 0;
+  }
+
+  .input-bar #menuBtn {
+    order: 1;
+  }
+
+  .input-bar #plusBtn {
+    order: 2;
+  }
+
+  .input-bar #micBtn {
+    order: 3;
+  }
+
+  .input-bar textarea#userInput {
+    order: 4;
+  }
+
+  .input-bar #sendBtn {
+    order: 5;
+  }
+}
