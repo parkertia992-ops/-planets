@@ -1,6 +1,24 @@
 // ═══════ PLANETS AI: PREMIUM (modal + insignia + carga de plan) ═══════
 window.planUsuario = "free";
 
+// Si la pestaña de pago avisa que se aprobó, recargamos el plan al toque
+window.addEventListener("message", (e) => {
+  if (e.data && e.data.tipo === "planets-pago-ok") {
+    if (typeof cargarPlanUsuario === "function") cargarPlanUsuario();
+  }
+});
+window.addEventListener("storage", (e) => {
+  if (e.key === "planets_pago_ok") {
+    if (typeof cargarPlanUsuario === "function") cargarPlanUsuario();
+  }
+});
+// Respaldo: si por lo que sea no llegó el aviso, al volver a esta pestaña igual revisamos
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && typeof cargarPlanUsuario === "function") {
+    cargarPlanUsuario();
+  }
+});
+
 async function cargarPlanUsuario() {
   if (!usuarioActual) { window.planUsuario = "free"; return; }
   try {
