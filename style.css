@@ -2638,7 +2638,7 @@ body {
 #premiumBtn:hover { box-shadow: 0 0 12px rgba(157, 78, 221, 0.35); }
 
 #premiumModal {
-  position: fixed; inset: 0; z-index: 300;
+  position: fixed; inset: 0; z-index: 10000;
   background: rgba(0, 0, 0, 0.4);
   display: flex; align-items: center; justify-content: center;
   padding: 16px;
