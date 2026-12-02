@@ -11,7 +11,6 @@ import {
 // 1. TUS LLAVES SECRETAS (Nadie podrá verlas nunca)
 const XAI_KEY = process.env.XAI_API_KEY; 
 const GROQ_KEY = process.env.GROQ_API_KEY;
-const SERPER_KEY = process.env.SERPER_API_KEY;
 
 const SERPER_KEY =
   process.env.SERPER_API_KEY ||
