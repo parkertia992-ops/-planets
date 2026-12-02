@@ -124,7 +124,16 @@ body {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
 }
 
-.planet-panel.hidden { display: none; }
+.planet-panel.hidden {
+  opacity: 0;
+  transform: translateY(8px) scale(0.97);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease,
+    visibility 160ms;
+}
 
 .planet-panel h3 {
   font-size: 13px;
@@ -3829,4 +3838,17 @@ textarea,
 
 #sendBtn:active {
   transform: scale(0.93);
+}
+
+/* PLANETS — ENTRADA Y SALIDA DEL MENÚ */
+.planet-panel {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  transform-origin: bottom left;
+
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease,
+    visibility 160ms;
 }
