@@ -1641,8 +1641,41 @@ body {
 #logoutBtn:hover { border-color: #E63976; color: #E63976; }
 
 /* El chat y la barra se corren a la derecha del sidebar */
-#chat, .input-bar { margin-left: 260px; }
+#chat, .input-bar, #sugerenciasBar { margin-left: 260px; transition: margin-left 0.25s ease; }
 .planet-panel { left: 276px; }
+
+/* Botón de colapsar sidebar en escritorio (estilo ChatGPT: simple, gris) */
+#sidebarCollapseBtn {
+  display: none;
+  position: fixed;
+  top: 14px;
+  left: 272px;
+  z-index: 96;
+  width: 32px; height: 32px;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #888;
+  cursor: pointer;
+  transition: left 0.25s ease, background 0.15s ease, color 0.15s ease;
+}
+#sidebarCollapseBtn svg { width: 19px; height: 19px; }
+#sidebarCollapseBtn:hover { background: rgba(0,0,0,0.06); color: #555; }
+
+@media (min-width: 769px) {
+  #sidebarCollapseBtn { display: flex; }
+
+  #sidebar { transition: transform 0.25s ease; }
+
+  body.sidebar-colapsado #sidebar { transform: translateX(-100%); }
+  body.sidebar-colapsado #chat,
+  body.sidebar-colapsado .input-bar,
+  body.sidebar-colapsado #sugerenciasBar { margin-left: 0; }
+  body.sidebar-colapsado .planet-panel { left: 16px; }
+  body.sidebar-colapsado #sidebarCollapseBtn { left: 12px; }
+}
 
 /* Botón toggle: oculto en desktop */
 #sidebarToggle {
@@ -1662,7 +1695,7 @@ body {
 @media (max-width: 768px) {
   #sidebar { transform: translateX(-100%); transition: transform 0.25s ease; box-shadow: 4px 0 24px rgba(0,0,0,0.15); }
   #sidebar.abierta { transform: translateX(0); }
-  #chat, .input-bar { margin-left: 0; }
+  #chat, .input-bar, #sugerenciasBar { margin-left: 0; }
   .planet-panel { left: 16px; }
   #sidebarToggle { display: block; }
 }
