@@ -2395,7 +2395,19 @@ body {
 }
 
 @media (max-width: 768px) {
-  .sug-chip { max-width: 46%; flex: 1 1 40%; }
+  .sug-chip {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+    max-width: calc(50% - 4px);
+    width: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    text-overflow: clip;
+    overflow: visible;
+    line-height: 1.4;
+    box-sizing: border-box;
+  }
 }
 
 /* ═══════ OJITO DE CONTRASEÑA (gris, esquina del input) ═══════ */
@@ -2663,30 +2675,27 @@ body {
 @media (max-width: 768px) {
 
   .input-bar {
-    flex-wrap: wrap;
-    gap: 6px;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 5px;
     padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
     align-items: center;
   }
 
-  /* FILA 1: el input/textarea ocupa TODO el ancho */
-  .input-bar input,
   .input-bar textarea#userInput {
-    flex: 1 1 100%;
-    order: -1;                    /* siempre primero = fila de arriba */
-    width: 100%;
+    flex: 1 1 0%;
+    order: 0;
+    width: 0;
     min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
     font-size: 16px;
-    padding: 13px 16px;
-    border: 1px solid #e5e5e5 !important;   /* borde visible para saber dónde escribir */
+    padding: 13px 12px;
+    border: 1px solid #e5e5e5 !important;
     border-radius: 20px;
-    margin-bottom: 2px;
-  }
-
-    .input-bar textarea#userInput {
+    margin: 0;
     max-height: 112px;
   }
-
   /* FILA 2: los botones, cómodos y separados */
   .input-bar #menuBtn {
     width: 42px; height: 42px;
@@ -2725,9 +2734,46 @@ body {
     padding-bottom: 30px !important;
   }
 
-  /* Sugerencias justo encima de la barra, sin pisar nada */
+   /* Sugerencias móviles: mostrar las cuatro completas */
   #sugerenciasBar {
-    padding: 0 10px 6px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    justify-content: center;
+
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    max-height: none;
+
+    padding: 6px 10px 10px;
+    gap: 8px;
+
+    overflow: visible;
+    box-sizing: border-box;
+  }
+
+  #sugerenciasBar .sug-chip {
+    flex: 1 1 calc(50% - 8px);
+    width: calc(50% - 8px);
+    min-width: 0;
+    max-width: calc(50% - 4px);
+
+    height: auto;
+    min-height: 64px;
+    padding: 10px 12px;
+
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    text-overflow: clip;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.35;
+    box-sizing: border-box;
   }
 
   /* Los paneles flotantes suben porque la barra ahora es más alta (~110px) */
