@@ -1662,6 +1662,10 @@ body {
   cursor: pointer;
   transition: left 0.25s ease, background 0.15s ease, color 0.15s ease;
 }
+
+#sidebar.abierta ~ #sidebarCollapseBtn {
+  left: min(272px, calc(100vw - 44px));
+}
 #sidebarCollapseBtn svg { width: 19px; height: 19px; }
 #sidebarCollapseBtn:hover { background: rgba(0,0,0,0.06); color: #555; }
 
