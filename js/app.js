@@ -705,12 +705,77 @@ texto = texto.replace(
     lista = null;
   }
 
-  for (const lineaOriginal of lineas) {
+  function separarCeldasTabla(linea) {
+    return linea.trim()
+      .replace(/^\|/, "")
+      .replace(/\|$/, "")
+      .split("|")
+      .map(celda => celda.trim());
+  }
+
+  function esSeparadorTabla(linea) {
+    return /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?$/.test(linea.trim());
+  }
+
+  for (let i = 0; i < lineas.length; i++) {
+    const lineaOriginal = lineas[i];
     const linea = lineaOriginal.trim();
 
-    if (!linea) {
+      if (!linea) {
       cerrarParrafo();
       cerrarLista();
+      continue;
+    }
+
+    // TABLAS MARKDOWN
+    const siguienteLinea = (lineas[i + 1] || "").trim();
+
+    if (
+      linea.includes("|") &&
+      siguienteLinea.includes("|") &&
+      esSeparadorTabla(siguienteLinea)
+    ) {
+      cerrarParrafo();
+      cerrarLista();
+
+      const encabezados = separarCeldasTabla(linea);
+      i += 2;
+
+      const filas = [];
+
+      while (i < lineas.length && lineas[i].trim().includes("|")) {
+        const celdas = separarCeldasTabla(lineas[i]);
+
+        if (celdas.length === encabezados.length) {
+          filas.push(celdas);
+        }
+
+        i++;
+      }
+
+      i--;
+
+      let tablaHTML = '<div class="md-tabla-wrap"><table class="md-tabla"><thead><tr>';
+
+      encabezados.forEach(celda => {
+        tablaHTML += `<th>${formatoInline(celda)}</th>`;
+      });
+
+      tablaHTML += '</tr></thead><tbody>';
+
+      filas.forEach(fila => {
+        tablaHTML += '<tr>';
+
+        fila.forEach(celda => {
+          tablaHTML += `<td>${formatoInline(celda)}</td>`;
+        });
+
+        tablaHTML += '</tr>';
+      });
+
+      tablaHTML += '</tbody></table></div>';
+
+      salida.push(tablaHTML);
       continue;
     }
 
