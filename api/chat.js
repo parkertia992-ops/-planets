@@ -145,12 +145,12 @@ export default async function handler(req) {
 
 const {
   mensaje: mensajeEntrada,
+  consultaWeb: consultaWebEntrada,
   planeta,
   historial,
   adjuntos,
   accessToken
 } = body;
-
 const mensaje = String(mensajeEntrada || "");
 
 // La API exige una sesión real de Supabase.
@@ -318,7 +318,7 @@ reservaId = reserva.reserva_id;
 // GATEWAY SEARCH + STREAMING EN TIEMPO REAL
 // ============================================================
 
-const textoConsulta = String(mensaje || "").trim();
+const textoConsulta = String(consultaWebEntrada || mensaje || "").trim();
 const consultaNormalizada = textoConsulta.toLowerCase();
 
 const esSaludo =
