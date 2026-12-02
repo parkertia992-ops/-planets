@@ -261,10 +261,15 @@ userInput.addEventListener("keydown", (e) => {
 });
 
 userInput.addEventListener("input", () => {
-  userInput.style.height = "0px";   // colapso real para medir el texto completo
-  const alto = Math.min(userInput.scrollHeight - 28, 135); // -28 = padding, solo texto
-  userInput.style.height = alto + "px";
-  userInput.classList.toggle("lleno", userInput.scrollHeight - 28 > 135);
+  userInput.style.height = "0px";
+
+  const estilos = getComputedStyle(userInput);
+  const maximo = parseFloat(estilos.maxHeight) || 135;
+  const altoContenido = userInput.scrollHeight + 2;
+
+  userInput.style.height = Math.min(altoContenido, maximo) + "px";
+
+  userInput.classList.toggle("lleno", altoContenido > maximo);
 });
 
 // Botón dual: enviar o DETENER según estado
