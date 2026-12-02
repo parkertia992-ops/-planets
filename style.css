@@ -2288,22 +2288,16 @@ body {
   background: #4a4a4a;            /* mismo gris oscuro del hover de los otros */
 }
 
-/* ═══════ TEXTAREA MULTILÍNEA (Enter envía, Shift+Enter salto) ═══════ */.input-bar input,
+/* ═══════ TEXTAREA MULTILÍNEA ═══════ */
 .input-bar textarea#userInput {
-  flex: 1 1 100%;
-  order: -1;
-  width: 100%;
+  flex: 1 1 auto;
+  order: 0;
+  width: auto;
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
-  flex: 1 1 0%;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  box-sizing: border-box;
+
   height: 50px;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;                /* 1 línea exacta al arrancar */
   padding: 14px 18px;
   border-radius: 24px;
   border: 1px solid transparent;
@@ -2311,13 +2305,16 @@ body {
   color: #000000;
   font-size: 16px;
   font-family: inherit;
+  line-height: 1.4;
+
   outline: none;
   resize: none;
-  overflow-y: hidden;             /* scroll OCULTO mientras crece */
-  max-height: 135px;              /* 6 líneas × 22.4px = 134.4 → recién ahí scroll */
-  line-height: 1.4;
-  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  overflow-y: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  max-height: 135px;
 
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
   scrollbar-width: thin;
   scrollbar-color: rgba(157, 78, 221, 0.35) transparent;
 }
