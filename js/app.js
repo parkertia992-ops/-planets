@@ -263,12 +263,10 @@ userInput.addEventListener("keydown", (e) => {
 userInput.addEventListener("input", () => {
   userInput.style.height = "0px";
 
-  const estilos = getComputedStyle(userInput);
-  const maximo = parseFloat(estilos.maxHeight) || 135;
-  const altoContenido = userInput.scrollHeight + 2;
+  const maximo = parseFloat(getComputedStyle(userInput).maxHeight) || 135;
+  const altoContenido = userInput.scrollHeight;
 
   userInput.style.height = Math.min(altoContenido, maximo) + "px";
-
   userInput.classList.toggle("lleno", altoContenido > maximo);
 });
 
