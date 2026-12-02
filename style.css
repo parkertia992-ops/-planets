@@ -2342,10 +2342,9 @@ body {
   font-family: inherit;
   cursor: pointer;
   transition: all 0.15s ease;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 260px;
+  white-space: normal;
+  text-align: center;
+  max-width: 320px;
 }
 .sug-chip:hover {
   border-color: var(--sug-color);
@@ -2355,8 +2354,7 @@ body {
 }
 
 @media (max-width: 768px) {
-  #sugerenciasBar { margin-left: 0; }
-  .sug-chip { max-width: 46%; flex: 1 1 40%; white-space: normal; text-align: center; }
+  .sug-chip { max-width: 46%; flex: 1 1 40%; }
 }
 
 /* ═══════ OJITO DE CONTRASEÑA (gris, esquina del input) ═══════ */
