@@ -3707,3 +3707,34 @@ width: 100%;
   }
 
 }
+
+/* Gateway Search: indicador independiente del loader */
+
+.gateway-fuentes-widget {
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: fit-content;
+  max-width: min(390px, 90%);
+  margin-top: -12px;
+  margin-bottom: 2px;
+  position: relative;
+  z-index: 1;
+}
+
+.gateway-fuentes-toggle {
+  min-height: 28px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gateway-fuentes-toggle:focus-visible {
+  outline: 2px solid #aaa;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.gateway-fuentes-panel {
+  box-sizing: border-box;
+}
