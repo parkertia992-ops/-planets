@@ -1539,22 +1539,34 @@ body {
   z-index: 150;
   padding: 14px 12px;
 }
-.sidebar-top { margin-bottom: 14px; }
 #nuevaConvBtn {
   width: 100%;
-  padding: 10px 14px;
-  border: 1px solid rgba(157, 78, 221, 0.45);
-  border-radius: 10px;
-  background: #ffffff;
-  color: #7B2FBE;
+  min-height: 42px;
+  padding: 9px 11px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #292929;
+  font-family: inherit;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
+  text-align: left;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background 0.15s ease;
 }
+
+#nuevaConvBtn svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+
 #nuevaConvBtn:hover {
-  background: rgba(157, 78, 221, 0.08);
-  box-shadow: 0 0 12px rgba(157, 78, 221, 0.25);
+  background: #eeeeee;
+  box-shadow: none;
 }
 .sidebar-titulo {
   font-size: 13px;
