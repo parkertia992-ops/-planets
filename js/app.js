@@ -1641,7 +1641,7 @@ if (fuentesWidget) {
 }
 
 if (err.name === "AbortError") {
-    if (err.name === "AbortError") {
+ 
   // Guardar también las respuestas interrumpidas.
   const contenidoDetenido = reply.trim()
     ? reply
