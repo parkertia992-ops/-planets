@@ -1472,15 +1472,11 @@ const aiDiv = addMessage("...", "ai");
 let fuentesWidget = null;
 
 if (debeMostrarInvestigacion(text, adjuntos)) {
-
   fuentesWidget = crearVisualizadorFuentes();
 
-  // El botón aparece junto al sistema solar.
-
-  aiDiv.appendChild(fuentesWidget);
-
+  // El indicador queda fuera de la burbuja del loader.
+  aiDiv.after(fuentesWidget);
 }
-
 let reply = "";
 let streamCompleto = false;
   try {
@@ -1581,9 +1577,11 @@ aiDiv.innerHTML = "";
 
 // Ahora el visualizador queda debajo de la respuesta.
 
-if (fuentesWidget) {
-  aiDiv.after(fuentesWidget);
-}
+// El indicador ya está fuera del loader.
+// Solo limpiamos la animación para comenzar la respuesta.
+
+aiDiv.classList.remove("cargando");
+aiDiv.innerHTML = "";
 
 
 const reader = res.body.getReader();
