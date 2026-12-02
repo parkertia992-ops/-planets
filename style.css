@@ -3437,3 +3437,273 @@ width: 100%;
     order: 5;
   }
 }
+
+/* ═══════════════════════════════════════════
+   PLANETS — GATEWAY SEARCH SOURCES
+═══════════════════════════════════════════ */
+
+.gateway-fuentes-widget {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+
+  min-width: 0;
+  max-width: min(390px, 100%);
+
+  font-family: inherit;
+}
+
+
+/* Botón gris de investigación */
+
+.gateway-fuentes-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  padding: 5px 0;
+
+  border: 0;
+  background: transparent;
+
+  color: #858585;
+
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 400;
+
+  cursor: pointer;
+  text-align: left;
+
+  user-select: none;
+
+  transition: color 0.18s ease;
+}
+
+.gateway-fuentes-toggle:hover {
+  color: #555;
+}
+
+
+/* Flecha desplegable */
+
+.gateway-fuentes-toggle::after {
+  content: "";
+
+  width: 6px;
+  height: 6px;
+
+  border-right: 1.4px solid currentColor;
+  border-bottom: 1.4px solid currentColor;
+
+  transform: rotate(45deg) translateY(-2px);
+
+  transition: transform 0.2s ease;
+}
+
+.gateway-fuentes-widget.abierto
+.gateway-fuentes-toggle::after {
+  transform: rotate(225deg) translate(-1px, -1px);
+}
+
+
+/* Panel desplegable */
+
+.gateway-fuentes-panel {
+  width: min(360px, calc(100vw - 48px));
+
+  max-height: 0;
+
+  overflow: hidden;
+
+  opacity: 0;
+
+  transform: translateY(-4px);
+
+  transition:
+    max-height 0.25s ease,
+    opacity 0.18s ease,
+    transform 0.18s ease;
+}
+
+.gateway-fuentes-widget.abierto
+.gateway-fuentes-panel {
+  max-height: 340px;
+
+  overflow-y: auto;
+
+  opacity: 1;
+
+  transform: translateY(0);
+}
+
+
+/* Fondo discreto */
+
+.gateway-fuentes-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+
+  padding: 11px 12px;
+
+  border: 1px solid #e9e9e9;
+  border-radius: 9px;
+
+  background: #fafafa;
+}
+
+
+/* Cada fuente */
+
+.gateway-fuente-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+
+  min-width: 0;
+}
+
+
+/* Enlaces grises */
+
+.gateway-fuente-enlace {
+  overflow: hidden;
+
+  color: #626262 !important;
+
+  font-size: 12px;
+  font-weight: 400;
+
+  text-decoration: none !important;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.gateway-fuente-enlace:hover {
+  color: #222 !important;
+
+  text-decoration: underline !important;
+}
+
+
+/* Dominio de cada página */
+
+.gateway-fuente-dominio {
+  color: #a0a0a0;
+
+  font-size: 10.5px;
+
+  user-select: none;
+}
+
+
+/* Mensajes de estado */
+
+.gateway-fuentes-espera {
+  color: #999;
+
+  font-size: 11.5px;
+
+  user-select: none;
+}
+
+
+/* Fila de logotipos */
+
+.gateway-fuentes-logos {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+
+  gap: 7px;
+
+  padding-top: 2px;
+}
+
+
+/* Cada logotipo es un enlace */
+
+.gateway-fuente-logo {
+  display: inline-flex;
+
+  width: 25px;
+  height: 25px;
+
+  align-items: center;
+  justify-content: center;
+
+  overflow: hidden;
+
+  border: 1px solid #ededed;
+  border-radius: 50%;
+
+  background: #fff;
+
+  text-decoration: none !important;
+
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.gateway-fuente-logo:hover {
+  transform: translateY(-2px);
+
+  border-color: #cfcfcf;
+}
+
+
+/* Imagen del logotipo */
+
+.gateway-fuente-logo img {
+  display: block;
+
+  width: 17px;
+  height: 17px;
+
+  object-fit: contain;
+}
+
+
+/* Alternativa si una página no tiene favicon */
+
+.gateway-fuente-logo.sin-logo {
+  color: #777;
+
+  font-size: 9px;
+  font-weight: 700;
+}
+
+
+/* Móvil */
+
+@media (max-width: 600px) {
+
+  .gateway-fuentes-widget {
+    max-width: calc(100% - 60px);
+  }
+
+  .gateway-fuentes-panel {
+    width: min(320px, calc(100vw - 40px));
+  }
+
+}
+
+
+/* Accesibilidad */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .gateway-fuentes-toggle::after,
+  .gateway-fuentes-panel,
+  .gateway-fuente-logo {
+    transition: none;
+  }
+
+}
