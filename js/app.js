@@ -1577,19 +1577,7 @@ if (json.planetsResearch) {
   continue;
 }
 
-  if (
-    Array.isArray(investigacion.fuentes) &&
-    (
-      investigacion.fuentes.length > 0 ||
-      investigacion.estado === "sin_resultados" ||
-      investigacion.estado === "error"
-    )
-  ) {
-    fuentesWidget.actualizar(investigacion.fuentes);
-  }
 
-  continue;
-}
 
 if (json.planetsError) {
   throw new Error(json.planetsError);
