@@ -1528,40 +1528,7 @@ if (!session?.access_token) {
       throw new Error(errData.msg || `Error ${res.status}`);
     }
 
-   // ═══ RECIBIR LAS FUENTES REALES ═══
-
-if (fuentesWidget) {
-
-  let fuentes = [];
-
-  const cabeceraFuentes =
-    res.headers.get("X-Planets-Sources");
-
-  if (cabeceraFuentes) {
-
-    try {
-
-      fuentes = JSON.parse(
-        decodeURIComponent(cabeceraFuentes)
-      );
-
-    } catch (error) {
-
-      console.warn(
-        "Error leyendo fuentes de Gateway Search:",
-        error
-      );
-
-    }
-
-  }
-
-  fuentesWidget.actualizar(
-    Array.isArray(fuentes) ? fuentes : []
-  );
-
-}
-
+  
 // Limpiar el loader sin retirar el indicador de investigación.
 
 aiDiv.classList.remove("cargando");
@@ -1589,8 +1556,31 @@ const reader = res.body.getReader();
           continue;
         }
         try {
-          const json = JSON.parse(data);
-          const trozo = json.choices?.[0]?.delta?.content || "";
+         const json = JSON.parse(data);
+
+// Eventos de investigación enviados por Gateway Search.
+if (json.planetsResearch && fuentesWidget) {
+  const investigacion = json.planetsResearch;
+
+  if (
+    Array.isArray(investigacion.fuentes) &&
+    (
+      investigacion.fuentes.length > 0 ||
+      investigacion.estado === "sin_resultados" ||
+      investigacion.estado === "error"
+    )
+  ) {
+    fuentesWidget.actualizar(investigacion.fuentes);
+  }
+
+  continue;
+}
+
+if (json.planetsError) {
+  throw new Error(json.planetsError);
+}
+
+const trozo = json.choices?.[0]?.delta?.content || "";
           if (trozo) {
             reply += trozo;
             aiDiv.innerHTML = renderMates(renderMarkdown(reply));
