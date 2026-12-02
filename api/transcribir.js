@@ -1,40 +1,38 @@
-// ═══════ PLANETS AI: TRANSCRIPCIÓN DE VOZ (backend invisible) ═══════
+// ═══════ PLANETS AI: GATEWAY VOICE — TRANSCRIPCIÓN DE VOZ ═══════
 export const config = { runtime: 'edge' };
 
-const XAI_KEY = process.env.XAI_API_KEY;
+const GROQ_KEY = process.env.GROQ_API_KEY;
 
 export default async function handler(req) {
   if (req.method !== 'POST') return new Response('Solo POST', { status: 405 });
 
   try {
-    // Recibir el audio como FormData desde el frontend
     const formData = await req.formData();
     const file = formData.get("file");
     if (!file) {
-      return new Response(JSON.stringify({ error: "sin_audio" }), { 
-        status: 400, headers: { 'Content-Type': 'application/json' } 
+      return new Response(JSON.stringify({ error: "sin_audio" }), {
+        status: 400, headers: { 'Content-Type': 'application/json' }
       });
     }
 
-       // Re-armar el FormData para xAI (la API espera formato multipart)
     const nuevoForm = new FormData();
-    nuevoForm.append("model", "grok-voice-transcribe-2.0");
+    nuevoForm.append("model", "whisper-large-v3-turbo");
     nuevoForm.append("language", "es");
-    nuevoForm.append("file", file, file.name || "audio.webm"); // el "file" debe ir al final del form
+    nuevoForm.append("file", file, file.name || "audio.webm");
 
-    const res = await fetch("https://api.x.ai/v1/stt", {
+    const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${XAI_KEY}`
+        "Authorization": `Bearer ${GROQ_KEY}`
       },
       body: nuevoForm
     });
 
     if (!res.ok) {
       const errText = await res.text();
-      console.error("xAI audio:", res.status, errText);
-      return new Response(JSON.stringify({ error: "transcripcion_fallo" }), { 
-        status: 502, headers: { 'Content-Type': 'application/json' } 
+      console.error("Gateway Voice:", res.status, errText);
+      return new Response(JSON.stringify({ error: "transcripcion_fallo" }), {
+        status: 502, headers: { 'Content-Type': 'application/json' }
       });
     }
 
@@ -45,8 +43,8 @@ export default async function handler(req) {
 
   } catch (e) {
     console.error("transcribir:", e);
-    return new Response(JSON.stringify({ error: "server_error" }), { 
-      status: 500, headers: { 'Content-Type': 'application/json' } 
+    return new Response(JSON.stringify({ error: "server_error" }), {
+      status: 500, headers: { 'Content-Type': 'application/json' }
     });
   }
 }
