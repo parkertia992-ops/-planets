@@ -97,13 +97,16 @@ micBtn.addEventListener("click", async () => {
       throw new Error("GRABADOR_NO_COMPATIBLE");
     }
 
-    stream = await navigator.mediaDevices.getUserMedia({
+        stream = await navigator.mediaDevices.getUserMedia({
       audio: {
         echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true
+        noiseSuppression: false,
+        autoGainControl: false
       }
     });
+
+    // Pequeña pausa para que el micrófono "caliente" y no se coma las primeras palabras
+    await new Promise(r => setTimeout(r, 300));
 
     // Elegir automáticamente el formato compatible.
     const formatos = [
@@ -124,6 +127,7 @@ micBtn.addEventListener("click", async () => {
       if (formato) opciones.mimeType = formato;
     }
 
+       opciones.audioBitsPerSecond = 128000; // más calidad de audio = Whisper entiende mejor
     mediaRecorder = new MediaRecorder(stream, opciones);
     audioChunks = [];
 
