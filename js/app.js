@@ -1227,6 +1227,228 @@ function pintarAdjuntosEnBurbuja(burbuja, adjuntos = []) {
   }
 }
 
+// ═══════════════════════════════════════════
+// GATEWAY SEARCH — VISUALIZADOR DE FUENTES
+// ═══════════════════════════════════════════
+
+function debeMostrarInvestigacion(texto, adjuntos = []) {
+  if (adjuntos.length > 0) return false;
+
+  const consulta = String(texto || "").trim();
+  const normalizada = consulta.toLowerCase();
+
+  const esSaludo =
+    /^(hola|holi|buenas|buenos días|buenas tardes|buenas noches|qué tal|como estas|cómo estás|gracias|ok|vale|listo|jaja|jeje|quien eres|quién eres)[!.?,\s]*$/i.test(normalizada);
+
+  const esTareaLocal =
+    /^(traduce|traducir|corrige|corregir|reescribe|reformular|mejora la redacción|resume este texto|resume el siguiente texto|escribe un poema|escribe una historia|inventa una historia|redacta un correo|redacta un mensaje)\b/i.test(normalizada);
+
+  return consulta.length > 0 && !esSaludo && !esTareaLocal;
+}
+
+
+function crearVisualizadorFuentes() {
+
+  const widget = document.createElement("div");
+  widget.className = "gateway-fuentes-widget";
+
+  // Botón que permanece junto a la animación
+  // y después debajo de la respuesta.
+
+  const boton = document.createElement("button");
+
+  boton.type = "button";
+  boton.className = "gateway-fuentes-toggle";
+  boton.textContent = "Investigando fuentes";
+
+  boton.setAttribute("aria-expanded", "false");
+
+
+  // Panel desplegable.
+
+  const panel = document.createElement("div");
+
+  panel.className = "gateway-fuentes-panel";
+  panel.setAttribute("aria-hidden", "true");
+
+
+  const lista = document.createElement("div");
+
+  lista.className = "gateway-fuentes-lista";
+
+
+  const estado = document.createElement("span");
+
+  estado.className = "gateway-fuentes-espera";
+
+  estado.textContent =
+    "Buscando resultados y consultando las páginas encontradas.";
+
+  lista.appendChild(estado);
+
+  panel.appendChild(lista);
+
+
+  // Logotipos de las páginas consultadas.
+
+  const logos = document.createElement("div");
+
+  logos.className = "gateway-fuentes-logos";
+
+
+  // Abrir y cerrar con animación.
+
+  boton.addEventListener("click", () => {
+
+    const abierto = widget.classList.toggle("abierto");
+
+    boton.setAttribute(
+      "aria-expanded",
+      String(abierto)
+    );
+
+    panel.setAttribute(
+      "aria-hidden",
+      String(!abierto)
+    );
+
+  });
+
+
+  widget.append(boton, panel, logos);
+
+
+  // Recibir fuentes reales del servidor.
+
+  widget.actualizar = (fuentes) => {
+
+    lista.replaceChildren();
+    logos.replaceChildren();
+
+    if (!Array.isArray(fuentes) || fuentes.length === 0) {
+
+      boton.textContent = "Sin fuentes encontradas";
+
+      const vacio = document.createElement("span");
+
+      vacio.className = "gateway-fuentes-espera";
+
+      vacio.textContent =
+        "La investigación no devolvió fuentes consultables.";
+
+      lista.appendChild(vacio);
+
+      return;
+    }
+
+
+    boton.textContent =
+      `Investigando fuentes · ${fuentes.length}`;
+
+
+    fuentes.forEach((fuente) => {
+
+      let url;
+
+      try {
+
+        url = new URL(fuente.url);
+
+        if (!["http:", "https:"].includes(url.protocol)) {
+          return;
+        }
+
+      } catch {
+        return;
+      }
+
+
+      const titulo = String(
+        fuente.titulo || url.hostname
+      ).slice(0, 180);
+
+
+      // Enlace dentro del panel.
+
+      const enlace = document.createElement("a");
+
+      enlace.className = "gateway-fuente-enlace";
+
+      enlace.href = url.href;
+      enlace.target = "_blank";
+      enlace.rel = "noopener noreferrer";
+
+      enlace.textContent = titulo;
+
+
+      const dominio = document.createElement("span");
+
+      dominio.className = "gateway-fuente-dominio";
+
+      dominio.textContent = url.hostname.replace(/^www\./, "");
+
+
+      const item = document.createElement("div");
+
+      item.className = "gateway-fuente-item";
+
+      item.append(enlace, dominio);
+
+      lista.appendChild(item);
+
+
+      // Logotipo de la fuente.
+
+      const logo = document.createElement("a");
+
+      logo.className = "gateway-fuente-logo";
+
+      logo.href = url.href;
+      logo.target = "_blank";
+      logo.rel = "noopener noreferrer";
+
+      logo.title = titulo;
+
+      logo.setAttribute(
+        "aria-label",
+        `Abrir fuente: ${titulo}`
+      );
+
+
+      const imagen = document.createElement("img");
+
+      imagen.src =
+        `https://www.google.com/s2/favicons?domain=${encodeURIComponent(url.hostname)}&sz=64`;
+
+      imagen.alt = "";
+      imagen.loading = "lazy";
+
+
+      imagen.addEventListener("error", () => {
+
+        imagen.remove();
+
+        logo.classList.add("sin-logo");
+
+        logo.textContent =
+          url.hostname.replace(/^www\./, "").slice(0, 2).toUpperCase();
+
+      }, { once: true });
+
+
+      logo.appendChild(imagen);
+
+      logos.appendChild(logo);
+
+    });
+
+  };
+
+
+  return widget;
+
+}
+
 async function sendMessage(text, esReintento = false, adjuntos = []) {
   enviando = true;
 
@@ -1245,10 +1467,22 @@ async function sendMessage(text, esReintento = false, adjuntos = []) {
     });
   }
 
-  const aiDiv = addMessage("...", "ai");
-  let reply = "";
-  let streamCompleto = false;
+const aiDiv = addMessage("...", "ai");
 
+let fuentesWidget = null;
+
+if (debeMostrarInvestigacion(text, adjuntos)) {
+
+  fuentesWidget = crearVisualizadorFuentes();
+
+  // El botón aparece junto al sistema solar.
+
+  aiDiv.appendChild(fuentesWidget);
+
+}
+
+let reply = "";
+let streamCompleto = false;
   try {
     // 1. Si la pregunta necesita libros de referencia, los trae
     const links = elegirLibros(text);
@@ -1298,10 +1532,61 @@ if (!session?.access_token) {
       throw new Error(errData.msg || `Error ${res.status}`);
     }
 
-    aiDiv.classList.remove("cargando");
-    aiDiv.innerHTML = "";
+   // ═══ RECIBIR LAS FUENTES REALES ═══
 
-    const reader = res.body.getReader();
+if (fuentesWidget) {
+
+  let fuentes = [];
+
+  const cabeceraFuentes =
+    res.headers.get("X-Planets-Sources");
+
+  if (cabeceraFuentes) {
+
+    try {
+
+      fuentes = JSON.parse(
+        decodeURIComponent(cabeceraFuentes)
+      );
+
+    } catch (error) {
+
+      console.warn(
+        "Error leyendo fuentes de Gateway Search:",
+        error
+      );
+
+    }
+
+  }
+
+  fuentesWidget.actualizar(
+    Array.isArray(fuentes) ? fuentes : []
+  );
+
+}
+
+
+// Sacamos el visualizador de la animación
+// antes de limpiar el contenido de la burbuja.
+
+if (fuentesWidget) {
+  fuentesWidget.remove();
+}
+
+aiDiv.classList.remove("cargando");
+
+aiDiv.innerHTML = "";
+
+
+// Ahora el visualizador queda debajo de la respuesta.
+
+if (fuentesWidget) {
+  aiDiv.after(fuentesWidget);
+}
+
+
+const reader = res.body.getReader();
     
     const decoder = new TextDecoder("utf-8");
     let buffer = "";
@@ -1362,8 +1647,19 @@ if (!session?.access_token) {
     }
 
   } catch (err) {
-    console.error("Error en sendMessage:", err);
-    aiDiv.classList.remove("cargando");
+   aiDiv.classList.remove("cargando");
+
+if (fuentesWidget) {
+
+  fuentesWidget.remove();
+
+  fuentesWidget.actualizar([]);
+
+  aiDiv.after(fuentesWidget);
+
+}
+
+if (err.name === "AbortError") {
     if (err.name === "AbortError") {
   // Guardar también las respuestas interrumpidas.
   const contenidoDetenido = reply.trim()
