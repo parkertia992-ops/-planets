@@ -314,80 +314,143 @@ reservaId = reserva.reserva_id;
 
         
  
-    // ============================================================
-    // GATEWAY SEARCH — MOTOR DE INVESTIGACIÓN WEB
-    // ============================================================
+// ============================================================
+// GATEWAY SEARCH + STREAMING EN TIEMPO REAL
+// ============================================================
 
-  let contextoWeb = "";
-let instruccionesInvestigacionWeb = "";
-let fuentesInvestigacionWeb = [];
-    const textoConsulta = String(mensaje || "").trim();
-    const consultaNormalizada = textoConsulta.toLowerCase();
+const textoConsulta = String(mensaje || "").trim();
+const consultaNormalizada = textoConsulta.toLowerCase();
 
-    const esSaludo =
-      /^(hola|holi|buenas|buenos días|buenas tardes|buenas noches|qué tal|como estas|cómo estás|gracias|ok|vale|listo|jaja|jeje|quien eres|quién eres)[!.?,\s]*$/i.test(consultaNormalizada);
+const esSaludo =
+  /^(hola|holi|buenas|buenos días|buenas tardes|buenas noches|qué tal|como estas|cómo estás|gracias|ok|vale|listo|jaja|jeje|quien eres|quién eres)[!.?,\s]*$/i.test(consultaNormalizada);
 
-    const esTareaLocal =
-      /^(traduce|traducir|corrige|corregir|reescribe|reformular|mejora la redacción|resume este texto|resume el siguiente texto|escribe un poema|escribe una historia|inventa una historia|redacta un correo|redacta un mensaje)\b/i.test(consultaNormalizada);
+const esTareaLocal =
+  /^(traduce|traducir|corrige|corregir|reescribe|reformular|mejora la redacción|resume este texto|resume el siguiente texto|escribe un poema|escribe una historia|inventa una historia|redacta un correo|redacta un mensaje)\b/i.test(consultaNormalizada);
 
-    const debeBuscarEnWeb =
-      textoConsulta.length > 0 &&
-      !esSaludo &&
-      !esTareaLocal;
+const debeBuscarEnWeb =
+  textoConsulta.length > 0 &&
+  !esSaludo &&
+  !esTareaLocal;
 
-    if (debeBuscarEnWeb) {
-      const investigacion = await ejecutarGatewaySearch({
-        consulta: textoConsulta,
-        apiKey: SERPER_KEY
+const encoder = new TextEncoder();
+
+const stream = new ReadableStream({
+  async start(controller) {
+    let fuentesInvestigacionWeb = [];
+
+    const enviarEventoInvestigacion = (datos) => {
+      controller.enqueue(
+        encoder.encode(
+          `data: ${JSON.stringify({
+            planetsResearch: datos
+          })}\n\n`
+        )
+      );
+    };
+
+    try {
+      let contextoWeb = "";
+      let instruccionesInvestigacionWeb = "";
+
+      if (debeBuscarEnWeb) {
+        enviarEventoInvestigacion({
+          estado: "buscando",
+          fuentes: [],
+          mensaje: "Buscando información en internet."
+        });
+
+        const investigacion = await ejecutarGatewaySearch({
+          consulta: textoConsulta,
+          apiKey: SERPER_KEY,
+          onUpdate: enviarEventoInvestigacion
+        });
+
+        contextoWeb = investigacion.contexto || "";
+        instruccionesInvestigacionWeb =
+          investigacion.instrucciones || "";
+
+        fuentesInvestigacionWeb =
+          investigacion.fuentes || [];
+      }
+
+      const mensajesParaGrok = crearMensajesGateway({
+        instruccionesPlaneta:
+          PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra,
+
+        instruccionesAdicionales:
+          instruccionesInvestigacionWeb,
+
+        historial,
+
+        mensaje: contextoWeb + mensaje
       });
 
-      contextoWeb = investigacion.contexto;
-instruccionesInvestigacionWeb = investigacion.instrucciones;
-fuentesInvestigacionWeb = investigacion.fuentes || [];
+      const resGrok = await fetch(
+        "https://api.x.ai/v1/chat/completions",
+        {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${XAI_KEY}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model: "grok-3-latest",
+            messages: mensajesParaGrok,
+            stream: true,
+            temperature: 0.35,
+            max_tokens: 8000
+          })
+        }
+      );
+
+      if (!resGrok.ok) {
+        throw new Error(`Error Grok: ${resGrok.status}`);
+      }
+
+      // El consumo sigue controlado por el sistema actual.
+      const streamContabilizado = contabilizarStream(
+        resGrok.body,
+        reservaId
+      );
+
+      const reader = streamContabilizado.getReader();
+
+      while (true) {
+        const { done, value } = await reader.read();
+
+        if (done) break;
+
+        controller.enqueue(value);
+      }
+
+      controller.close();
+
+    } catch (error) {
+      console.error("ERROR EN STREAM DE PLANETS:", error);
+
+      await liberarReserva(reservaId).catch(err => {
+        console.error("Error liberando reserva:", err);
+      });
+
+      controller.enqueue(
+        encoder.encode(
+          `data: ${JSON.stringify({
+            planetsError: "No se pudo completar la investigación o la respuesta."
+          })}\n\n`
+        )
+      );
+
+      controller.close();
     }
-
-
-    const mensajesParaGrok = crearMensajesGateway({
-  instruccionesPlaneta:
-    PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra,
-
-  instruccionesAdicionales:
-    instruccionesInvestigacionWeb,
-
-  historial,
-
-  mensaje: contextoWeb + mensaje
+  }
 });
 
-    // --- LLAMADA A GROK (xAI) ---
-    // Usamos la variable de entorno XAI_KEY que configuraremos luego
-    const resGrok = await fetch("https://api.x.ai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${XAI_KEY}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        model: "grok-3-latest", // O el modelo que prefieras
-        messages: mensajesParaGrok,
-        stream: true, // Activamos streaming para que se vea letra a letra
-        temperature: 0.35,
-        max_tokens: 8000
-      })
-    });
-
-    if (!resGrok.ok) throw new Error(`Error Grok: ${resGrok.status}`);
-
-    // --- DEVOLVER STREAM AL USUARIO ---
-    // Reenviamos los pedacitos de texto tal cual llegan de Grok hacia tu navegador
- return new Response(contabilizarStream(resGrok.body, reservaId), {
+return new Response(stream, {
   headers: {
-    "Content-Type": "text/event-stream",
-    "Cache-Control": "no-cache",
+    "Content-Type": "text/event-stream; charset=utf-8",
+    "Cache-Control": "no-cache, no-transform",
     "Connection": "keep-alive",
-    "X-Planets-Sources": encodeURIComponent(
-      JSON.stringify(fuentesInvestigacionWeb)
-    )
+    "X-Accel-Buffering": "no"
   }
 });
   } catch (e) {
