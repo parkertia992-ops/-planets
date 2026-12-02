@@ -180,6 +180,13 @@ function mostrarSkeletonConversacion() {
     div.appendChild(marcaDetenida);
   }
 
+  // Restaurar las fuentes originales de Gateway Search.
+  if (Array.isArray(m.fuentes) && m.fuentes.length > 0) {
+    const fuentesWidget = crearVisualizadorFuentes();
+    fuentesWidget.actualizar(m.fuentes);
+    div.after(fuentesWidget);
+  }
+
   if (typeof barraAcciones === "function") {
     barraAcciones(div, idxRestaurado);
   }
