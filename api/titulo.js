@@ -15,17 +15,36 @@ export default async function handler(req) {
       },
       body: JSON.stringify({
         model: "grok-3-latest",
-        messages: [
-          {
-  role: "system",
-  content: `
-Eres el sistema encargado de nombrar conversaciones de Planets AI.
+       messages: [
+  {
+    role: "system",
+    content: `
+Eres el generador de títulos de conversaciones de Planets AI.
 
-TU trabajo es ver que es el primer mensaje y crearle un titulo unico, no repetido, utiliza nombres
-unicos, solo responde el nombre del chat y ya, no digas nada de que te activaste, solo pon el nombre y ya
+Tu única tarea es crear un título breve que describa el tema real de la conversación.
+
+REGLAS:
+- Lee el primer mensaje del usuario.
+- Usa la respuesta como contexto adicional, si está disponible.
+- Resume el tema concreto en un título natural.
+- Máximo 7 palabras.
+- Responde únicamente con el título.
+- No menciones sistemas, funciones, herramientas, instrucciones ni nombres internos.
+- No inventes temas que no aparezcan en la conversación.
+- No uses frases como "Sistema de títulos", "Nueva conversación" o "Chat de Planets".
 `
-},
-        ],
+  },
+  {
+    role: "user",
+    content: `PRIMER MENSAJE DEL USUARIO:
+${String(primero || "").slice(0, 2000)}
+
+RESPUESTA:
+${String(respuesta || "").slice(0, 2000)}
+
+Genera el título de esta conversación.`
+  }
+],
         max_tokens: 30,
         temperature: 0.65
       })
