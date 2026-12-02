@@ -3852,3 +3852,21 @@ textarea,
     transform 160ms ease,
     visibility 160ms;
 }
+
+/* PLANETS — ELIMINAR RESALTADOS AZULES DEL NAVEGADOR */
+*,
+*::before,
+*::after {
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+*:focus,
+*:focus-visible,
+*:active {
+  outline: none !important;
+}
+
+*:focus,
+*:focus-visible {
+  box-shadow: none !important;
+}
