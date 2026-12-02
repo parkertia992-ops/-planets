@@ -76,55 +76,8 @@ let audioChunks = [];
 let estaGrabando = false;
 let grabacionTimeout = null;
 
-// Convierte cualquier audio grabado (webm/opus, etc.) a WAV, que es el formato
-// que xAI sí soporta de forma garantizada.
-async function convertirAWav(blob) {
-  const arrayBuffer = await blob.arrayBuffer();
-  const ctx = new (window.AudioContext || window.webkitAudioContext)();
-  const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
-  ctx.close();
 
-  const numCanales = audioBuffer.numberOfChannels;
-  const sampleRate = audioBuffer.sampleRate;
-  const numMuestras = audioBuffer.length;
-  const bloqueAlineado = numCanales * 2; // 16 bits = 2 bytes
-  const tamDatos = numMuestras * bloqueAlineado;
-  const buffer = new ArrayBuffer(44 + tamDatos);
-  const vista = new DataView(buffer);
 
-  const escribirTexto = (offset, texto) => {
-    for (let i = 0; i < texto.length; i++) vista.setUint8(offset + i, texto.charCodeAt(i));
-  };
-
-  escribirTexto(0, "RIFF");
-  vista.setUint32(4, 36 + tamDatos, true);
-  escribirTexto(8, "WAVE");
-  escribirTexto(12, "fmt ");
-  vista.setUint32(16, 16, true);
-  vista.setUint16(20, 1, true); // PCM
-  vista.setUint16(22, numCanales, true);
-  vista.setUint32(24, sampleRate, true);
-  vista.setUint32(28, sampleRate * bloqueAlineado, true);
-  vista.setUint16(32, bloqueAlineado, true);
-  vista.setUint16(34, 16, true);
-  escribirTexto(36, "data");
-  vista.setUint32(40, tamDatos, true);
-
-  const canales = [];
-  for (let c = 0; c < numCanales; c++) canales.push(audioBuffer.getChannelData(c));
-
-  let offset = 44;
-  for (let i = 0; i < numMuestras; i++) {
-    for (let c = 0; c < numCanales; c++) {
-      let muestra = Math.max(-1, Math.min(1, canales[c][i]));
-      muestra = muestra < 0 ? muestra * 0x8000 : muestra * 0x7fff;
-      vista.setInt16(offset, muestra, true);
-      offset += 2;
-    }
-  }
-
-  return new Blob([buffer], { type: "audio/wav" });
-}
 
 micBtn.addEventListener("click", async () => {
   if (estaGrabando) {
@@ -192,7 +145,7 @@ micBtn.addEventListener("click", async () => {
         type: tipoAudio
       });
 
-      if (!audioBlob.size) {
+           if (!audioBlob.size) {
         userInput.placeholder = "No se grabó audio. Intenta de nuevo.";
         setTimeout(() => {
           userInput.placeholder = "Escribe tu pregunta...";
@@ -200,14 +153,16 @@ micBtn.addEventListener("click", async () => {
         return;
       }
 
-            userInput.placeholder = "🔄 Transcribiendo...";
+      const extension = tipoAudio.includes("mp4") ? "mp4"
+        : tipoAudio.includes("ogg") ? "ogg"
+        : "webm";
+
+      userInput.placeholder = "🔄 Transcribiendo...";
       userInput.disabled = true;
 
       try {
-        const audioWav = await convertirAWav(audioBlob);
         const fd = new FormData();
-
-        fd.append("file", audioWav, "audio.wav");
+        fd.append("file", audioBlob, `audio.${extension}`);
 
         const res = await fetch("/api/transcribir", {
           method: "POST",
@@ -220,12 +175,20 @@ micBtn.addEventListener("click", async () => {
           throw new Error(data.error || "Error de transcripción");
         }
 
-        userInput.value = data.texto || "";
-        userInput.focus();
+        if (data.texto && data.texto.trim()) {
+          userInput.value = data.texto;
+          userInput.placeholder = "Escribe tu pregunta...";
+          userInput.focus();
+        } else {
+          userInput.placeholder = "No se detectó ninguna voz. Intenta de nuevo.";
+          setTimeout(() => {
+            userInput.placeholder = "Escribe tu pregunta...";
+          }, 3000);
+        }
 
       } catch (error) {
         console.error("Error transcripción:", error);
-        userInput.placeholder = "No se pudo transcribir. Intenta de nuevo.";
+        userInput.placeholder = "⚠ " + (error.message || "No se pudo transcribir") + ". Intenta de nuevo.";
 
         setTimeout(() => {
           userInput.placeholder = "Escribe tu pregunta...";
@@ -233,10 +196,6 @@ micBtn.addEventListener("click", async () => {
 
       } finally {
         userInput.disabled = false;
-
-        if (!userInput.value) {
-          userInput.placeholder = "Escribe tu pregunta...";
-        }
       }
     };
 
