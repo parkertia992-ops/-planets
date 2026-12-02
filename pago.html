@@ -46,10 +46,16 @@
           body: JSON.stringify({ id, clientTxId })
         });
         const data = await res.json();
-        if (data.ok) {
+                if (data.ok) {
           const nombre = data.plan === "galaxia" ? "Galaxia 🌌" : "Órbita ✦";
           titulo.textContent = "¡Bienvenido a " + nombre + "!";
           detalle.textContent = "Tu pago fue aprobado y tu plan ya está activo por 30 días. Tus nuevos mensajes te esperan.";
+          try {
+            window.opener?.postMessage({ tipo: "planets-pago-ok", plan: data.plan }, "*");
+          } catch {}
+          try {
+            localStorage.setItem("planets_pago_ok", JSON.stringify({ plan: data.plan, t: Date.now() }));
+          } catch {}
         } else {
           titulo.textContent = "Pago no aprobado";
           detalle.textContent = "La transacción no fue aprobada (" + (data.estado || "cancelada") + "). Si crees que es un error, escríbenos.";
