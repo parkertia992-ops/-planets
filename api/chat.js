@@ -1,7 +1,10 @@
 // ═══════ PLANETS AI: COFRE SECRETO (SOLO LO VE VERCEL) ═══════
 export const config = { runtime: 'edge' }; // Le dice a Vercel: "Ejecútame rápido y barato"
 import { crearMensajesGateway } from "./gateway.js";
-import { ejecutarGatewaySearch } from "../lib/gateway-search.js";
+import {
+  ejecutarGatewaySearch,
+  ejecutarGatewayExtractor
+} from "../lib/gateway-search.js";
 import {
   obtenerUsuario,
   reservarTurno,
@@ -352,7 +355,7 @@ const stream = new ReadableStream({
       let contextoWeb = "";
       let instruccionesInvestigacionWeb = "";
 
-      if (debeBuscarEnWeb) {
+          if (debeBuscarEnWeb) {
         enviarEventoInvestigacion({
           estado: "buscando",
           fuentes: [],
@@ -371,6 +374,18 @@ const stream = new ReadableStream({
 
         fuentesInvestigacionWeb =
           investigacion.fuentes || [];
+
+        // GATEWAY EXTRACTOR: solo se activa para listas autorizadas.
+        const imagenesGateway = await ejecutarGatewayExtractor({
+          consulta: textoConsulta,
+          apiKey: SERPER_KEY
+        });
+
+        if (imagenesGateway.length) {
+          enviarEventoInvestigacion({
+            imagenesGateway
+          });
+        }
       }
 
       const mensajesParaGrok = crearMensajesGateway({
