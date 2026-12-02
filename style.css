@@ -2492,21 +2492,30 @@ body {
   #bienvenida h1, .bienvenida-titulo { font-size: 30px; }
   .bienvenida-orbita { width: 56px; height: 56px; }
 
-  /* Sugerencias: UNA fila con scroll horizontal (no tapan media pantalla) */
+   /* Sugerencias móviles: contenidas dentro de la pantalla */
   #sugerenciasBar {
-    flex-wrap: nowrap;
-    overflow-x: auto;
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow-x: hidden;
+    overflow-y: auto;
     padding: 0 10px 8px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
+    gap: 8px;
   }
-  #sugerenciasBar::-webkit-scrollbar { display: none; }
+
   .sug-chip {
-    flex: 0 0 auto;
-    max-width: 220px;
-    white-space: nowrap;
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+    max-width: calc(50% - 4px);
+    white-space: normal;
+    overflow-wrap: break-word;
+    text-align: center;
     font-size: 12.5px;
-    padding: 7px 12px;
+    padding: 9px 10px;
+    box-sizing: border-box;
   }
 
   /* Paneles flotantes: dentro de la pantalla SIEMPRE */
