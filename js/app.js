@@ -1562,27 +1562,10 @@ if (fuentesWidget) {
 
 }
 
-
-// Sacamos el visualizador de la animación
-// antes de limpiar el contenido de la burbuja.
-
-if (fuentesWidget) {
-  fuentesWidget.remove();
-}
-
-aiDiv.classList.remove("cargando");
-
-aiDiv.innerHTML = "";
-
-
-// Ahora el visualizador queda debajo de la respuesta.
-
-// El indicador ya está fuera del loader.
-// Solo limpiamos la animación para comenzar la respuesta.
+// Limpiar el loader sin retirar el indicador de investigación.
 
 aiDiv.classList.remove("cargando");
 aiDiv.innerHTML = "";
-
 
 const reader = res.body.getReader();
     
