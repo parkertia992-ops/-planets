@@ -682,14 +682,37 @@ texto = texto.replace(
 
   function formatoInline(texto) {
     return texto
-      .replace(/`([^`\n]+)`/g, "<code>$1</code>")
-      .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,
-        '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
-      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-      .replace(/__(.+?)__/g, "<strong>$1</strong>")
-      .replace(/\*(.+?)\*/g, "<em>$1</em>")
-      .replace(/_(.+?)_/g, "<em>$1</em>");
-  }
+  .replace(
+    /!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g,
+    (original, titulo, direccion) => {
+      let url;
+
+      try {
+        url = new URL(direccion);
+
+        if (!["https:", "http:"].includes(url.protocol)) {
+          return "";
+        }
+      } catch {
+        return "";
+      }
+
+      return `<img
+        class="gateway-inline-image"
+        src="${url.href}"
+        alt="${titulo}"
+        loading="lazy"
+        referrerpolicy="no-referrer"
+      >`;
+    }
+  )
+  .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+  .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,
+    '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+  .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+  .replace(/__(.+?)__/g, "<strong>$1</strong>")
+  .replace(/\*(.+?)\*/g, "<em>$1</em>")
+  .replace(/_(.+?)_/g, "<em>$1</em>");
 
   const lineas = t.split("\n");
   const salida = [];
@@ -1453,50 +1476,42 @@ function crearVisualizadorFuentes() {
 // GATEWAY EXTRACTOR — VISUALIZADOR DE IMÁGENES
 // ============================================================
 
-function pintarImagenesGateway(contenedor, imagenes = []) {
-  if (!Array.isArray(imagenes) || !imagenes.length) return;
+// ============================================================
+// GATEWAY EXTRACTOR — ASOCIACIÓN DE IMÁGENES CON ELEMENTOS
+// ============================================================
 
-  const galeria = document.createElement("section");
-  galeria.className = "gateway-extractor-galeria";
+function asociarImagenesGateway(texto, imagenes = []) {
+  if (!Array.isArray(imagenes) || !imagenes.length) {
+    return texto;
+  }
 
-  const titulo = document.createElement("div");
-  titulo.className = "gateway-extractor-titulo";
-  titulo.textContent = "Imágenes relacionadas";
+  return texto.replace(
+    /\[\[PLANETS_IMAGE_(\d+)\]\]/g,
+    (marcador, numero) => {
+      const imagen = imagenes[Number(numero) - 1];
 
-  const rejilla = document.createElement("div");
-  rejilla.className = "gateway-extractor-rejilla";
+      if (!imagen?.url) return "";
 
-  imagenes.slice(0, 10).forEach(dato => {
-    if (!dato?.url || !/^https?:\/\//i.test(dato.url)) return;
+      try {
+        const url = new URL(imagen.url);
 
-    const tarjeta = document.createElement("a");
-    tarjeta.className = "gateway-extractor-imagen";
-    tarjeta.href = dato.fuente || dato.url;
-    tarjeta.target = "_blank";
-    tarjeta.rel = "noopener noreferrer";
+        if (!["https:", "http:"].includes(url.protocol)) {
+          return "";
+        }
 
-    const imagen = document.createElement("img");
-    imagen.src = dato.url;
-    imagen.alt = String(dato.titulo || "Imagen relacionada");
-    imagen.loading = "lazy";
-    imagen.referrerPolicy = "no-referrer";
+        const titulo = String(
+          imagen.titulo || "Imagen relacionada"
+        )
+          .replace(/[\[\]\n\r]/g, " ")
+          .slice(0, 120);
 
-    imagen.addEventListener("error", () => {
-      tarjeta.remove();
+        return `![${titulo}](${url.href})`;
 
-      if (!rejilla.children.length) {
-        galeria.remove();
+      } catch {
+        return "";
       }
-    }, { once: true });
-
-    tarjeta.appendChild(imagen);
-    rejilla.appendChild(tarjeta);
-  });
-
-  if (!rejilla.children.length) return;
-
-  galeria.append(titulo, rejilla);
-  contenedor.appendChild(galeria);
+    }
+  );
 }
 
 async function sendMessage(text, esReintento = false, adjuntos = []) {
@@ -1662,10 +1677,13 @@ const trozo = json.choices?.[0]?.delta?.content || "";
     if (!streamCompleto || !reply.trim()) {
       throw new Error("La respuesta no terminó correctamente.");
     }
-        // GATEWAY EXTRACTOR: imágenes asociadas a la respuesta.
-    pintarImagenesGateway(aiDiv, imagenesGateway);
+// GATEWAY EXTRACTOR: sustituir marcadores por imágenes asociadas.
+reply = asociarImagenesGateway(reply, imagenesGateway);
 
-    messages.push({
+// Volver a renderizar la respuesta con las imágenes colocadas.
+aiDiv.innerHTML = renderMates(renderMarkdown(reply));
+
+messages.push({
   role: "assistant",
   content: reply,
   fuentes: fuentesPersistentes
