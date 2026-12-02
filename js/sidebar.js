@@ -240,7 +240,9 @@ document.getElementById("logoutBtn").addEventListener("click", salir);
 document.getElementById("nuevaConvBtn").addEventListener("click", nuevaConversacion);
 
 // Toggle sidebar en móvil
+
 const sidebarEl = document.getElementById("sidebar");
+const sidebarBackdropEl = document.getElementById("sidebarBackdrop");
 
 document.getElementById("sidebarToggle").addEventListener("click", () => {
   const seVaAAbrir = !sidebarEl.classList.contains("abierta");
@@ -257,6 +259,12 @@ document.getElementById("sidebarToggle").addEventListener("click", () => {
   }
 
   sidebarEl.classList.toggle("abierta");
+  sidebarBackdropEl?.classList.toggle("visible");
+});
+
+sidebarBackdropEl?.addEventListener("click", () => {
+  sidebarEl.classList.remove("abierta");
+  sidebarBackdropEl.classList.remove("visible");
 });
 
     
