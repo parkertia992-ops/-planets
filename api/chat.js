@@ -318,9 +318,9 @@ reservaId = reserva.reserva_id;
     // GATEWAY SEARCH — MOTOR DE INVESTIGACIÓN WEB
     // ============================================================
 
-    let contextoWeb = "";
-    let instruccionesInvestigacionWeb = "";
-
+  let contextoWeb = "";
+let instruccionesInvestigacionWeb = "";
+let fuentesInvestigacionWeb = [];
     const textoConsulta = String(mensaje || "").trim();
     const consultaNormalizada = textoConsulta.toLowerCase();
 
@@ -342,7 +342,8 @@ reservaId = reserva.reserva_id;
       });
 
       contextoWeb = investigacion.contexto;
-      instruccionesInvestigacionWeb = investigacion.instrucciones;
+instruccionesInvestigacionWeb = investigacion.instrucciones;
+fuentesInvestigacionWeb = investigacion.fuentes || [];
     }
 
 
@@ -379,14 +380,16 @@ reservaId = reserva.reserva_id;
 
     // --- DEVOLVER STREAM AL USUARIO ---
     // Reenviamos los pedacitos de texto tal cual llegan de Grok hacia tu navegador
-    return new Response(contabilizarStream(resGrok.body, reservaId), {
-      headers: {
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache",
-        "Connection": "keep-alive"
-      }
-    });
-
+ return new Response(contabilizarStream(resGrok.body, reservaId), {
+  headers: {
+    "Content-Type": "text/event-stream",
+    "Cache-Control": "no-cache",
+    "Connection": "keep-alive",
+    "X-Planets-Sources": encodeURIComponent(
+      JSON.stringify(fuentesInvestigacionWeb)
+    )
+  }
+});
   } catch (e) {
   console.error("Fallo interno:", e);
 
