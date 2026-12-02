@@ -1449,6 +1449,56 @@ function crearVisualizadorFuentes() {
 
 }
 
+// ============================================================
+// GATEWAY EXTRACTOR — VISUALIZADOR DE IMÁGENES
+// ============================================================
+
+function pintarImagenesGateway(contenedor, imagenes = []) {
+  if (!Array.isArray(imagenes) || !imagenes.length) return;
+
+  const galeria = document.createElement("section");
+  galeria.className = "gateway-extractor-galeria";
+
+  const titulo = document.createElement("div");
+  titulo.className = "gateway-extractor-titulo";
+  titulo.textContent = "Imágenes relacionadas";
+
+  const rejilla = document.createElement("div");
+  rejilla.className = "gateway-extractor-rejilla";
+
+  imagenes.slice(0, 10).forEach(dato => {
+    if (!dato?.url || !/^https?:\/\//i.test(dato.url)) return;
+
+    const tarjeta = document.createElement("a");
+    tarjeta.className = "gateway-extractor-imagen";
+    tarjeta.href = dato.fuente || dato.url;
+    tarjeta.target = "_blank";
+    tarjeta.rel = "noopener noreferrer";
+
+    const imagen = document.createElement("img");
+    imagen.src = dato.url;
+    imagen.alt = String(dato.titulo || "Imagen relacionada");
+    imagen.loading = "lazy";
+    imagen.referrerPolicy = "no-referrer";
+
+    imagen.addEventListener("error", () => {
+      tarjeta.remove();
+
+      if (!rejilla.children.length) {
+        galeria.remove();
+      }
+    }, { once: true });
+
+    tarjeta.appendChild(imagen);
+    rejilla.appendChild(tarjeta);
+  });
+
+  if (!rejilla.children.length) return;
+
+  galeria.append(titulo, rejilla);
+  contenedor.appendChild(galeria);
+}
+
 async function sendMessage(text, esReintento = false, adjuntos = []) {
   enviando = true;
 
@@ -1479,6 +1529,7 @@ if (debeMostrarInvestigacion(text, adjuntos)) {
 }
 let reply = "";
 let streamCompleto = false;
+let imagenesGateway = [];
   try {
     // 1. Si la pregunta necesita libros de referencia, los trae
     const links = elegirLibros(text);
@@ -1563,6 +1614,10 @@ const reader = res.body.getReader();
 if (json.planetsResearch) {
   const investigacion = json.planetsResearch;
 
+  if (Array.isArray(investigacion.imagenesGateway)) {
+    imagenesGateway = investigacion.imagenesGateway;
+  }
+
   if (Array.isArray(investigacion.fuentes)) {
     fuentesPersistentes = investigacion.fuentes.map(f => ({
       titulo: String(f.titulo || ""),
@@ -1607,6 +1662,8 @@ const trozo = json.choices?.[0]?.delta?.content || "";
     if (!streamCompleto || !reply.trim()) {
       throw new Error("La respuesta no terminó correctamente.");
     }
+        // GATEWAY EXTRACTOR: imágenes asociadas a la respuesta.
+    pintarImagenesGateway(aiDiv, imagenesGateway);
 
     messages.push({
   role: "assistant",
