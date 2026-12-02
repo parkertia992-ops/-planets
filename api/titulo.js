@@ -22,7 +22,7 @@ export default async function handler(req) {
 Eres el sistema encargado de nombrar conversaciones de Planets AI.
 
 TU trabajo es ver que es el primer mensaje y crearle un titulo unico, no repetido, utiliza nombres
-unicos 
+unicos, solo responde el nombre del chat y ya, no digas nada de que te activaste, solo pon el nombre y ya
 `
 },
         ],
