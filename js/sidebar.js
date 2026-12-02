@@ -239,41 +239,41 @@ authPass.addEventListener("keydown", (e) => { if (e.key === "Enter") authBtn.cli
 document.getElementById("logoutBtn").addEventListener("click", salir);
 document.getElementById("nuevaConvBtn").addEventListener("click", nuevaConversacion);
 
-// Toggle sidebar en móvil
-
+// Toggle unificado de la barra lateral: móvil y escritorio
 const sidebarEl = document.getElementById("sidebar");
 const sidebarBackdropEl = document.getElementById("sidebarBackdrop");
-
-document.getElementById("sidebarToggle").addEventListener("click", () => {
-  const seVaAAbrir = !sidebarEl.classList.contains("abierta");
-
-  if (seVaAAbrir) {
-    document.getElementById("planetPanel")?.classList.add("hidden");
-
-    if (typeof window.cerrarPanelesAdjuntos === "function") {
-      window.cerrarPanelesAdjuntos();
-    }
-
-    const quickBar = document.getElementById("quickBar");
-    if (quickBar) quickBar.classList.remove("quick-suspendida");
-  }
-
-  sidebarEl.classList.toggle("abierta");
-  sidebarBackdropEl?.classList.toggle("visible");
-});
-
-sidebarBackdropEl?.addEventListener("click", () => {
-  sidebarEl.classList.remove("abierta");
-  sidebarBackdropEl.classList.remove("visible");
-});
-
-// Toggle del sidebar en escritorio (botón estilo ChatGPT)
 const sidebarCollapseBtn = document.getElementById("sidebarCollapseBtn");
+
+function cerrarSidebarMovil() {
+  sidebarEl.classList.remove("abierta");
+  sidebarBackdropEl?.classList.remove("visible");
+}
+
 if (sidebarCollapseBtn) {
   sidebarCollapseBtn.addEventListener("click", () => {
-    document.body.classList.toggle("sidebar-colapsado");
+    if (window.matchMedia("(max-width: 768px)").matches) {
+      const seVaAAbrir = !sidebarEl.classList.contains("abierta");
+
+      if (seVaAAbrir) {
+        document.getElementById("planetPanel")?.classList.add("hidden");
+
+        if (typeof window.cerrarPanelesAdjuntos === "function") {
+          window.cerrarPanelesAdjuntos();
+        }
+
+        const quickBar = document.getElementById("quickBar");
+        if (quickBar) quickBar.classList.remove("quick-suspendida");
+      }
+
+      sidebarEl.classList.toggle("abierta");
+      sidebarBackdropEl?.classList.toggle("visible");
+    } else {
+      document.body.classList.toggle("sidebar-colapsado");
+    }
   });
 }
+
+sidebarBackdropEl?.addEventListener("click", cerrarSidebarMovil);
 
     
 // ── Arranque: sesión persistida o modal ──
