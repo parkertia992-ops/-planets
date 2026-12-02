@@ -2597,7 +2597,11 @@ body {
   .edit-caja { width: min(560px, 88vw); }
 
   /* Botones de acciones IA: dedos, no mouse */
-  .ai-btn { width: 36px; height: 36px; }
+  .ai-btn {
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+}
 
   /* Sidebar toggle: esquina segura */
   #sidebarToggle { top: calc(10px + env(safe-area-inset-top)); left: 10px; }
