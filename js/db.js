@@ -133,16 +133,16 @@ async function generarTitulo(primerMensaje, primeraRespuesta) {
   } catch { return null; }
 }
 
-// ═══════ RESTAURAR CONVERSACIÓN AL ARRANCAR ═══════
 async function restaurarUltimaConv() {
   if (!usuarioActual) return;
+
+  const idGuardado = leerConvActiva();
+  if (!idGuardado) return; // chat vacío, sin conversación guardada → nada que cargar, nada de animación
 
   if (typeof mostrarSkeletonConversacion === "function") {
     mostrarSkeletonConversacion();
   }
-  const idGuardado = leerConvActiva();
-  if (!idGuardado) return;
-  
+
   try {
     // Verificar que exista antes de cargarla
     const conv = await cargarConversacion(idGuardado);
@@ -152,8 +152,9 @@ async function restaurarUltimaConv() {
         await abrirConversacion(idGuardado);
       }
     } else {
-      // Si no existe o está vacía, limpiar la referencia rota
+      // Si no existe o está vacía, limpiar la referencia rota y devolver la bienvenida
       borrarConvActiva();
+      if (typeof mostrarBienvenida === "function") mostrarBienvenida();
     }
   } catch {
     borrarConvActiva();
