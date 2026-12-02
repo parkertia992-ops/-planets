@@ -459,6 +459,14 @@ reservaId = reserva.reserva_id;
 
             const partes = [];
 
+            console.log("PLANETS SERPER DIAGNÓSTICO:", {
+  consultaEnviada: consultaSerper,
+  consultaRecibida: dataS.searchParameters?.q,
+  resultados: (dataS.organic || [])
+    .slice(0, 5)
+    .map(r => r.title)
+});
+
             // --------------------------------------------------
             // 7. RESPUESTA DESTACADA
             // --------------------------------------------------
