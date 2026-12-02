@@ -90,10 +90,12 @@ async function guardarConversacion(mensajesSinSystem, planetaNombre) {
     c => normalizar(c.titulo) === buscado
   );
 
-  titulo = coincidencias.length > 0
+    titulo = coincidencias.length > 0
     ? `${bonito} (${coincidencias.length + 1})`
     : bonito;
-}
+  }
+  }
+
   const fila = {
     user_id: usuarioActual.id,
     titulo,
