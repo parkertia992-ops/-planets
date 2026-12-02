@@ -2288,10 +2288,16 @@ body {
   background: #4a4a4a;            /* mismo gris oscuro del hover de los otros */
 }
 
-/* ═══════ TEXTAREA MULTILÍNEA (Enter envía, Shift+Enter salto) ═══════ */
+/* ═══════ TEXTAREA MULTILÍNEA (Enter envía, Shift+Enter salto) ═══════ */.input-bar input,
 .input-bar textarea#userInput {
+  flex: 1 1 100%;
+  order: -1;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   flex: 1 1 0%;
-  width: 0;
+  width: 100%;
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
