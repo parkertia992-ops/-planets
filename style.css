@@ -83,6 +83,7 @@ body {
 /* ===== Hamburguesa: SOLO 3 líneas blancas, sin círculo ===== */
 .input-bar #menuBtn {
   width: 40px;
+  order: 1;
   height: 48px;
   background: transparent;
   border: none;
@@ -2683,16 +2684,16 @@ body {
 
   .input-bar {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 5px;
     padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
     align-items: center;
   }
 
   .input-bar textarea#userInput {
-    flex: 1 1 0%;
-    order: 0;
-    width: 0;
+    flex: 0 0 100%;
+order: -1;
+width: 100%;
     min-width: 0;
     max-width: 100%;
     box-sizing: border-box;
@@ -2710,7 +2711,12 @@ body {
   .input-bar #plusBtn,
   .input-bar #micBtn {
     width: 42px; height: 42px;
+    order: 2;
+    
   }
+  .input-bar #micBtn {
+  order: 3;
+}
   .input-bar #plusBtn svg,
   .input-bar #micBtn svg { width: 22px; height: 22px; }
 
@@ -2718,10 +2724,10 @@ body {
   .input-bar #sendBtn {
     width: 46px; height: 46px;
     margin-left: auto;            /* se va solito a la esquina derecha */
-    order: 8;
+    order: 5;
   }
   #chipLimite {
-    order: 9;
+    order: 4;
     font-size: 11px;
     padding: 3px 8px;
     margin-right: 0;
