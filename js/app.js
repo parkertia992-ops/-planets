@@ -1197,7 +1197,7 @@ if (typeof NEPTUNO !== "undefined" && planetaActual === NEPTUNO) {
 
   if (elegidas.length > 0) return elegidas;
   if (t.length < 12) return []; // charla corta
-  return todas.slice(0, 2); // fallback más conservador
+  return []; // No adjuntar páginas arbitrarias si el tema no coincide.
 }
 
 // ═══ Mapea el objeto planetaActual a la clave que espera el backend (chat.js) ═══
@@ -1510,8 +1510,9 @@ if (!session?.access_token) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-  accessToken: session.access_token,
+    accessToken: session.access_token,
   mensaje: mensajeFinal,
+  consultaWeb: text,
   planeta: clavePlaneta(),
   historial,
   adjuntos
