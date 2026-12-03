@@ -1542,8 +1542,8 @@ function insertarImagenesGateway(aiDiv, imagenes = []) {
     contenedor.style.cssText = `
       grid-column: 2;
       grid-row: 1;
-      width: 112px;
-      height: 112px;
+      width: 96px;
+height: 96px;
       overflow: hidden;
       border-radius: 9px;
       background: #eeeeee;
@@ -1596,11 +1596,13 @@ function insertarImagenesGateway(aiDiv, imagenes = []) {
 
     contenedor.appendChild(imagen);
 
-    elemento.style.display = "grid";
-    elemento.style.gridTemplateColumns = "minmax(0, 1fr) 112px";
-    elemento.style.alignItems = "start";
-    elemento.appendChild(contenedor);
-
+   elemento.style.display = "grid";
+elemento.style.gridTemplateColumns = "minmax(0, 1fr) 96px";
+elemento.style.columnGap = "6px";
+elemento.style.rowGap = "0";
+elemento.style.alignItems = "start";
+elemento.style.marginBottom = "10px";
+elemento.appendChild(contenedor);
     cargarSiguienteCandidata();
   });
 }
@@ -1776,7 +1778,17 @@ insertarImagenesGateway(aiDiv, imagenesGateway);
 messages.push({
   role: "assistant",
   content: reply,
-  fuentes: fuentesPersistentes
+  fuentes: fuentesPersistentes,
+
+  // Gateway Extractor: persistir imágenes de esta respuesta.
+  imagenesGateway: imagenesGateway.map(resultado => ({
+    indice: resultado.indice,
+    elemento: resultado.elemento,
+    candidatas: (resultado.candidatas || []).map(candidata => ({
+      titulo: candidata.titulo,
+      url: candidata.url
+    }))
+  }))
 });
 
        if (typeof registrarTurnoCompleto === "function") {
