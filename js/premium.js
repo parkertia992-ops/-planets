@@ -3,8 +3,14 @@ window.planUsuario = "free";
 
 // Si la pestaña de pago avisa que se aprobó, recargamos el plan al toque
 window.addEventListener("message", (e) => {
-  if (e.data && e.data.tipo === "planets-pago-ok") {
-    if (typeof cargarPlanUsuario === "function") cargarPlanUsuario();
+  if (
+    e.origin === window.location.origin &&
+    e.data?.tipo === "planets-pago-ok" &&
+    ["orbita", "galaxia"].includes(e.data.plan)
+  ) {
+    if (typeof cargarPlanUsuario === "function") {
+      cargarPlanUsuario();
+    }
   }
 });
 window.addEventListener("storage", (e) => {
