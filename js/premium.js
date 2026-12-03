@@ -26,29 +26,75 @@ document.addEventListener("visibilitychange", () => {
 });
 
 async function cargarPlanUsuario() {
-  if (!usuarioActual) { window.planUsuario = "free"; return; }
+  if (!usuarioActual) {
+    window.planUsuario = "free";
+    return;
+  }
+
+  const userId = usuarioActual.id;
+
+  // Evitar conservar el plan de otra cuenta cuando cambia la sesión.
+  if (window.planUsuarioUserId !== userId) {
+    window.planUsuario = "free";
+    window.planUsuarioUserId = userId;
+  }
+
   try {
-    // Intentar leer el perfil
-    let { data, error } = await db.from("perfiles").select("plan, pagado_hasta").eq("user_id", usuarioActual.id).maybeSingle();
-    
-    // Si no existe todavía, crearlo como free
-    if (error || !data) {
-      await db.from("perfiles").insert({ user_id: usuarioActual.id, plan: "free" }).then(() => {});
-      data = { plan: "free", pagado_hasta: null };
+    let { data, error } = await db
+      .from("perfiles")
+      .select("plan, pagado_hasta")
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    // Un error de lectura NO significa que el perfil no exista.
+    if (error) {
+      throw error;
     }
-    
-    if (data && data.pagado_hasta && new Date(data.pagado_hasta) > new Date()) {
+
+    // Crear perfil gratuito únicamente cuando realmente no existe.
+    if (!data) {
+      window.planUsuario = "free";
+
+      const resultado = await db
+        .from("perfiles")
+        .insert({
+          user_id: userId,
+          plan: "free"
+        })
+        .select("plan, pagado_hasta")
+        .single();
+
+      if (resultado.error) {
+        throw resultado.error;
+      }
+
+      data = resultado.data;
+    }
+
+    // Evitar aplicar el resultado si el usuario cambió durante la consulta.
+    if (usuarioActual?.id !== userId) return;
+
+    if (
+      data?.pagado_hasta &&
+      new Date(data.pagado_hasta) > new Date()
+    ) {
       window.planUsuario = data.plan;
     } else {
       window.planUsuario = "free";
     }
-  } catch { 
-    window.planUsuario = "free"; 
+
+  } catch (error) {
+    console.error("No se pudo cargar el plan del usuario:", error);
   }
+
+  if (usuarioActual?.id !== userId) return;
+
   pintarInsignia();
-  if (typeof sincronizarUso === "function") sincronizarUso();
+
+  if (typeof sincronizarUso === "function") {
+    sincronizarUso();
+  }
 }
-   
 
 function pintarInsignia() {
   const el = document.getElementById("userEmail");
@@ -213,9 +259,138 @@ function pintarInsignia() {
     modal.classList.remove("hidden");
     document.getElementById("soporteTexto").focus();
   });
-  modal.addEventListener("click", (e) => {
-    if (e.target === modal || e.target.closest(".soporte-cerrar")) modal.classList.add("hidden");
-  });
+  modal.addEventListener("click", async (e) => {
+  const pagar = e.target.closest(".premium-pagar");
+  if (!pagar) return;
+
+  const msg = document.getElementById("premiumMsg");
+
+  if (!usuarioActual) {
+    msg.textContent = "Primero inicia sesión.";
+    return;
+  }
+
+  pagar.disabled = true;
+  msg.textContent = "Preparando pago seguro...";
+
+  // La ventana se abre durante el clic para evitar que el navegador la bloquee.
+  const ventanaPago = window.open("about:blank", "_blank");
+
+  try {
+    if (!ventanaPago) {
+      throw new Error("popup_bloqueado");
+    }
+
+    const { data: { session } } = await db.auth.getSession();
+
+    if (!session?.access_token) {
+      throw new Error("sesion_no_valida");
+    }
+
+    const res = await fetch("/api/payphone-preparar", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        plan: pagar.dataset.plan,
+        accessToken: session.access_token
+      })
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || "preparacion_fallida");
+    }
+
+    // Payphone puede devolver dos métodos de pago.
+    const metodos = [
+      {
+        nombre: "Pagar con tarjeta",
+        url: data.urlTarjeta
+      },
+      {
+        nombre: "Pagar con saldo Payphone",
+        url: data.urlPayphone
+      }
+    ]
+    .filter(m => typeof m.url === "string" && m.url.trim())
+    .map(m => {
+      const destino = new URL(m.url);
+
+      if (
+        destino.protocol !== "https:" ||
+        destino.hostname !== "pay.payphonetodoesposible.com"
+      ) {
+        throw new Error("destino_payphone_no_valido");
+      }
+
+      return {
+        nombre: m.nombre,
+        url: destino.href
+      };
+    });
+
+    if (!metodos.length) {
+      throw new Error("url_no_disponible");
+    }
+
+    // Si Payphone solo devuelve un método, abrirlo directamente.
+    if (metodos.length === 1) {
+      ventanaPago.location.replace(metodos[0].url);
+      msg.textContent = "Abriendo Payphone...";
+      return;
+    }
+
+    // Si devuelve ambos, permitir que el usuario elija.
+    msg.replaceChildren(
+      document.createTextNode("Selecciona cómo quieres pagar:")
+    );
+
+    metodos.forEach(metodo => {
+      const boton = document.createElement("button");
+
+      boton.type = "button";
+      boton.textContent = metodo.nombre;
+      boton.style.cssText = `
+        display: inline-block;
+        margin: 8px 6px 0 0;
+        padding: 10px 14px;
+        border: 1px solid #aaa;
+        border-radius: 8px;
+        background: #fff;
+        color: #222;
+        cursor: pointer;
+        font: inherit;
+      `;
+
+      boton.addEventListener("click", () => {
+        if (ventanaPago.closed) {
+          msg.textContent = "La ventana de pago se cerró. Intenta nuevamente.";
+          return;
+        }
+
+        ventanaPago.location.replace(metodo.url);
+        msg.textContent = "Abriendo Payphone...";
+      });
+
+      msg.appendChild(boton);
+    });
+
+  } catch (error) {
+    if (ventanaPago && !ventanaPago.closed) {
+      ventanaPago.close();
+    }
+
+    console.error("Error preparando Payphone:", error);
+
+    msg.textContent = error.message === "popup_bloqueado"
+      ? "Tu navegador bloqueó la ventana. Permite las ventanas emergentes."
+      : "No se pudo iniciar el pago. Intenta nuevamente.";
+
+  } finally {
+    pagar.disabled = false;
+  }
+});
 
   document.getElementById("soporteEnviar").addEventListener("click", async () => {
     const texto = document.getElementById("soporteTexto").value.trim();
