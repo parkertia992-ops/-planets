@@ -3,7 +3,8 @@ export const config = { runtime: 'edge' }; // Le dice a Vercel: "Ejecútame ráp
 import { crearMensajesGateway } from "./gateway.js";
 import {
   ejecutarGatewaySearch,
-  ejecutarGatewayExtractor
+  ejecutarGatewayExtractor,
+  extraerElementosLista
 } from "../lib/gateway-search.js";
 import {
   obtenerUsuario,
@@ -375,45 +376,16 @@ const stream = new ReadableStream({
         fuentesInvestigacionWeb =
           investigacion.fuentes || [];
 
-       // Las imágenes se buscan DESPUÉS de que Grok genere la lista.
-// Aquí solo indicamos el formato de numeración.
-instruccionesInvestigacionWeb += `
+    instruccionesInvestigacionWeb += `
 
 FORMATO DE LISTAS Y TOPS:
 
-- Numera cada elemento de forma consecutiva: 1., 2., 3., 4...
+- Numera los elementos consecutivamente: 1., 2., 3., 4...
 - Nunca repitas "Top 1" en todos los elementos.
-- Si el usuario pide un top, conserva el orden del ranking.
-- Si pide una lista normal, usa numeración consecutiva.
-- No agregues marcadores de imágenes.
+- Si el usuario pide un ranking, conserva su orden.
+- Si pide una lista normal, enumera consecutivamente.
+- No inventes marcadores de imágenes.
 `;
-if (imagenesGateway.length) {
-  instruccionesInvestigacionWeb += `
-
-GATEWAY EXTRACTOR — IMÁGENES DISPONIBLES
-
-Se han encontrado imágenes reales para los elementos de esta consulta.
-
-Cuando presentes una lista, identifica a qué elemento corresponde cada imagen y coloca su marcador inmediatamente después de la descripción de ese elemento.
-
-MARCADORES DISPONIBLES:
-${imagenesGateway.map((imagen, indice) =>
-  `[[PLANETS_IMAGE_${indice + 1}]] — ${imagen.titulo}`
-).join("\n")}
-
-REGLAS:
-- Utiliza un marcador únicamente cuando la imagen corresponda al elemento descrito.
-- Coloca el marcador al final del elemento correspondiente.
-- No agrupes todos los marcadores al final de la respuesta.
-- No inventes imágenes ni marcadores.
-- No repitas marcadores.
-- Si una imagen no corresponde claramente a ningún elemento, no la utilices.
-- Mantén la estructura y la calidad de la respuesta.
-`;
-
-  enviarEventoInvestigacion({
-    imagenesGateway
-  });
 }
       }
 
@@ -451,23 +423,101 @@ REGLAS:
         throw new Error(`Error Grok: ${resGrok.status}`);
       }
 
-      // El consumo sigue controlado por el sistema actual.
-      const streamContabilizado = contabilizarStream(
-        resGrok.body,
-        reservaId
-      );
+    
+// El consumo sigue controlado por el sistema actual.
+const streamContabilizado = contabilizarStream(
+  resGrok.body,
+  reservaId
+);
 
-      const reader = streamContabilizado.getReader();
+const reader = streamContabilizado.getReader();
+const decoder = new TextDecoder();
 
-      while (true) {
-        const { done, value } = await reader.read();
+let bufferSSE = "";
+let textoGenerado = "";
 
-        if (done) break;
+function procesarLineaSSE(linea) {
+  const limpia = linea.trim();
 
-        controller.enqueue(value);
+  if (!limpia.startsWith("data:")) return;
+
+  const contenido = limpia.slice(5).trim();
+
+  if (!contenido || contenido === "[DONE]") return;
+
+  try {
+    const evento = JSON.parse(contenido);
+    const fragmento =
+      evento.choices?.[0]?.delta?.content;
+
+    if (typeof fragmento === "string" && fragmento) {
+      textoGenerado += fragmento;
+    }
+  } catch {
+    // Ignorar líneas SSE que no contienen JSON válido.
+  }
+}
+
+while (true) {
+  const { done, value } = await reader.read();
+
+  if (done) break;
+
+  // Acumular la respuesta sin detener el streaming visual.
+  bufferSSE += decoder.decode(value, { stream: true });
+
+  const lineas = bufferSSE.split("\n");
+
+  // La última línea puede estar incompleta.
+  bufferSSE = lineas.pop() || "";
+
+  for (const linea of lineas) {
+    procesarLineaSSE(linea);
+  }
+
+  // El usuario sigue viendo la respuesta en tiempo real.
+  controller.enqueue(value);
+}
+
+// Procesar cualquier fragmento pendiente del decodificador.
+bufferSSE += decoder.decode();
+
+if (bufferSSE.trim()) {
+  procesarLineaSSE(bufferSSE);
+}
+
+// GROK YA TERMINÓ: ahora conocemos los nombres reales de la lista.
+if (
+  SERPER_KEY &&
+  detectarSolicitudExtractor(textoConsulta)
+) {
+  const elementos = extraerElementosLista(textoGenerado);
+
+  if (elementos.length) {
+    try {
+      const imagenesGateway = await ejecutarGatewayExtractor({
+        consulta: textoConsulta,
+        elementos,
+        apiKey: SERPER_KEY
+      });
+
+      if (imagenesGateway.length) {
+        // Este evento se envía ANTES de cerrar el stream.
+        enviarEventoInvestigacion({
+          imagenesGateway
+        });
       }
+    } catch (error) {
+      console.error(
+        "ERROR GATEWAY EXTRACTOR POST-STREAM:",
+        error
+      );
+    }
+  }
+}
 
-      controller.close();
+controller.close();
+
 
     } catch (error) {
       console.error("ERROR EN STREAM DE PLANETS:", error);
