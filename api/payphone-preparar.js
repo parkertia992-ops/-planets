@@ -12,8 +12,17 @@ export default async function handler(req) {
 
   try {
     const { plan, accessToken } = await req.json();
-    const elegido = PLANES[plan];
-    if (!elegido) return new Response(JSON.stringify({ error: "plan_invalido" }), { status: 400, headers });
+   if (
+  typeof plan !== "string" ||
+  !Object.prototype.hasOwnProperty.call(PLANES, plan)
+) {
+  return new Response(
+    JSON.stringify({ error: "plan_invalido" }),
+    { status: 400, headers }
+  );
+}
+
+const elegido = PLANES[plan];
 
     // 1. Verificar QUIÉN es (token de sesión de Supabase, no confiamos en el cliente)
     const resUser = await fetch("https://koaojvrtqcowbrphycnb.supabase.co/auth/v1/user", {
