@@ -171,9 +171,17 @@ function mostrarSkeletonConversacion() {
     else if (m.role === "assistant") {
   const div = addMessage("", "ai");
 
-  div.innerHTML = renderMates(renderMarkdown(m.content));
+div.innerHTML = renderMates(renderMarkdown(m.content));
 
-  if (m.detenida) {
+// Restaurar las imágenes originales de Gateway Extractor.
+if (
+  Array.isArray(m.imagenesGateway) &&
+  m.imagenesGateway.length > 0
+) {
+  insertarImagenesGateway(div, m.imagenesGateway);
+}
+
+if (m.detenida) {
     const marcaDetenida = document.createElement("div");
     marcaDetenida.className = "md-detenido";
     marcaDetenida.textContent = "⏹ Respuesta detenida";
