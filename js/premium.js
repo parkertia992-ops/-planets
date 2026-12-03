@@ -275,6 +275,7 @@ function pintarInsignia() {
       pagar.disabled = false;
     }
   });
+})();
 
 // ═══════ SOPORTE PRIORITARIO (solo premium) ═══════
 (function () {
