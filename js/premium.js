@@ -158,136 +158,107 @@ function pintarInsignia() {
     if (e.target === modal || e.target.closest(".premium-cerrar")) modal.classList.add("hidden");
   });
 
+ 
   modal.addEventListener("click", async (e) => {
-  modal.addEventListener("click", async (e) => {
-  const pagar = e.target.closest(".premium-pagar");
-  if (!pagar) return;
+    const pagar = e.target.closest(".premium-pagar");
+    if (!pagar) return;
 
-  const msg = document.getElementById("premiumMsg");
+    const msg = document.getElementById("premiumMsg");
 
-  if (!usuarioActual) {
-    msg.textContent = "Primero inicia sesión.";
-    return;
-  }
-
-  pagar.disabled = true;
-  msg.textContent = "Preparando pago seguro...";
-
-  const ventanaPago = window.open("about:blank", "_blank");
-
-  try {
-    if (!ventanaPago) throw new Error("popup_bloqueado");
-
-    const { data: { session } } = await db.auth.getSession();
-
-    if (!session?.access_token) {
-      throw new Error("sesion_no_valida");
-    }
-
-    const res = await fetch("/api/payphone-preparar", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        plan: pagar.dataset.plan,
-        accessToken: session.access_token
-      })
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      throw new Error(data.error || "preparacion_fallida");
-    }
-
-    const metodos = [
-      { nombre: "Pagar con tarjeta", url: data.urlTarjeta },
-      { nombre: "Pagar con saldo Payphone", url: data.urlPayphone }
-    ]
-    .filter(m => typeof m.url === "string" && m.url.trim())
-    .map(m => {
-      const destino = new URL(m.url);
-
-      if (
-        destino.protocol !== "https:" ||
-        destino.hostname !== "pay.payphonetodoesposible.com"
-      ) {
-        throw new Error("destino_payphone_no_valido");
-      }
-
-      return { nombre: m.nombre, url: destino.href };
-    });
-
-    if (!metodos.length) {
-      throw new Error("url_no_disponible");
-    }
-
-    if (metodos.length === 1) {
-      ventanaPago.location.replace(metodos[0].url);
-      msg.textContent = "Abriendo Payphone...";
+    if (!usuarioActual) {
+      msg.textContent = "Primero inicia sesión.";
       return;
     }
 
-    msg.replaceChildren(
-      document.createTextNode("Selecciona cómo quieres pagar:")
-    );
+    pagar.disabled = true;
+    msg.textContent = "Preparando pago seguro...";
 
-    metodos.forEach(metodo => {
-      const boton = document.createElement("button");
-      boton.type = "button";
-      boton.textContent = metodo.nombre;
+    const ventanaPago = window.open("about:blank", "_blank");
 
-      boton.addEventListener("click", () => {
-        if (ventanaPago.closed) {
-          msg.textContent = "La ventana de pago se cerró. Intenta nuevamente.";
-          return;
-        }
+    try {
+      if (!ventanaPago) throw new Error("popup_bloqueado");
 
-        ventanaPago.location.replace(metodo.url);
-        msg.textContent = "Abriendo Payphone...";
+      const { data: { session } } = await db.auth.getSession();
+
+      if (!session?.access_token) {
+        throw new Error("sesion_no_valida");
+      }
+
+      const res = await fetch("/api/payphone-preparar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          plan: pagar.dataset.plan,
+          accessToken: session.access_token
+        })
       });
 
-      msg.appendChild(boton);
-    });
-
-  } catch (error) {
-    if (ventanaPago && !ventanaPago.closed) {
-      ventanaPago.close();
-    }
-
-    console.error("Error preparando Payphone:", error);
-
-    msg.textContent = error.message === "popup_bloqueado"
-      ? "Tu navegador bloqueó la ventana. Permite las ventanas emergentes."
-      : "No se pudo iniciar el pago. Intenta nuevamente.";
-
-  } finally {
-    pagar.disabled = false;
-  }
-});
       const data = await res.json();
 
       if (!res.ok) {
         throw new Error(data.error || "preparacion_fallida");
       }
 
-      const url = data.urlTarjeta || data.urlPayphone;
+      const metodos = [
+        { nombre: "Pagar con tarjeta", url: data.urlTarjeta },
+        { nombre: "Pagar con saldo Payphone", url: data.urlPayphone }
+      ]
+        .filter(m => typeof m.url === "string" && m.url.trim())
+        .map(m => {
+          const destino = new URL(m.url);
 
-      if (!url) {
+          if (
+            destino.protocol !== "https:" ||
+            destino.hostname !== "pay.payphonetodoesposible.com"
+          ) {
+            throw new Error("destino_payphone_no_valido");
+          }
+
+          return { nombre: m.nombre, url: destino.href };
+        });
+
+      if (!metodos.length) {
         throw new Error("url_no_disponible");
       }
 
-      const destino = new URL(url);
-
-      if (
-        destino.protocol !== "https:" ||
-        destino.hostname !== "pay.payphonetodoesposible.com"
-      ) {
-        throw new Error("destino_payphone_no_valido");
+      if (metodos.length === 1) {
+        ventanaPago.location.replace(metodos[0].url);
+        msg.textContent = "Abriendo Payphone...";
+        return;
       }
 
-      msg.textContent = "Abriendo Payphone...";
+      msg.replaceChildren(
+        document.createTextNode("Selecciona cómo quieres pagar:")
+      );
 
-      ventanaPago.location.replace(destino.href);
+      metodos.forEach(metodo => {
+        const boton = document.createElement("button");
+        boton.type = "button";
+        boton.textContent = metodo.nombre;
+        boton.style.cssText = `
+          display: inline-block;
+          margin: 8px 6px 0 0;
+          padding: 10px 14px;
+          border: 1px solid #aaa;
+          border-radius: 8px;
+          background: #fff;
+          color: #222;
+          cursor: pointer;
+          font: inherit;
+        `;
+
+        boton.addEventListener("click", () => {
+          if (ventanaPago.closed) {
+            msg.textContent = "La ventana de pago se cerró. Intenta nuevamente.";
+            return;
+          }
+
+          ventanaPago.location.replace(metodo.url);
+          msg.textContent = "Abriendo Payphone...";
+        });
+
+        msg.appendChild(boton);
+      });
 
     } catch (error) {
       if (ventanaPago && !ventanaPago.closed) {
@@ -297,14 +268,13 @@ function pintarInsignia() {
       console.error("Error preparando Payphone:", error);
 
       msg.textContent = error.message === "popup_bloqueado"
-        ? "Tu navegador bloqueó la ventana. Permite las ventanas emergentes e inténtalo de nuevo."
+        ? "Tu navegador bloqueó la ventana. Permite las ventanas emergentes."
         : "No se pudo iniciar el pago. Intenta nuevamente.";
 
     } finally {
       pagar.disabled = false;
     }
   });
-})();
 
 // ═══════ SOPORTE PRIORITARIO (solo premium) ═══════
 (function () {
@@ -333,39 +303,7 @@ function pintarInsignia() {
     modal.classList.remove("hidden");
     document.getElementById("soporteTexto").focus();
   });
-    const data = await res.json();
-
-    if (!res.ok) {
-      throw new Error(data.error || "preparacion_fallida");
-    }
-
-    // Payphone puede devolver dos métodos de pago.
-    const metodos = [
-      {
-        nombre: "Pagar con tarjeta",
-        url: data.urlTarjeta
-      },
-      {
-        nombre: "Pagar con saldo Payphone",
-        url: data.urlPayphone
-      }
-    ]
-    .filter(m => typeof m.url === "string" && m.url.trim())
-    .map(m => {
-      const destino = new URL(m.url);
-
-      if (
-        destino.protocol !== "https:" ||
-        destino.hostname !== "pay.payphonetodoesposible.com"
-      ) {
-        throw new Error("destino_payphone_no_valido");
-      }
-
-      return {
-        nombre: m.nombre,
-        url: destino.href
-      };
-    });
+    
 
     if (!metodos.length) {
       throw new Error("url_no_disponible");
