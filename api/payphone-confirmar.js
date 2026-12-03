@@ -60,13 +60,19 @@ export default async function handler(req) {
       }), { status: 404, headers });
     }
 
-    const montoEsperado = PLANES[pago.plan];
+   const planValido =
+  typeof pago.plan === "string" &&
+  Object.prototype.hasOwnProperty.call(PLANES, pago.plan);
 
-    if (
-      !montoEsperado ||
-      Number(pago.monto_centavos) !== montoEsperado ||
-      pago.moneda !== "USD"
-    ) {
+const montoEsperado = planValido
+  ? PLANES[pago.plan]
+  : null;
+
+if (
+  !planValido ||
+  Number(pago.monto_centavos) !== montoEsperado ||
+  pago.moneda !== "USD"
+) {
       console.error("Datos internos del pago no válidos:", pago.id);
       return new Response(JSON.stringify({
         ok: false,
