@@ -159,37 +159,111 @@ function pintarInsignia() {
   });
 
   modal.addEventListener("click", async (e) => {
-    const pagar = e.target.closest(".premium-pagar");
-    if (!pagar) return;
-    const msg = document.getElementById("premiumMsg");
-    if (!usuarioActual) { msg.textContent = "Primero inicia sesión."; return; }
+  modal.addEventListener("click", async (e) => {
+  const pagar = e.target.closest(".premium-pagar");
+  if (!pagar) return;
 
-        pagar.disabled = true;
-    msg.textContent = "Preparando pago seguro...";
+  const msg = document.getElementById("premiumMsg");
 
-    // Abrir la ventana durante el clic del usuario para evitar bloqueos.
-    const ventanaPago = window.open("about:blank", "_blank");
+  if (!usuarioActual) {
+    msg.textContent = "Primero inicia sesión.";
+    return;
+  }
 
-    try {
-      if (!ventanaPago) {
-        throw new Error("popup_bloqueado");
+  pagar.disabled = true;
+  msg.textContent = "Preparando pago seguro...";
+
+  const ventanaPago = window.open("about:blank", "_blank");
+
+  try {
+    if (!ventanaPago) throw new Error("popup_bloqueado");
+
+    const { data: { session } } = await db.auth.getSession();
+
+    if (!session?.access_token) {
+      throw new Error("sesion_no_valida");
+    }
+
+    const res = await fetch("/api/payphone-preparar", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        plan: pagar.dataset.plan,
+        accessToken: session.access_token
+      })
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || "preparacion_fallida");
+    }
+
+    const metodos = [
+      { nombre: "Pagar con tarjeta", url: data.urlTarjeta },
+      { nombre: "Pagar con saldo Payphone", url: data.urlPayphone }
+    ]
+    .filter(m => typeof m.url === "string" && m.url.trim())
+    .map(m => {
+      const destino = new URL(m.url);
+
+      if (
+        destino.protocol !== "https:" ||
+        destino.hostname !== "pay.payphonetodoesposible.com"
+      ) {
+        throw new Error("destino_payphone_no_valido");
       }
 
-      const { data: { session } } = await db.auth.getSession();
+      return { nombre: m.nombre, url: destino.href };
+    });
 
-      if (!session?.access_token) {
-        throw new Error("sesion_no_valida");
-      }
+    if (!metodos.length) {
+      throw new Error("url_no_disponible");
+    }
 
-      const res = await fetch("/api/payphone-preparar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          plan: pagar.dataset.plan,
-          accessToken: session.access_token
-        })
+    if (metodos.length === 1) {
+      ventanaPago.location.replace(metodos[0].url);
+      msg.textContent = "Abriendo Payphone...";
+      return;
+    }
+
+    msg.replaceChildren(
+      document.createTextNode("Selecciona cómo quieres pagar:")
+    );
+
+    metodos.forEach(metodo => {
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.textContent = metodo.nombre;
+
+      boton.addEventListener("click", () => {
+        if (ventanaPago.closed) {
+          msg.textContent = "La ventana de pago se cerró. Intenta nuevamente.";
+          return;
+        }
+
+        ventanaPago.location.replace(metodo.url);
+        msg.textContent = "Abriendo Payphone...";
       });
 
+      msg.appendChild(boton);
+    });
+
+  } catch (error) {
+    if (ventanaPago && !ventanaPago.closed) {
+      ventanaPago.close();
+    }
+
+    console.error("Error preparando Payphone:", error);
+
+    msg.textContent = error.message === "popup_bloqueado"
+      ? "Tu navegador bloqueó la ventana. Permite las ventanas emergentes."
+      : "No se pudo iniciar el pago. Intenta nuevamente.";
+
+  } finally {
+    pagar.disabled = false;
+  }
+});
       const data = await res.json();
 
       if (!res.ok) {
@@ -259,43 +333,6 @@ function pintarInsignia() {
     modal.classList.remove("hidden");
     document.getElementById("soporteTexto").focus();
   });
-  modal.addEventListener("click", async (e) => {
-  const pagar = e.target.closest(".premium-pagar");
-  if (!pagar) return;
-
-  const msg = document.getElementById("premiumMsg");
-
-  if (!usuarioActual) {
-    msg.textContent = "Primero inicia sesión.";
-    return;
-  }
-
-  pagar.disabled = true;
-  msg.textContent = "Preparando pago seguro...";
-
-  // La ventana se abre durante el clic para evitar que el navegador la bloquee.
-  const ventanaPago = window.open("about:blank", "_blank");
-
-  try {
-    if (!ventanaPago) {
-      throw new Error("popup_bloqueado");
-    }
-
-    const { data: { session } } = await db.auth.getSession();
-
-    if (!session?.access_token) {
-      throw new Error("sesion_no_valida");
-    }
-
-    const res = await fetch("/api/payphone-preparar", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        plan: pagar.dataset.plan,
-        accessToken: session.access_token
-      })
-    });
-
     const data = await res.json();
 
     if (!res.ok) {
