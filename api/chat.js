@@ -387,7 +387,7 @@ FORMATO DE LISTAS Y TOPS:
 - No inventes marcadores de imágenes.
 `;
 }
-      }
+     
 
       const mensajesParaGrok = crearMensajesGateway({
         instruccionesPlaneta:
@@ -487,10 +487,7 @@ if (bufferSSE.trim()) {
 }
 
 // GROK YA TERMINÓ: ahora conocemos los nombres reales de la lista.
-if (
-  SERPER_KEY &&
-  detectarSolicitudExtractor(textoConsulta)
-) {
+if (SERPER_KEY) {
   const elementos = extraerElementosLista(textoGenerado);
 
   if (elementos.length) {
