@@ -306,67 +306,6 @@ function pintarInsignia() {
   });
     
 
-    if (!metodos.length) {
-      throw new Error("url_no_disponible");
-    }
-
-    // Si Payphone solo devuelve un método, abrirlo directamente.
-    if (metodos.length === 1) {
-      ventanaPago.location.replace(metodos[0].url);
-      msg.textContent = "Abriendo Payphone...";
-      return;
-    }
-
-    // Si devuelve ambos, permitir que el usuario elija.
-    msg.replaceChildren(
-      document.createTextNode("Selecciona cómo quieres pagar:")
-    );
-
-    metodos.forEach(metodo => {
-      const boton = document.createElement("button");
-
-      boton.type = "button";
-      boton.textContent = metodo.nombre;
-      boton.style.cssText = `
-        display: inline-block;
-        margin: 8px 6px 0 0;
-        padding: 10px 14px;
-        border: 1px solid #aaa;
-        border-radius: 8px;
-        background: #fff;
-        color: #222;
-        cursor: pointer;
-        font: inherit;
-      `;
-
-      boton.addEventListener("click", () => {
-        if (ventanaPago.closed) {
-          msg.textContent = "La ventana de pago se cerró. Intenta nuevamente.";
-          return;
-        }
-
-        ventanaPago.location.replace(metodo.url);
-        msg.textContent = "Abriendo Payphone...";
-      });
-
-      msg.appendChild(boton);
-    });
-
-  } catch (error) {
-    if (ventanaPago && !ventanaPago.closed) {
-      ventanaPago.close();
-    }
-
-    console.error("Error preparando Payphone:", error);
-
-    msg.textContent = error.message === "popup_bloqueado"
-      ? "Tu navegador bloqueó la ventana. Permite las ventanas emergentes."
-      : "No se pudo iniciar el pago. Intenta nuevamente.";
-
-  } finally {
-    pagar.disabled = false;
-  }
-});
 
   document.getElementById("soporteEnviar").addEventListener("click", async () => {
     const texto = document.getElementById("soporteTexto").value.trim();
