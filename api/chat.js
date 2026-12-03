@@ -375,12 +375,18 @@ const stream = new ReadableStream({
         fuentesInvestigacionWeb =
           investigacion.fuentes || [];
 
-        // GATEWAY EXTRACTOR: solo se activa para listas autorizadas.
-        const imagenesGateway = await ejecutarGatewayExtractor({
-  consulta: textoConsulta,
-  apiKey: SERPER_KEY
-});
+       // Las imágenes se buscan DESPUÉS de que Grok genere la lista.
+// Aquí solo indicamos el formato de numeración.
+instruccionesInvestigacionWeb += `
 
+FORMATO DE LISTAS Y TOPS:
+
+- Numera cada elemento de forma consecutiva: 1., 2., 3., 4...
+- Nunca repitas "Top 1" en todos los elementos.
+- Si el usuario pide un top, conserva el orden del ranking.
+- Si pide una lista normal, usa numeración consecutiva.
+- No agregues marcadores de imágenes.
+`;
 if (imagenesGateway.length) {
   instruccionesInvestigacionWeb += `
 
