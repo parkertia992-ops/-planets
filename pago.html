@@ -33,11 +33,14 @@
       const detalle = document.getElementById("detalle");
       const volver = document.getElementById("volver");
 
-      titulo.textContent = "No pudimos verificar el pago";
-  detalle.textContent = "No recibimos los datos necesarios para confirmar la transacción. Si ves un débito, contacta con soporte para revisar el caso.";
+     
+      if (!id || !clientTxId) {
+        titulo.textContent = "No pudimos verificar el pago";
+        detalle.textContent = "No recibimos los datos necesarios para confirmar la transacción. Si ves un débito, contacta con soporte para revisar el caso.";
         volver.style.display = "";
         return;
       }
+
       try {
         const res = await fetch("/api/payphone-confirmar", {
           method: "POST",
