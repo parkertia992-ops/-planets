@@ -1482,38 +1482,127 @@ function crearVisualizadorFuentes() {
 // GATEWAY EXTRACTOR — ASOCIACIÓN DE IMÁGENES CON ELEMENTOS
 // ============================================================
 
-function asociarImagenesGateway(texto, imagenes = []) {
-  if (!Array.isArray(imagenes) || !imagenes.length) {
-    return texto;
-  }
 
-  return texto.replace(
-    /\[\[PLANETS_IMAGE_(\d+)\]\]/g,
-    (marcador, numero) => {
-      const imagen = imagenes[Number(numero) - 1];
+// ============================================================
+// GATEWAY EXTRACTOR — IMÁGENES ASOCIADAS A CADA ELEMENTO
+// ============================================================
 
-      if (!imagen?.url) return "";
+function normalizarNombreImagen(texto) {
+  return String(texto || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
-      try {
-        const url = new URL(imagen.url);
+function insertarImagenesGateway(aiDiv, imagenes = []) {
+  if (!Array.isArray(imagenes) || !imagenes.length) return;
 
-        if (!["https:", "http:"].includes(url.protocol)) {
-          return "";
-        }
+  const elementosLista = [
+    ...aiDiv.querySelectorAll("ol li")
+  ];
 
-        const titulo = String(
-          imagen.titulo || "Imagen relacionada"
-        )
-          .replace(/[\[\]\n\r]/g, " ")
-          .slice(0, 120);
+  if (!elementosLista.length) return;
 
-        return `![${titulo}](${url.href})`;
+  imagenes.forEach(resultado => {
+    const nombre = normalizarNombreImagen(resultado?.elemento);
+    const candidatas = Array.isArray(resultado?.candidatas)
+      ? resultado.candidatas
+      : [];
 
-      } catch {
-        return "";
-      }
+    if (!nombre || !candidatas.length) return;
+
+    // Buscar el elemento por su nombre real.
+    // No asignar una fotografía a otro elemento por posición.
+    const elemento = elementosLista.find(li => {
+      if (li.querySelector(".gateway-list-image")) return false;
+
+      const texto = normalizarNombreImagen(li.textContent);
+
+      return (
+        texto === nombre ||
+        texto.startsWith(nombre + " ") ||
+        texto.includes(" " + nombre + " ")
+      );
+    });
+
+    if (!elemento) {
+      console.warn(
+        "GATEWAY EXTRACTOR: no se encontró el elemento exacto:",
+        resultado.elemento
+      );
+      return;
     }
-  );
+
+    const contenedor = document.createElement("div");
+    contenedor.className = "gateway-list-image";
+
+    contenedor.style.cssText = `
+      grid-column: 2;
+      grid-row: 1;
+      width: 112px;
+      height: 112px;
+      overflow: hidden;
+      border-radius: 9px;
+      background: #eeeeee;
+      align-self: start;
+    `;
+
+    const imagen = document.createElement("img");
+
+    imagen.alt = String(resultado.elemento);
+    imagen.loading = "lazy";
+    imagen.decoding = "async";
+    imagen.referrerPolicy = "no-referrer";
+
+    imagen.style.cssText = `
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    `;
+
+    let indiceCandidata = 0;
+
+    function cargarSiguienteCandidata() {
+      while (indiceCandidata < candidatas.length) {
+        const candidata = candidatas[indiceCandidata++];
+
+        try {
+          const url = new URL(candidata.url);
+
+          // Solo imágenes HTTPS.
+          if (url.protocol !== "https:") continue;
+
+          imagen.src = url.href;
+          return;
+        } catch {
+          continue;
+        }
+      }
+
+      // Todas las imágenes de ESTE elemento fallaron.
+      // No sustituirlas por fotografías de otra persona.
+      contenedor.remove();
+
+      elemento.style.display = "";
+      elemento.style.gridTemplateColumns = "";
+      elemento.style.alignItems = "";
+    }
+
+    imagen.addEventListener("error", cargarSiguienteCandidata);
+
+    contenedor.appendChild(imagen);
+
+    elemento.style.display = "grid";
+    elemento.style.gridTemplateColumns = "minmax(0, 1fr) 112px";
+    elemento.style.alignItems = "start";
+    elemento.appendChild(contenedor);
+
+    cargarSiguienteCandidata();
+  });
 }
 
 async function sendMessage(text, esReintento = false, adjuntos = []) {
@@ -1679,12 +1768,11 @@ const trozo = json.choices?.[0]?.delta?.content || "";
     if (!streamCompleto || !reply.trim()) {
       throw new Error("La respuesta no terminó correctamente.");
     }
-// GATEWAY EXTRACTOR: sustituir marcadores por imágenes asociadas.
-reply = asociarImagenesGateway(reply, imagenesGateway);
-
-// Volver a renderizar la respuesta con las imágenes colocadas.
+// Renderizar primero la respuesta completa.
 aiDiv.innerHTML = renderMates(renderMarkdown(reply));
 
+// Colocar cada imagen junto al elemento que corresponde.
+insertarImagenesGateway(aiDiv, imagenesGateway);
 messages.push({
   role: "assistant",
   content: reply,
