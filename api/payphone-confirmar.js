@@ -167,11 +167,11 @@ export default async function handler(req) {
       }), { status: 409, headers });
     }
 
-    return new Response(JSON.stringify({
-      ok: true,
-      plan: resultado.plan,
-      yaProcesado: resultado.yaProcesado === true
-    }), { headers });
+  return new Response(JSON.stringify({
+  ok: true,
+  plan: resultado.plan || pago.plan,
+  yaProcesado: resultado.already_processed === true
+}), { headers });
 
   } catch (e) {
     console.error("confirmar:", e);
