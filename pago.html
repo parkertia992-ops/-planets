@@ -59,10 +59,17 @@
           try {
             localStorage.setItem("planets_pago_ok", JSON.stringify({ plan: data.plan, t: Date.now() }));
           } catch {}
-        } else {
-          titulo.textContent = "Pago no aprobado";
-          detalle.textContent = "La transacción no fue aprobada (" + (data.estado || "cancelada") + "). Si crees que es un error, escríbenos.";
-        }
+        } else if (
+  data.error === "pago_no_validado" &&
+  data.estado === "Canceled"
+) {
+  titulo.textContent = "Pago cancelado";
+  detalle.textContent = "Payphone informó que la transacción fue cancelada. Si tienes alguna duda, contacta con soporte.";
+
+} else {
+  titulo.textContent = "No pudimos verificar el pago";
+  detalle.textContent = "No hemos podido confirmar el resultado de la transacción. Si ves un débito en tu cuenta, contacta con soporte para revisar el caso.";
+}
       } catch {
         titulo.textContent = "No pudimos verificar";
         detalle.textContent = "Hubo un problema confirmando el pago. Si te descontaron, escríbenos y lo resolvemos.";
