@@ -33,9 +33,8 @@
       const detalle = document.getElementById("detalle");
       const volver = document.getElementById("volver");
 
-      if (!id || !clientTxId) {
-        titulo.textContent = "Pago cancelado";
-        detalle.textContent = "No se completó ninguna transacción. No se te cobró nada.";
+      titulo.textContent = "No pudimos verificar el pago";
+  detalle.textContent = "No recibimos los datos necesarios para confirmar la transacción. Si ves un débito, contacta con soporte para revisar el caso.";
         volver.style.display = "";
         return;
       }
