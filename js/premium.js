@@ -112,24 +112,71 @@ function pintarInsignia() {
     const msg = document.getElementById("premiumMsg");
     if (!usuarioActual) { msg.textContent = "Primero inicia sesión."; return; }
 
-    pagar.disabled = true;
+        pagar.disabled = true;
     msg.textContent = "Preparando pago seguro...";
+
+    // Abrir la ventana durante el clic del usuario para evitar bloqueos.
+    const ventanaPago = window.open("about:blank", "_blank");
+
     try {
+      if (!ventanaPago) {
+        throw new Error("popup_bloqueado");
+      }
+
       const { data: { session } } = await db.auth.getSession();
+
+      if (!session?.access_token) {
+        throw new Error("sesion_no_valida");
+      }
+
       const res = await fetch("/api/payphone-preparar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plan: pagar.dataset.plan, accessToken: session.access_token })
+        body: JSON.stringify({
+          plan: pagar.dataset.plan,
+          accessToken: session.access_token
+        })
       });
+
       const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "preparacion_fallida");
+      }
+
       const url = data.urlTarjeta || data.urlPayphone;
-      if (!url) throw new Error();
-      msg.textContent = "Abriendo Payphone... completa el pago allá y vuelve aquí.";
-      window.open(url, "_blank"); // pestaña nueva, NUNCA iframe (regla PCI de Payphone)
-    } catch {
-      msg.textContent = "No se pudo iniciar el pago. Intenta de nuevo.";
+
+      if (!url) {
+        throw new Error("url_no_disponible");
+      }
+
+      const destino = new URL(url);
+
+      if (
+        destino.protocol !== "https:" ||
+        destino.hostname !== "pay.payphonetodoesposible.com"
+      ) {
+        throw new Error("destino_payphone_no_valido");
+      }
+
+      msg.textContent = "Abriendo Payphone...";
+
+      ventanaPago.location.replace(destino.href);
+
+    } catch (error) {
+      if (ventanaPago && !ventanaPago.closed) {
+        ventanaPago.close();
+      }
+
+      console.error("Error preparando Payphone:", error);
+
+      msg.textContent = error.message === "popup_bloqueado"
+        ? "Tu navegador bloqueó la ventana. Permite las ventanas emergentes e inténtalo de nuevo."
+        : "No se pudo iniciar el pago. Intenta nuevamente.";
+
+    } finally {
+      pagar.disabled = false;
     }
-    pagar.disabled = false;
   });
 })();
 
