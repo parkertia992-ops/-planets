@@ -9,9 +9,26 @@ const PLANES = {
 export default async function handler(req) {
   if (req.method !== 'POST') return new Response('Solo POST', { status: 405 });
   const headers = { 'Content-Type': 'application/json' };
+  if (
+  !process.env.SUPABASE_SERVICE_KEY ||
+  !process.env.PAYPHONE_TOKEN
+) {
+  console.error("Faltan credenciales de Supabase o Payphone.");
+
+  return new Response(
+    JSON.stringify({ error: "configuracion_pago_incompleta" }),
+    { status: 500, headers }
+  );
+}
 
   try {
     const { plan, accessToken } = await req.json();
+    if (typeof accessToken !== "string" || !accessToken.trim()) {
+  return new Response(
+    JSON.stringify({ error: "no_autenticado" }),
+    { status: 401, headers }
+  );
+}
    if (
   typeof plan !== "string" ||
   !Object.prototype.hasOwnProperty.call(PLANES, plan)
@@ -91,11 +108,41 @@ const elegido = PLANES[plan];
 
         const data = await resPrepare.json().catch(() => ({}));
 
-    if (!resPrepare.ok || (!data.payWithCard && !data.payWithPayPhone)) {
-      console.error("Payphone Prepare falló:", data);
-      return new Response(JSON.stringify({ error: "payphone_fallo" }), { status: 502, headers });
-    }
+  if (!resPrepare.ok || (!data.payWithCard && !data.payWithPayPhone)) {
+  console.error("Payphone Prepare falló:", data);
 
+  // Payphone respondió que no pudo preparar el formulario.
+  // Esta intención ya no debe permanecer como pendiente.
+  const resEstado = await fetch(
+    `https://koaojvrtqcowbrphycnb.supabase.co/rest/v1/pagos?client_tx_id=eq.${encodeURIComponent(clientTxId)}`,
+    {
+      method: "PATCH",
+      headers: {
+        "apikey": process.env.SUPABASE_SERVICE_KEY,
+        "Authorization": "Bearer " + process.env.SUPABASE_SERVICE_KEY,
+        "Content-Type": "application/json",
+        "Accept-Profile": "public",
+        "Content-Profile": "public",
+        "Prefer": "return=minimal"
+      },
+      body: JSON.stringify({
+        estado: "fallido"
+      })
+    }
+  );
+
+  if (!resEstado.ok) {
+    console.error(
+      "No se pudo actualizar el estado del pago:",
+      await resEstado.text()
+    );
+  }
+
+  return new Response(
+    JSON.stringify({ error: "payphone_fallo" }),
+    { status: 502, headers }
+  );
+}
     return new Response(JSON.stringify({
       urlTarjeta: data.payWithCard || null,
       urlPayphone: data.payWithPayPhone || null
