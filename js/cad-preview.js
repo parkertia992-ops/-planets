@@ -435,11 +435,199 @@
       ...estiloEntidad(datos, capas)
     };
   }
+function convertirEntidad(entidad, capas) {
+  const d = entidad.datos;
+  const salida = [];
+  const punto = (x, y) => ({ x: numero(x), y: numero(y) });
 
+  if (entidad.tipo === "LINE") {
+    salida.push(crearGeometria("line", d, capas, {
+      puntos: [
+        punto(obtenerNumero(d, 10), obtenerNumero(d, 20)),
+        punto(obtenerNumero(d, 11), obtenerNumero(d, 21))
+      ]
+    }));
+  }
+
+  if (entidad.tipo === "POINT") {
+    salida.push(crearGeometria("point", d, capas, {
+      x: obtenerNumero(d, 10),
+      y: obtenerNumero(d, 20)
+    }));
+  }
+
+  if (entidad.tipo === "CIRCLE") {
+    salida.push(crearGeometria("circle", d, capas, {
+      x: obtenerNumero(d, 10),
+      y: obtenerNumero(d, 20),
+      r: Math.abs(obtenerNumero(d, 40))
+    }));
+  }
+
+  if (entidad.tipo === "ARC") {
+    const cx = obtenerNumero(d, 10);
+    const cy = obtenerNumero(d, 20);
+    const radio = Math.abs(obtenerNumero(d, 40));
+    const inicio = obtenerNumero(d, 50) * Math.PI / 180;
+    const fin = obtenerNumero(d, 51) * Math.PI / 180;
+
+    let diferencia = fin - inicio;
+    while (diferencia < 0) diferencia += Math.PI * 2;
+
+    salida.push(crearGeometria("polyline", d, capas, {
+      puntos: interpolarArco(cx, cy, radio, inicio, inicio + diferencia),
+      cerrada: false
+    }));
+  }
+
+  if (entidad.tipo === "LWPOLYLINE") {
+    const puntos = expandirBulges(
+      leerPuntos(d),
+      (obtenerNumero(d, 70) & 1) !== 0
+    );
+
+    if (puntos.length > 1) {
+      salida.push(crearGeometria("polyline", d, capas, {
+        puntos,
+        cerrada: (obtenerNumero(d, 70) & 1) !== 0
+      }));
+    }
+  }
+
+  if (entidad.tipo === "ELLIPSE") {
+    const cx = obtenerNumero(d, 10);
+    const cy = obtenerNumero(d, 20);
+    const ejeX = obtenerNumero(d, 11);
+    const ejeY = obtenerNumero(d, 21);
+    const proporcion = Math.abs(obtenerNumero(d, 40, 1));
+    const inicio = obtenerNumero(d, 41, 0);
+    const fin = obtenerNumero(d, 42, Math.PI * 2);
+
+    let diferencia = fin - inicio;
+    while (diferencia < 0) diferencia += Math.PI * 2;
+
+    const pasos = Math.max(24, Math.min(360, Math.ceil(diferencia * 32)));
+    const puntos = [];
+
+    for (let i = 0; i <= pasos; i++) {
+      const t = inicio + diferencia * i / pasos;
+
+      puntos.push({
+        x: cx + ejeX * Math.cos(t) - ejeY * proporcion * Math.sin(t),
+        y: cy + ejeY * Math.cos(t) + ejeX * proporcion * Math.sin(t)
+      });
+    }
+
+    salida.push(crearGeometria("polyline", d, capas, {
+      puntos,
+      cerrada: Math.abs(diferencia - Math.PI * 2) < 0.0001
+    }));
+  }
+
+  if (entidad.tipo === "SPLINE") {
+    const puntosControl = leerPuntos(d);
+
+    if (puntosControl.length >= 2) {
+      const puntos = [];
+      const cerrada = (obtenerNumero(d, 70) & 1) !== 0;
+      const cantidad = puntosControl.length;
+      const total = cerrada ? cantidad : cantidad - 1;
+
+      for (let i = 0; i < total; i++) {
+        const p0 = puntosControl[(i - 1 + cantidad) % cantidad];
+        const p1 = puntosControl[i];
+        const p2 = puntosControl[(i + 1) % cantidad];
+        const p3 = puntosControl[(i + 2) % cantidad];
+
+        for (let j = 0; j < 12; j++) {
+          const t = j / 12;
+          const t2 = t * t;
+          const t3 = t2 * t;
+
+          puntos.push({
+            x: 0.5 * (
+              2 * p1.x +
+              (-p0.x + p2.x) * t +
+              (2*p0.x - 5*p1.x + 4*p2.x - p3.x) * t2 +
+              (-p0.x + 3*p1.x - 3*p2.x + p3.x) * t3
+            ),
+            y: 0.5 * (
+              2 * p1.y +
+              (-p0.y + p2.y) * t +
+              (2*p0.y - 5*p1.y + 4*p2.y - p3.y) * t2 +
+              (-p0.y + 3*p1.y - 3*p2.y + p3.y) * t3
+            )
+          });
+        }
+      }
+
+      puntos.push(puntosControl[total]);
+
+      salida.push(crearGeometria("polyline", d, capas, {
+        puntos,
+        cerrada
+      }));
+    }
+  }
+
+  if (entidad.tipo === "TEXT" || entidad.tipo === "MTEXT") {
+    const texto = d
+      .filter(p => p.codigo === 1 || p.codigo === 3)
+      .map(p => p.valor)
+      .join("");
+
+    salida.push(crearGeometria("text", d, capas, {
+      x: obtenerNumero(d, 10),
+      y: obtenerNumero(d, 20),
+      alto: Math.max(0.1, obtenerNumero(d, 40, 2)),
+      rotacion: obtenerNumero(d, 50),
+      texto: texto.replace(/\\P/g, "\n")
+    }));
+  }
+
+  if (entidad.tipo === "DIMENSION") {
+    const texto = obtenerValor(d, 1, "");
+
+    if (texto) {
+      salida.push(crearGeometria("text", d, capas, {
+        x: obtenerNumero(d, 10),
+        y: obtenerNumero(d, 20),
+        alto: Math.max(0.1, obtenerNumero(d, 40, 2)),
+        rotacion: obtenerNumero(d, 50),
+        texto
+      }));
+    }
+  }
+
+  if (
+    entidad.tipo === "SOLID" ||
+    entidad.tipo === "TRACE" ||
+    entidad.tipo === "3DFACE"
+  ) {
+    const puntos = [];
+
+    for (const codigo of [10, 11, 12, 13]) {
+      const x = d.find(p => p.codigo === codigo);
+      const y = d.find(p => p.codigo === codigo + 10);
+
+      if (x && y) {
+        puntos.push(punto(x.valor, y.valor));
+      }
+    }
+
+    if (puntos.length >= 3) {
+      salida.push(crearGeometria("polygon", d, capas, {
+        puntos
+      }));
+    }
+  }
+
+  return salida;
+}
  
 function convertirHatch(entidad, capas) {
   const d = entidad.datos;
-  const salida = [];
+
   const solido = obtenerNumero(d, 70) === 1;
   const estilo = estiloEntidad(d, capas);
   const cantidadBucles = obtenerNumero(d, 91);
@@ -624,9 +812,16 @@ function convertirHatch(entidad, capas) {
 
     const resultado = { ...g };
 
-    if (g.puntos) {
-      resultado.puntos = g.puntos.map(transformarPunto);
-    }
+   if (g.puntos) {
+  resultado.puntos = g.puntos.map(transformarPunto);
+}
+
+if (g.bucles) {
+  resultado.bucles = g.bucles.map(bucle => ({
+    ...bucle,
+    puntos: bucle.puntos.map(transformarPunto)
+  }));
+}
 
     if (g.tipo === "circle") {
       const radioX = Math.abs(g.r * matriz.escalaX);
@@ -836,65 +1031,69 @@ for (let geometria of geometrías) {
   }
 
 
-  function calcularLimites(geometria) {
-    const xs = [];
-    const ys = [];
+ function calcularLimites(geometria) {
+  const xs = [];
+  const ys = [];
 
-    for (const g of geometria) {
-      
-if (g.puntos) {
-  for (const p of g.puntos) {
+  function agregarPunto(p) {
+    if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return;
+
     xs.push(p.x);
     ys.push(p.y);
   }
-}
 
-if (g.bucles) {
-  for (const bucle of g.bucles) {
-    for (const p of bucle.puntos) {
-      xs.push(p.x);
-      ys.push(p.y);
+  for (const g of geometria) {
+    if (g.puntos) {
+      for (const p of g.puntos) {
+        agregarPunto(p);
+      }
+    }
+
+    if (g.bucles) {
+      for (const bucle of g.bucles) {
+        for (const p of bucle.puntos || []) {
+          agregarPunto(p);
+        }
+      }
+    }
+
+    if (g.tipo === "circle") {
+      xs.push(g.x - g.r, g.x + g.r);
+      ys.push(g.y - g.r, g.y + g.r);
+    }
+
+    if (g.tipo === "point") {
+      agregarPunto({ x: g.x, y: g.y });
+    }
+
+    if (g.tipo === "text") {
+      const anchoTexto = g.alto * Math.max(1, g.texto.length) * 0.7;
+
+      xs.push(g.x, g.x + anchoTexto);
+      ys.push(g.y - g.alto, g.y + g.alto);
     }
   }
-}
-      }
 
-      if (g.tipo === "circle") {
-        xs.push(g.x - g.r, g.x + g.r);
-        ys.push(g.y - g.r, g.y + g.r);
-      }
-
-      if (g.tipo === "point") {
-        xs.push(g.x);
-        ys.push(g.y);
-      }
-
-      if (g.tipo === "text") {
-        xs.push(g.x, g.x + g.alto * Math.max(1, g.texto.length) * 0.7);
-        ys.push(g.y - g.alto, g.y + g.alto);
-      }
-    }
-
-    if (!xs.length || !ys.length) {
-      throw new Error("No se pudieron calcular los límites del plano.");
-    }
-
-    let minX = Math.min(...xs);
-    let maxX = Math.max(...xs);
-    let minY = Math.min(...ys);
-    let maxY = Math.max(...ys);
-
-    const ancho = Math.max(maxX - minX, 1);
-    const alto = Math.max(maxY - minY, 1);
-    const margen = Math.max(ancho, alto) * 0.06;
-
-    return {
-      minX: minX - margen,
-      minY: minY - margen,
-      ancho: ancho + margen * 2,
-      alto: alto + margen * 2
-    };
+  if (!xs.length || !ys.length) {
+    throw new Error("No se pudieron calcular los límites del plano.");
   }
+
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+
+  const ancho = Math.max(maxX - minX, 1);
+  const alto = Math.max(maxY - minY, 1);
+  const margen = Math.max(ancho, alto) * 0.06;
+
+  return {
+    minX: minX - margen,
+    minY: minY - margen,
+    ancho: ancho + margen * 2,
+    alto: alto + margen * 2
+  };
+}
 
   function elemento(tipo, atributos) {
     const el = document.createElementNS(NS, tipo);
