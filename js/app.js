@@ -245,7 +245,7 @@ const chat = document.getElementById("chat");
 const userInput = document.getElementById("userInput");
 const sendBtn = document.getElementById("sendBtn");
 
-const messages = [
+var messages = [
   { role: "system", content: planetaActual.instrucciones }
 ];
 
