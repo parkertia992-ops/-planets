@@ -1,41 +1,150 @@
 
 (() => {
+  "use strict";
+
   const NS = "http://www.w3.org/2000/svg";
+
   let modal = null;
+  let capasActuales = [];
+  let geometriaActual = [];
+  let nombreActual = "";
+
+  const PALETA_ACI = {
+    1: "#e53935",
+    2: "#e6b422",
+    3: "#36a852",
+    4: "#16a6b6",
+    5: "#4267d5",
+    6: "#b04ab7",
+    7: "#343b43",
+    8: "#777777",
+    9: "#aaaaaa",
+    250: "#333333",
+    251: "#555555",
+    252: "#777777",
+    253: "#999999",
+    254: "#bbbbbb",
+    255: "#dddddd"
+  };
+
+  function colorACI(numeroColor) {
+    const n = Math.abs(Number(numeroColor));
+
+    if (PALETA_ACI[n]) return PALETA_ACI[n];
+
+    if (n >= 10 && n <= 249) {
+      const base = Math.floor(n / 10);
+      const variante = n % 10;
+
+      const tonos = [
+        "#ff0000", "#ff7f00", "#ffff00", "#7fff00",
+        "#00ff00", "#00ff7f", "#00ffff", "#007fff",
+        "#0000ff", "#7f00ff", "#ff00ff", "#ff007f"
+      ];
+
+      const baseColor = tonos[(base - 1) % tonos.length];
+
+      if (variante === 0) return baseColor;
+
+      const intensidad = 0.15 + variante * 0.085;
+
+      return mezclarColor("#ffffff", baseColor, intensidad);
+    }
+
+    return "#343b43";
+  }
+
+  function mezclarColor(a, b, cantidad) {
+    const convertir = color => [
+      parseInt(color.slice(1, 3), 16),
+      parseInt(color.slice(3, 5), 16),
+      parseInt(color.slice(5, 7), 16)
+    ];
+
+    const A = convertir(a);
+    const B = convertir(b);
+
+    return "#" + A.map((v, i) =>
+      Math.round(v + (B[i] - v) * cantidad)
+        .toString(16)
+        .padStart(2, "0")
+    ).join("");
+  }
 
   function crearModal() {
     if (modal) return modal;
 
     modal = document.createElement("div");
     modal.className = "cad-modal";
+
     modal.innerHTML = `
       <div class="cad-ventana" role="dialog" aria-modal="true"
            aria-label="Vista previa CAD">
+
         <header class="cad-cabecera">
           <div>
             <strong>Vista previa CAD</strong>
             <span class="cad-nombre"></span>
           </div>
+
           <button class="cad-cerrar" type="button"
                   aria-label="Cerrar">×</button>
         </header>
-        <div class="cad-lienzo">
-          <div class="cad-cargando">Preparando plano...</div>
+
+        <div class="cad-contenido">
+
+          <aside class="cad-panel-capas">
+            <div class="cad-capas-cabecera">
+              <strong>Capas</strong>
+              <span class="cad-capas-total">0</span>
+            </div>
+
+            <div class="cad-capas-acciones">
+              <button type="button" data-cad-capas="todas">
+                Mostrar todas
+              </button>
+
+              <button type="button" data-cad-capas="ninguna">
+                Ocultar todas
+              </button>
+            </div>
+
+            <div class="cad-lista-capas"></div>
+          </aside>
+
+          <main class="cad-lienzo">
+            <div class="cad-cargando">Preparando plano...</div>
+          </main>
+
         </div>
+
         <footer class="cad-pie">
           <span class="cad-estado">Archivo DXF</span>
-          
+          <span class="cad-coordenadas">Vista previa</span>
         </footer>
       </div>
     `;
 
     document.body.appendChild(modal);
 
-    modal.querySelector(".cad-cerrar").addEventListener("click", cerrar);
-   
+    modal.querySelector(".cad-cerrar")
+      .addEventListener("click", cerrar);
 
     modal.addEventListener("click", e => {
       if (e.target === modal) cerrar();
+    });
+
+    modal.querySelectorAll("[data-cad-capas]").forEach(boton => {
+      boton.addEventListener("click", () => {
+        const mostrar = boton.dataset.cadCapas === "todas";
+
+        capasActuales.forEach(capa => {
+          capa.visible = mostrar && !capa.bloqueada;
+        });
+
+        pintarCapas();
+        actualizarVisibilidad();
+      });
     });
 
     return modal;
@@ -43,6 +152,7 @@
 
   function cerrar() {
     if (!modal) return;
+
     modal.classList.remove("abierto");
     document.body.classList.remove("cad-modal-activo");
   }
@@ -51,17 +161,21 @@
     if (e.key === "Escape") cerrar();
   });
 
-  function numero(valor) {
+  function numero(valor, defecto = 0) {
     const n = Number(valor);
-    return Number.isFinite(n) ? n : 0;
+    return Number.isFinite(n) ? n : defecto;
   }
 
   function leerPares(contenido) {
-    const lineas = contenido.replace(/\r/g, "").split("\n");
+    const lineas = String(contenido)
+      .replace(/\r/g, "")
+      .split("\n");
+
     const pares = [];
 
     for (let i = 0; i + 1 < lineas.length; i += 2) {
       const codigo = Number(lineas[i].trim());
+
       if (!Number.isFinite(codigo)) continue;
 
       pares.push({
@@ -73,40 +187,59 @@
     return pares;
   }
 
-  function analizarDXF(contenido) {
-    const pares = leerPares(contenido);
-    const entidades = [];
-    let enEntidades = false;
+  function obtenerValor(datos, codigo, defecto = null) {
+    const encontrado = datos.find(p => p.codigo === codigo);
+    return encontrado ? encontrado.valor : defecto;
+  }
+
+  function obtenerNumero(datos, codigo, defecto = 0) {
+    return numero(obtenerValor(datos, codigo), defecto);
+  }
+
+  function extraerSecciones(pares) {
+    const secciones = {};
+    let seccion = null;
     let actual = null;
 
     function guardar() {
-      if (actual) entidades.push(actual);
+      if (actual && seccion) {
+        secciones[seccion].push(actual);
+      }
+
       actual = null;
     }
 
     for (const p of pares) {
       if (p.codigo === 0 && p.valor === "SECTION") {
         guardar();
-        enEntidades = false;
+        seccion = null;
         continue;
       }
 
-      if (p.codigo === 2 && p.valor === "ENTITIES") {
-        enEntidades = true;
+      if (p.codigo === 2 && seccion === null) {
+        seccion = p.valor;
+
+        if (!secciones[seccion]) {
+          secciones[seccion] = [];
+        }
+
         continue;
       }
 
       if (p.codigo === 0 && p.valor === "ENDSEC") {
         guardar();
-        enEntidades = false;
+        seccion = null;
         continue;
       }
 
-      if (!enEntidades) continue;
+      if (!seccion) continue;
 
       if (p.codigo === 0) {
         guardar();
-        actual = { tipo: p.valor, datos: [] };
+        actual = {
+          tipo: p.valor,
+          datos: []
+        };
       } else if (actual) {
         actual.datos.push(p);
       }
@@ -114,134 +247,432 @@
 
     guardar();
 
-    const geometria = [];
+    return secciones;
+  }
 
-    function valor(datos, codigo, defecto = 0) {
-      const encontrado = datos.find(p => p.codigo === codigo);
-      return encontrado ? numero(encontrado.valor) : defecto;
+  function analizarCapas(registros) {
+    const capas = new Map();
+
+    capas.set("0", {
+      nombre: "0",
+      color: "#343b43",
+      colorACI: 7,
+      visible: true,
+      bloqueada: false,
+      congelada: false,
+      grosor: 0.18,
+      tipoLinea: "CONTINUOUS"
+    });
+
+    for (const registro of registros || []) {
+      if (registro.tipo !== "LAYER") continue;
+
+      const d = registro.datos;
+      const nombre = obtenerValor(d, 2, "0");
+
+      const colorOriginal = obtenerNumero(d, 62, 7);
+      const congelada = (obtenerNumero(d, 70) & 1) !== 0;
+      const bloqueada = (obtenerNumero(d, 70) & 4) !== 0;
+
+      const colorTrue = obtenerValor(d, 420);
+
+      capas.set(nombre, {
+        nombre,
+        color: colorTrue !== null
+          ? "#" + numero(colorTrue).toString(16).padStart(6, "0").slice(-6)
+          : colorACI(colorOriginal),
+        colorACI: Math.abs(colorOriginal),
+        visible: colorOriginal >= 0 && !congelada,
+        bloqueada,
+        congelada,
+        grosor: obtenerNumero(d, 370, -1) / 100,
+        tipoLinea: obtenerValor(d, 6, "CONTINUOUS")
+      });
     }
 
-    function puntosPolyline(datos) {
-      const puntos = [];
-      for (let i = 0; i < datos.length; i++) {
-        if (datos[i].codigo !== 10) continue;
+    return [...capas.values()];
+  }
 
-        let y = 0;
-        for (let j = i + 1; j < datos.length; j++) {
-          if (datos[j].codigo === 20) {
-            y = numero(datos[j].valor);
-            break;
+  function leerPuntos(datos) {
+    const puntos = [];
+    let punto = null;
+
+    for (const p of datos) {
+      if (p.codigo === 10) {
+        if (punto) puntos.push(punto);
+
+        punto = {
+          x: numero(p.valor),
+          y: 0,
+          bulge: 0
+        };
+      } else if (punto && p.codigo === 20) {
+        punto.y = numero(p.valor);
+      } else if (punto && p.codigo === 42) {
+        punto.bulge = numero(p.valor);
+      }
+    }
+
+    if (punto) puntos.push(punto);
+
+    return puntos;
+  }
+
+  function interpolarArco(cx, cy, radio, inicio, fin) {
+    let diferencia = fin - inicio;
+
+    while (diferencia < 0) diferencia += Math.PI * 2;
+
+    const pasos = Math.min(
+      180,
+      Math.max(8, Math.ceil(Math.abs(diferencia) * 12))
+    );
+
+    const puntos = [];
+
+    for (let i = 0; i <= pasos; i++) {
+      const angulo = inicio + diferencia * i / pasos;
+
+      puntos.push({
+        x: cx + Math.cos(angulo) * radio,
+        y: cy + Math.sin(angulo) * radio
+      });
+    }
+
+    return puntos;
+  }
+
+  function puntosArcoBulge(a, b, bulge) {
+    if (!bulge) return [a, b];
+
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const cuerda = Math.hypot(dx, dy);
+
+    if (!cuerda) return [a, b];
+
+    const angulo = 4 * Math.atan(bulge);
+    const radio = cuerda / (2 * Math.sin(Math.abs(angulo) / 2));
+
+    const altura = cuerda / (2 * Math.tan(angulo / 2));
+
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2;
+
+    const cx = mx - dy / cuerda * altura;
+    const cy = my + dx / cuerda * altura;
+
+    const inicio = Math.atan2(a.y - cy, a.x - cx);
+
+    return interpolarArco(
+      cx,
+      cy,
+      Math.abs(radio),
+      inicio,
+      inicio + angulo
+    );
+  }
+
+  function expandirBulges(puntos, cerrada) {
+    if (puntos.length < 2) return puntos;
+
+    const salida = [];
+
+    for (let i = 0; i < puntos.length; i++) {
+      const actual = puntos[i];
+      const siguiente = puntos[(i + 1) % puntos.length];
+
+      salida.push({
+        x: actual.x,
+        y: actual.y
+      });
+
+      if (i === puntos.length - 1 && !cerrada) continue;
+
+      if (actual.bulge) {
+        const arco = puntosArcoBulge(actual, siguiente, actual.bulge);
+        salida.push(...arco.slice(1, -1));
+      }
+    }
+
+    return salida;
+  }
+
+  function estiloEntidad(datos, capas) {
+    const nombreCapa = obtenerValor(datos, 8, "0");
+    const capa = capas.get(nombreCapa) || capas.get("0");
+
+    const colorTrue = obtenerValor(datos, 420);
+    const colorEntidad = obtenerNumero(datos, 62, 256);
+
+    let color = capa.color;
+
+    if (colorTrue !== null) {
+      color = "#" + numero(colorTrue).toString(16).padStart(6, "0").slice(-6);
+    } else if (colorEntidad !== 256 && colorEntidad !== 0) {
+      color = colorACI(colorEntidad);
+    }
+
+    const grosorDXF = obtenerNumero(datos, 370, -1);
+
+    return {
+      capa: nombreCapa,
+      color,
+      grosor: grosorDXF >= 0
+        ? Math.max(0.05, grosorDXF / 100)
+        : capa.grosor > 0
+          ? capa.grosor
+          : 0.18,
+      tipoLinea: obtenerValor(datos, 6, capa.tipoLinea),
+      visible: capa.visible
+    };
+  }
+
+  function crearGeometria(tipo, datos, capas, extras = {}) {
+    return {
+      tipo,
+      ...extras,
+      ...estiloEntidad(datos, capas)
+    };
+  }
+
+  function convertirEntidad(entidad, capas) {
+    const d = entidad.datos;
+    const salida = [];
+
+    const x = obtenerNumero(d, 10);
+    const y = obtenerNumero(d, 20);
+
+    if (entidad.tipo === "LINE") {
+      salida.push(crearGeometria("line", d, capas, {
+        puntos: [
+          { x, y },
+          {
+            x: obtenerNumero(d, 11),
+            y: obtenerNumero(d, 21)
           }
-          if (datos[j].codigo === 10) break;
-        }
+        ]
+      }));
+    }
+
+    if (entidad.tipo === "POINT") {
+      salida.push(crearGeometria("point", d, capas, {
+        x,
+        y
+      }));
+    }
+
+    if (entidad.tipo === "CIRCLE") {
+      salida.push(crearGeometria("circle", d, capas, {
+        x,
+        y,
+        r: Math.abs(obtenerNumero(d, 40))
+      }));
+    }
+
+    if (entidad.tipo === "ARC") {
+      const radio = Math.abs(obtenerNumero(d, 40));
+      const inicio = obtenerNumero(d, 50) * Math.PI / 180;
+      const fin = obtenerNumero(d, 51) * Math.PI / 180;
+
+      salida.push(crearGeometria("polyline", d, capas, {
+        puntos: interpolarArco(x, y, radio, inicio, fin),
+        cerrada: false
+      }));
+    }
+
+    if (entidad.tipo === "LWPOLYLINE") {
+      const cerrada = (obtenerNumero(d, 70) & 1) !== 0;
+      const puntos = expandirBulges(leerPuntos(d), cerrada);
+
+      if (puntos.length > 1) {
+        salida.push(crearGeometria("polyline", d, capas, {
+          puntos,
+          cerrada
+        }));
+      }
+    }
+
+    if (entidad.tipo === "ELLIPSE") {
+      const centroX = x;
+      const centroY = y;
+
+      const ejeX = obtenerNumero(d, 11);
+      const ejeY = obtenerNumero(d, 21);
+      const ejeZ = obtenerNumero(d, 31);
+
+      const proporcion = Math.abs(obtenerNumero(d, 40, 1));
+      const inicio = obtenerNumero(d, 41, 0);
+      const fin = obtenerNumero(d, 42, Math.PI * 2);
+
+      let diferencia = fin - inicio;
+
+      if (diferencia <= 0) diferencia += Math.PI * 2;
+
+      const pasos = Math.min(180, Math.max(24, Math.ceil(diferencia * 30)));
+      const puntos = [];
+
+      for (let i = 0; i <= pasos; i++) {
+        const t = inicio + diferencia * i / pasos;
+        const menor = Math.sin(t) * proporcion;
 
         puntos.push({
-          x: numero(datos[i].valor),
-          y
+          x: centroX + ejeX * Math.cos(t) - ejeY * menor,
+          y: centroY + ejeX * Math.cos(t) * 0 + ejeZ * Math.cos(t) * 0 + ejeY * Math.sin(t) * proporcion + ejeY * 0
         });
+
+        puntos[puntos.length - 1].y =
+          centroY + ejeY * Math.sin(t) * proporcion;
       }
-      return puntos;
+
+      salida.push(crearGeometria("polyline", d, capas, {
+        puntos,
+        cerrada: Math.abs(diferencia - Math.PI * 2) < 0.001
+      }));
     }
 
-    for (let i = 0; i < entidades.length; i++) {
-      const entidad = entidades[i];
-      const d = entidad.datos;
+    if (entidad.tipo === "SPLINE") {
+      const puntos = leerPuntos(d).map(p => ({
+        x: p.x,
+        y: p.y
+      }));
 
-      if (entidad.tipo === "LINE") {
-        geometria.push({
-          tipo: "line",
-          puntos: [
-            { x: valor(d, 10), y: valor(d, 20) },
-            { x: valor(d, 11), y: valor(d, 21) }
-          ]
-        });
+      if (puntos.length > 1) {
+        salida.push(crearGeometria("polyline", d, capas, {
+          puntos,
+          cerrada: (obtenerNumero(d, 70) & 1) !== 0
+        }));
       }
+    }
 
-      if (entidad.tipo === "CIRCLE") {
-        geometria.push({
-          tipo: "circle",
-          x: valor(d, 10),
-          y: valor(d, 20),
-          r: Math.abs(valor(d, 40))
-        });
+    if (entidad.tipo === "TEXT" || entidad.tipo === "MTEXT") {
+      const texto = entidad.tipo === "MTEXT"
+        ? d.filter(p => p.codigo === 3 || p.codigo === 1)
+            .map(p => p.valor).join("")
+        : obtenerValor(d, 1, "");
+
+      const limpio = texto
+        .replace(/\\P/g, "\n")
+        .replace(/\\~/g, " ")
+        .replace(/\{|\}/g, "")
+        .replace(/\\[A-Za-z][^;]*;/g, "");
+
+      salida.push(crearGeometria("text", d, capas, {
+        x,
+        y,
+        alto: Math.max(0.1, obtenerNumero(d, 40, 2)),
+        texto: limpio,
+        rotacion: obtenerNumero(d, 50)
+      }));
+    }
+
+    if (entidad.tipo === "DIMENSION") {
+      const texto = obtenerValor(d, 1, "");
+
+      const etiqueta = texto && texto !== "<>"
+        ? texto
+        : "";
+
+      if (etiqueta) {
+        salida.push(crearGeometria("text", d, capas, {
+          x: obtenerNumero(d, 11),
+          y: obtenerNumero(d, 21),
+          alto: Math.max(0.1, obtenerNumero(d, 40, 2)),
+          texto: etiqueta,
+          rotacion: 0
+        }));
       }
+    }
 
-      if (entidad.tipo === "ARC") {
-        const cx = valor(d, 10);
-        const cy = valor(d, 20);
-        const r = Math.abs(valor(d, 40));
-        let inicio = valor(d, 50);
-        let fin = valor(d, 51);
+    if (
+      entidad.tipo === "SOLID" ||
+      entidad.tipo === "TRACE" ||
+      entidad.tipo === "3DFACE"
+    ) {
+      const puntos = [];
 
-        if (fin < inicio) fin += 360;
+      for (let i = 0; i < 4; i++) {
+        const px = obtenerValor(d, 10 + i);
+        const py = obtenerValor(d, 20 + i);
 
-        const puntos = [];
-        const pasos = Math.max(12, Math.ceil((fin - inicio) / 5));
-
-        for (let j = 0; j <= pasos; j++) {
-          const angulo = (inicio + (fin - inicio) * j / pasos) * Math.PI / 180;
+        if (px !== null && py !== null) {
           puntos.push({
-            x: cx + Math.cos(angulo) * r,
-            y: cy + Math.sin(angulo) * r
-          });
-        }
-
-        geometria.push({ tipo: "polyline", puntos });
-      }
-
-      if (entidad.tipo === "LWPOLYLINE") {
-        const puntos = puntosPolyline(d);
-        if (puntos.length > 1) {
-          geometria.push({
-            tipo: "polyline",
-            puntos,
-            cerrada: (valor(d, 70) & 1) !== 0
+            x: numero(px),
+            y: numero(py)
           });
         }
       }
+
+      if (puntos.length >= 3) {
+        salida.push(crearGeometria("polygon", d, capas, {
+          puntos
+        }));
+      }
+    }
+
+    return salida;
+  }
+
+  function analizarDXF(contenido) {
+    const pares = leerPares(contenido);
+    const secciones = extraerSecciones(pares);
+
+    const capas = analizarCapas(secciones.TABLES || []);
+    const mapaCapas = new Map(capas.map(c => [c.nombre, c]));
+
+    const registros = secciones.ENTITIES || [];
+    const geometria = [];
+
+    for (let i = 0; i < registros.length; i++) {
+      const entidad = registros[i];
 
       if (entidad.tipo === "POLYLINE") {
+        const datos = entidad.datos;
         const puntos = [];
 
-        while (i + 1 < entidades.length &&
-               entidades[i + 1].tipo === "VERTEX") {
-          i++;
-          const vd = entidades[i].datos;
+        while (
+          i + 1 < registros.length &&
+          registros[i + 1].tipo === "VERTEX"
+        ) {
+          const vertice = registros[++i];
+
           puntos.push({
-            x: valor(vd, 10),
-            y: valor(vd, 20)
+            x: obtenerNumero(vertice.datos, 10),
+            y: obtenerNumero(vertice.datos, 20),
+            bulge: obtenerNumero(vertice.datos, 42)
           });
         }
 
-        const cerrada = (valor(d, 70) & 1) !== 0;
+        const cerrada = (obtenerNumero(datos, 70) & 1) !== 0;
+        const expandidos = expandirBulges(puntos, cerrada);
 
-        if (puntos.length > 1) {
-          geometria.push({
-            tipo: "polyline",
-            puntos,
+        if (expandidos.length > 1) {
+          geometria.push(crearGeometria("polyline", datos, mapaCapas, {
+            puntos: expandidos,
             cerrada
-          });
+          }));
         }
+
+        continue;
       }
 
-      if (entidad.tipo === "TEXT") {
-        const texto = d.find(p => p.codigo === 1)?.valor || "";
-
-        geometria.push({
-          tipo: "text",
-          x: valor(d, 10),
-          y: valor(d, 20),
-          alto: Math.max(0.1, valor(d, 40, 2)),
-          texto
-        });
+      if (entidad.tipo === "VERTEX" || entidad.tipo === "SEQEND") {
+        continue;
       }
+
+      geometria.push(...convertirEntidad(entidad, mapaCapas));
     }
 
     if (!geometria.length) {
-      throw new Error("El DXF no contiene entidades compatibles para mostrar.");
+      throw new Error(
+        "No se encontraron entidades compatibles. Comprueba que el DXF tenga una sección ENTITIES."
+      );
     }
 
-    return geometria;
+    return {
+      geometria,
+      capas
+    };
   }
 
   function calcularLimites(geometria) {
@@ -249,7 +680,7 @@
     const ys = [];
 
     for (const g of geometria) {
-      if (g.tipo === "line" || g.tipo === "polyline") {
+      if (g.puntos) {
         for (const p of g.puntos) {
           xs.push(p.x);
           ys.push(p.y);
@@ -261,10 +692,19 @@
         ys.push(g.y - g.r, g.y + g.r);
       }
 
+      if (g.tipo === "point") {
+        xs.push(g.x);
+        ys.push(g.y);
+      }
+
       if (g.tipo === "text") {
         xs.push(g.x, g.x + g.alto * Math.max(1, g.texto.length) * 0.7);
         ys.push(g.y - g.alto, g.y + g.alto);
       }
+    }
+
+    if (!xs.length || !ys.length) {
+      throw new Error("No se pudieron calcular los límites del plano.");
     }
 
     let minX = Math.min(...xs);
@@ -272,11 +712,9 @@
     let minY = Math.min(...ys);
     let maxY = Math.max(...ys);
 
-    if (!Number.isFinite(minX)) throw new Error("Geometría DXF inválida.");
-
     const ancho = Math.max(maxX - minX, 1);
     const alto = Math.max(maxY - minY, 1);
-    const margen = Math.max(ancho, alto) * 0.07;
+    const margen = Math.max(ancho, alto) * 0.06;
 
     return {
       minX: minX - margen,
@@ -288,16 +726,36 @@
 
   function elemento(tipo, atributos) {
     const el = document.createElementNS(NS, tipo);
+
     for (const [clave, valor] of Object.entries(atributos)) {
       el.setAttribute(clave, String(valor));
     }
+
     return el;
+  }
+
+  function patronLinea(tipo) {
+    const nombre = String(tipo || "CONTINUOUS").toUpperCase();
+
+    if (nombre.includes("CENTER")) return "10 3 2 3";
+    if (nombre.includes("DASH")) return "8 4";
+    if (nombre.includes("HIDDEN")) return "4 3";
+    if (nombre.includes("DOT")) return "1 3";
+    if (nombre.includes("PHANTOM")) return "10 3 2 3 2 3";
+
+    return null;
   }
 
   function dibujar(geometria, contenedor) {
     const limites = calcularLimites(geometria);
+
     const svg = elemento("svg", {
-      viewBox: `${limites.minX} ${-limites.minY - limites.alto} ${limites.ancho} ${limites.alto}`,
+      viewBox: [
+        limites.minX,
+        -limites.minY - limites.alto,
+        limites.ancho,
+        limites.alto
+      ].join(" "),
       preserveAspectRatio: "xMidYMid meet",
       role: "img",
       "aria-label": "Dibujo técnico DXF"
@@ -309,7 +767,10 @@
       transform: "scale(1,-1)"
     });
 
-    const trazo = "#343b43";
+    const grosorBase = Math.max(
+      limites.ancho,
+      limites.alto
+    ) / 1100;
 
     for (const g of geometria) {
       let el = null;
@@ -331,46 +792,140 @@
         });
       }
 
-      if (g.tipo === "polyline") {
+      if (g.tipo === "polyline" || g.tipo === "polygon") {
         const puntos = g.puntos.map(p => `${p.x},${p.y}`).join(" ");
-        el = elemento(g.cerrada ? "polygon" : "polyline", {
-          points: puntos
+
+        el = elemento(
+          g.tipo === "polygon" || g.cerrada ? "polygon" : "polyline",
+          { points: puntos }
+        );
+      }
+
+      if (g.tipo === "point") {
+        el = elemento("circle", {
+          cx: g.x,
+          cy: g.y,
+          r: grosorBase * 2.5
         });
       }
 
       if (g.tipo === "text") {
         el = elemento("text", {
           x: g.x,
-          y: -g.y,
+          y: g.y,
           "font-size": g.alto,
-          transform: `scale(1,-1) translate(0,${-2 * g.y})`
+          "text-anchor": "start",
+          transform: `scale(1,-1) translate(0,${-2 * g.y}) rotate(${-g.rotacion} ${g.x} ${-g.y})`
         });
+
         el.textContent = g.texto;
       }
 
-      if (el) {
+      if (!el) continue;
+
+      const color = g.color || "#343b43";
+
+      el.setAttribute("stroke", color);
+      el.setAttribute("stroke-width", Math.max(
+        grosorBase,
+        (g.grosor || 0.18) * grosorBase / 0.18
+      ));
+
+      el.setAttribute("vector-effect", "non-scaling-stroke");
+
+      if (g.tipo === "polygon") {
+        el.setAttribute("fill", color);
+        el.setAttribute("fill-opacity", "0.16");
+        el.setAttribute("stroke-linejoin", "round");
+      } else {
         el.setAttribute("fill", "none");
-        el.setAttribute("stroke", trazo);
-        el.setAttribute("stroke-width", Math.max(limites.ancho, limites.alto) / 900);
-        el.setAttribute("vector-effect", "non-scaling-stroke");
-
-        if (g.tipo === "text") {
-          el.setAttribute("fill", trazo);
-          el.setAttribute("stroke", "none");
-        }
-
-        grupo.appendChild(el);
       }
+
+      if (g.tipo === "text") {
+        el.setAttribute("fill", color);
+        el.setAttribute("stroke", "none");
+      }
+
+      const patron = patronLinea(g.tipoLinea);
+
+      if (patron && g.tipo !== "text" && g.tipo !== "point") {
+        el.setAttribute("stroke-dasharray", patron);
+      }
+
+      el.dataset.cadCapa = g.capa || "0";
+
+      grupo.appendChild(el);
     }
 
     svg.appendChild(grupo);
     contenedor.replaceChildren(svg);
   }
 
- 
+  function pintarCapas() {
+    if (!modal) return;
+
+    const lista = modal.querySelector(".cad-lista-capas");
+    const total = modal.querySelector(".cad-capas-total");
+
+    lista.replaceChildren();
+
+    const fragmento = document.createDocumentFragment();
+
+    for (const capa of capasActuales) {
+      const fila = document.createElement("label");
+      fila.className = "cad-capa-fila";
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = capa.visible;
+      checkbox.disabled = capa.bloqueada || capa.congelada;
+
+      checkbox.addEventListener("change", () => {
+        capa.visible = checkbox.checked;
+        actualizarVisibilidad();
+      });
+
+      const muestra = document.createElement("span");
+      muestra.className = "cad-capa-color";
+      muestra.style.backgroundColor = capa.color;
+
+      const nombre = document.createElement("span");
+      nombre.className = "cad-capa-nombre";
+      nombre.textContent = capa.nombre;
+
+      const estado = document.createElement("span");
+      estado.className = "cad-capa-tipo";
+      estado.textContent = capa.tipoLinea === "CONTINUOUS"
+        ? ""
+        : capa.tipoLinea;
+
+      fila.append(checkbox, muestra, nombre, estado);
+      fragmento.appendChild(fila);
+    }
+
+    lista.appendChild(fragmento);
+    total.textContent = String(capasActuales.length);
+  }
+
+  function actualizarVisibilidad() {
+    if (!modal) return;
+
+    const mapa = new Map(
+      capasActuales.map(capa => [capa.nombre, capa.visible])
+    );
+
+    modal.querySelectorAll("[data-cad-capa]").forEach(el => {
+      const visible = mapa.get(el.dataset.cadCapa);
+
+      el.style.display = visible === false ? "none" : "";
+    });
+  }
+
   function abrir(nombre, contenido) {
     const vista = crearModal();
     const lienzo = vista.querySelector(".cad-lienzo");
+
+    nombreActual = nombre;
 
     vista.querySelector(".cad-nombre").textContent = nombre;
     lienzo.innerHTML = '<div class="cad-cargando">Preparando plano...</div>';
@@ -379,19 +934,40 @@
     document.body.classList.add("cad-modal-activo");
 
     try {
-      const geometria = analizarDXF(contenido);
-      dibujar(geometria, lienzo);
+      const resultado = analizarDXF(contenido);
+
+      geometriaActual = resultado.geometria;
+      capasActuales = resultado.capas;
+
+      pintarCapas();
+      dibujar(geometriaActual, lienzo);
+      actualizarVisibilidad();
+
+      const visibles = geometriaActual.filter(g => {
+        const capa = capasActuales.find(c => c.nombre === g.capa);
+        return capa ? capa.visible : true;
+      }).length;
 
       vista.querySelector(".cad-estado").textContent =
-        `${geometria.length} elementos CAD`;
+        `${geometriaActual.length} entidades · ${capasActuales.length} capas`;
+
+      vista.querySelector(".cad-coordenadas").textContent =
+        `${visibles} entidades visibles`;
+
     } catch (error) {
-      lienzo.innerHTML = "";
+      lienzo.replaceChildren();
+
       const mensaje = document.createElement("div");
       mensaje.className = "cad-error";
-      mensaje.textContent = error.message || "No se pudo interpretar este DXF.";
+      mensaje.textContent =
+        error.message || "No se pudo interpretar este DXF.";
+
       lienzo.appendChild(mensaje);
 
-      vista.querySelector(".cad-estado").textContent = "No se pudo mostrar";
+      vista.querySelector(".cad-estado").textContent =
+        "No se pudo mostrar";
+
+      vista.querySelector(".cad-coordenadas").textContent = "";
     }
   }
 
