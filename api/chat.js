@@ -1,6 +1,9 @@
 // ═══════ PLANETS AI: COFRE SECRETO (SOLO LO VE VERCEL) ═══════
 export const config = { runtime: 'edge' }; // Le dice a Vercel: "Ejecútame rápido y barato"
-import { crearMensajesGateway } from "./gateway.js";
+import {
+  crearMensajesGateway,
+  estructurarInstruccionesGateway
+} from "./gateway.js";
 import {
   ejecutarGatewaySearch,
   ejecutarGatewayExtractor,
@@ -16,6 +19,7 @@ import {
 // 1. TUS LLAVES SECRETAS (Nadie podrá verlas nunca)
 const XAI_KEY = process.env.XAI_API_KEY; 
 const GROQ_KEY = process.env.GROQ_API_KEY;
+const DEEPSEEK_KEY = process.env.DEEPSEEK_API_KEY;
 
 const SERPER_KEY =
   process.env.SERPER_API_KEY ||
@@ -635,18 +639,24 @@ FORMATO DE LISTAS Y TOPS:
 }
      
 
-      const mensajesParaGrok = crearMensajesGateway({
-        instruccionesPlaneta:
-          PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra,
+const mensajesParaGrok = crearMensajesGateway({
+  instruccionesPlaneta:
+    PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra,
 
-        instruccionesAdicionales:
-          instruccionesInvestigacionWeb,
+  instruccionesAdicionales:
+    instruccionesInvestigacionWeb,
 
-        historial,
+  historial,
 
-        mensaje: contextoWeb + mensaje
-      });
+  mensaje: contextoWeb + mensaje
+});
 
+// DeepSeek organiza las instrucciones internas de Gateway.
+mensajesParaGrok[0].content =
+  await estructurarInstruccionesGateway({
+    instrucciones: mensajesParaGrok[0].content,
+    apiKey: DEEPSEEK_KEY
+  });
       const resGrok = await fetch(
         "https://api.x.ai/v1/chat/completions",
         {
