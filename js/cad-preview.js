@@ -563,7 +563,11 @@ function convertirEntidad(entidad, capas) {
         }
       }
 
-      puntos.push(puntosControl[total]);
+     puntos.push(
+  cerrada
+    ? puntosControl[0]
+    : puntosControl[cantidad - 1]
+);
 
       salida.push(crearGeometria("polyline", d, capas, {
         puntos,
