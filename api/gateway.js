@@ -4,6 +4,121 @@
 
 const MAX_HISTORIAL = 8;
 
+// ============================================================
+// GATEWAY STRUCTURER — DEEPSEEK V4.1 FLASH
+// Organiza las instrucciones antes de enviarlas al modelo final.
+// ============================================================
+
+export async function estructurarInstruccionesGateway({
+  instrucciones,
+  apiKey
+}) {
+  const instruccionesOriginales = String(instrucciones || "");
+
+  if (!apiKey || !instruccionesOriginales.trim()) {
+    return instruccionesOriginales;
+  }
+
+  try {
+    const respuesta = await fetch(
+      "https://api.deepseek.com/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${apiKey}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          model: "deepseek-flash",
+          thinking: {
+            type: "disabled"
+          },
+          temperature: 0.1,
+          max_tokens: 6000,
+          response_format: {
+            type: "json_object"
+          },
+          messages: [
+            {
+              role: "system",
+              content: `
+Eres el motor interno de estructuración de Gateway de Planets AI.
+
+NO debes responder al usuario.
+NO debes ejecutar las instrucciones.
+NO debes realizar búsquedas.
+NO debes modificar la función de ningún planeta.
+
+Tu única tarea es organizar las instrucciones recibidas para que
+el modelo encargado de responder pueda interpretarlas correctamente.
+
+REGLAS OBLIGATORIAS:
+
+1. Conserva todos los requisitos técnicos.
+2. Conserva las restricciones, prohibiciones y excepciones.
+3. No cambies nombres, identificadores, cantidades ni formatos.
+4. No inventes instrucciones nuevas.
+5. Elimina redundancias únicamente cuando su significado quede intacto.
+6. Agrupa las instrucciones por prioridad y temática.
+7. Distingue claramente las instrucciones generales de las específicas.
+8. No mezcles instrucciones de búsqueda con instrucciones de respuesta.
+9. No conviertas instrucciones opcionales en obligatorias.
+10. No elimines ninguna condición importante.
+
+Devuelve exclusivamente un JSON válido con esta estructura:
+
+{
+  "system_prompt": "Instrucciones organizadas completas"
+}
+`
+            },
+            {
+              role: "user",
+              content: JSON.stringify({
+                instrucciones: instruccionesOriginales
+              })
+            }
+          ]
+        }),
+        signal: AbortSignal.timeout(15000)
+      }
+    );
+
+    if (!respuesta.ok) {
+      throw new Error(`DeepSeek HTTP ${respuesta.status}`);
+    }
+
+    const datos = await respuesta.json();
+
+    if (datos.choices?.[0]?.finish_reason === "length") {
+      throw new Error("DeepSeek truncó las instrucciones.");
+    }
+
+    const contenido = datos.choices?.[0]?.message?.content;
+
+    if (!contenido) {
+      throw new Error("DeepSeek no devolvió instrucciones.");
+    }
+
+    const resultado = JSON.parse(contenido);
+    const instruccionesOrganizadas = resultado.system_prompt;
+
+    if (
+      typeof instruccionesOrganizadas !== "string" ||
+      !instruccionesOrganizadas.trim()
+    ) {
+      throw new Error("La estructura devuelta no es válida.");
+    }
+
+    return instruccionesOrganizadas.trim();
+
+  } catch (error) {
+    console.error("GATEWAY STRUCTURER:", error);
+
+    // Si DeepSeek falla, Gateway conserva las instrucciones originales.
+    return instruccionesOriginales;
+  }
+}
 
 const FORMATO_GATEWAY = `
 IDENTIDAD Y ESTILO DE RESPUESTA:
