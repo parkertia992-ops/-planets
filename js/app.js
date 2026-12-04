@@ -919,7 +919,7 @@ return `<div class="md-archivo">
   ${ext === "dxf" ? `<button class="cad-vista-btn" type="button" data-file="${id}">Ver vista previa</button>` : ""}
   <button class="md-archivo-btn" type="button" data-file="${id}">⬇ Descargar</button>
 </div>`;
-
+}
 
 // ═══════ SATURNO: AUDITORÍA AUTOMÁTICA DEL PROYECTO ═══════
 function auditarProyecto(files) {
