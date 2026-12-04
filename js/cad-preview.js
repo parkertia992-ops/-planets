@@ -493,43 +493,45 @@
       }
     }
 
-    if (entidad.tipo === "ELLIPSE") {
-      const centroX = x;
-      const centroY = y;
 
-      const ejeX = obtenerNumero(d, 11);
-      const ejeY = obtenerNumero(d, 21);
-      const ejeZ = obtenerNumero(d, 31);
+if (entidad.tipo === "ELLIPSE") {
+  const centroX = x;
+  const centroY = y;
 
-      const proporcion = Math.abs(obtenerNumero(d, 40, 1));
-      const inicio = obtenerNumero(d, 41, 0);
-      const fin = obtenerNumero(d, 42, Math.PI * 2);
+  const ejeX = obtenerNumero(d, 11);
+  const ejeY = obtenerNumero(d, 21);
+  const proporcion = Math.abs(obtenerNumero(d, 40, 1));
 
-      let diferencia = fin - inicio;
+  const inicio = obtenerNumero(d, 41, 0);
+  const fin = obtenerNumero(d, 42, Math.PI * 2);
 
-      if (diferencia <= 0) diferencia += Math.PI * 2;
+  let diferencia = fin - inicio;
 
-      const pasos = Math.min(180, Math.max(24, Math.ceil(diferencia * 30)));
-      const puntos = [];
+  if (diferencia <= 0) diferencia += Math.PI * 2;
 
-      for (let i = 0; i <= pasos; i++) {
-        const t = inicio + diferencia * i / pasos;
-        const menor = Math.sin(t) * proporcion;
+  const pasos = Math.min(
+    180,
+    Math.max(24, Math.ceil(diferencia * 30))
+  );
 
-        puntos.push({
-          x: centroX + ejeX * Math.cos(t) - ejeY * menor,
-          y: centroY + ejeX * Math.cos(t) * 0 + ejeZ * Math.cos(t) * 0 + ejeY * Math.sin(t) * proporcion + ejeY * 0
-        });
+  const puntos = [];
 
-        puntos[puntos.length - 1].y =
-          centroY + ejeY * Math.sin(t) * proporcion;
-      }
+  for (let i = 0; i <= pasos; i++) {
+    const t = inicio + diferencia * i / pasos;
+    const cos = Math.cos(t);
+    const sin = Math.sin(t);
 
-      salida.push(crearGeometria("polyline", d, capas, {
-        puntos,
-        cerrada: Math.abs(diferencia - Math.PI * 2) < 0.001
-      }));
-    }
+    puntos.push({
+      x: centroX + ejeX * cos - ejeY * proporcion * sin,
+      y: centroY + ejeY * cos + ejeX * proporcion * sin
+    });
+  }
+
+  salida.push(crearGeometria("polyline", d, capas, {
+    puntos,
+    cerrada: Math.abs(diferencia - Math.PI * 2) < 0.001
+  }));
+}
 
     if (entidad.tipo === "SPLINE") {
       const puntos = leerPuntos(d).map(p => ({
@@ -584,11 +586,36 @@
       }
     }
 
-    if (
-      entidad.tipo === "SOLID" ||
-      entidad.tipo === "TRACE" ||
-      entidad.tipo === "3DFACE"
-    ) {
+   
+if (
+  entidad.tipo === "SOLID" ||
+  entidad.tipo === "TRACE" ||
+  entidad.tipo === "3DFACE"
+) {
+  const puntos = [];
+
+  for (let i = 0; i < 4; i++) {
+    const codigoX = 10 + i;
+    const codigoY = 20 + i;
+
+    const px = obtenerValor(d, codigoX);
+    const py = obtenerValor(d, codigoY);
+
+    if (px !== null && py !== null) {
+      puntos.push({
+        x: numero(px),
+        y: numero(py)
+      });
+    }
+  }
+
+  if (puntos.length >= 3) {
+    salida.push(crearGeometria("polygon", d, capas, {
+      puntos
+    }));
+  }
+}
+
       const puntos = [];
 
       for (let i = 0; i < 4; i++) {
