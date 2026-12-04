@@ -525,7 +525,9 @@ function convertirEntidad(entidad, capas) {
   }
 
   if (entidad.tipo === "SPLINE") {
-    const puntosControl = leerPuntos(d);
+    const puntosControl = leerPuntos(
+  d.filter(p => p.codigo === 10 || p.codigo === 20)
+);
 
     if (puntosControl.length >= 2) {
       const puntos = [];
@@ -624,176 +626,307 @@ function convertirEntidad(entidad, capas) {
 
   return salida;
 }
- 
+
 function convertirHatch(entidad, capas) {
   const d = entidad.datos;
-
+  const bucles = [];
   const solido = obtenerNumero(d, 70) === 1;
-  const estilo = estiloEntidad(d, capas);
   const cantidadBucles = obtenerNumero(d, 91);
 
-  let i = 0;
-  let buclesLeidos = 0;
-
-  while (i < d.length && buclesLeidos < cantidadBucles) {
-    if (d[i].codigo !== 92) {
-      i++;
-      continue;
+  function buscar(codigo, desde) {
+    for (let i = desde; i < d.length; i++) {
+      if (d[i].codigo === codigo) return i;
     }
-
-    const flags = numero(d[i].valor);
-    i++;
-
-    const puntos = [];
-    const esPolilinea = (flags & 2) !== 0;
-
-    if (esPolilinea) {
-      let cerrada = false;
-
-      while (i < d.length && d[i].codigo !== 73) i++;
-
-      if (i < d.length) {
-        cerrada = numero(d[i].valor) === 1;
-        i++;
-      }
-
-      while (i < d.length && d[i].codigo !== 93) i++;
-
-      const cantidad = i < d.length
-        ? numero(d[i++].valor)
-        : 0;
-
-      for (let v = 0; v < cantidad; v++) {
-        while (i < d.length && d[i].codigo !== 10) i++;
-
-        if (i >= d.length) break;
-
-        const x = numero(d[i++].valor);
-
-        while (i < d.length && d[i].codigo !== 20) i++;
-
-        if (i >= d.length) break;
-
-        const y = numero(d[i++].valor);
-        let bulge = 0;
-
-        if (i < d.length && d[i].codigo === 42) {
-          bulge = numero(d[i++].valor);
-        }
-
-        puntos.push({ x, y, bulge });
-      }
-
-      const expandidos = expandirBulges(puntos, cerrada);
-
-      if (expandidos.length >= 3) {
-        salida.push({
-          ...crearGeometria("hatch", d, capas, {
-            bucles: [{
-              puntos: expandidos,
-              cerrada: true
-            }],
-            solido
-          })
-        });
-      }
-    } else {
-      while (i < d.length && d[i].codigo !== 93) i++;
-
-      const cantidad = i < d.length
-        ? numero(d[i++].valor)
-        : 0;
-
-      for (let e = 0; e < cantidad; e++) {
-        while (i < d.length && d[i].codigo !== 72) i++;
-
-        if (i >= d.length) break;
-
-        const tipoArista = numero(d[i++].valor);
-
-        if (tipoArista === 1) {
-          let x1 = null;
-          let y1 = null;
-          let x2 = null;
-          let y2 = null;
-
-          while (i < d.length && d[i].codigo !== 72 && d[i].codigo !== 97) {
-            const p = d[i++];
-
-            if (p.codigo === 10) x1 = numero(p.valor);
-            if (p.codigo === 20) y1 = numero(p.valor);
-            if (p.codigo === 11) x2 = numero(p.valor);
-            if (p.codigo === 21) y2 = numero(p.valor);
-          }
-
-          if ([x1, y1, x2, y2].every(Number.isFinite)) {
-            if (!puntos.length) puntos.push({ x: x1, y: y1 });
-            puntos.push({ x: x2, y: y2 });
-          }
-        } else if (tipoArista === 2) {
-          let cx = 0;
-          let cy = 0;
-          let radio = 0;
-          let inicio = 0;
-          let fin = 0;
-          let sentidoHorario = false;
-
-          while (i < d.length && d[i].codigo !== 72 && d[i].codigo !== 97) {
-            const p = d[i++];
-
-            if (p.codigo === 10) cx = numero(p.valor);
-            if (p.codigo === 20) cy = numero(p.valor);
-            if (p.codigo === 40) radio = numero(p.valor);
-            if (p.codigo === 50) inicio = numero(p.valor) * Math.PI / 180;
-            if (p.codigo === 51) fin = numero(p.valor) * Math.PI / 180;
-            if (p.codigo === 73) sentidoHorario = numero(p.valor) === 1;
-          }
-
-          let diferencia = fin - inicio;
-
-          if (sentidoHorario) {
-            while (diferencia > 0) diferencia -= Math.PI * 2;
-          } else {
-            while (diferencia < 0) diferencia += Math.PI * 2;
-          }
-
-          const pasos = Math.max(
-            8,
-            Math.min(180, Math.ceil(Math.abs(diferencia) * 20))
-          );
-
-          for (let p = 0; p <= pasos; p++) {
-            const angulo = inicio + diferencia * p / pasos;
-
-            puntos.push({
-              x: cx + Math.cos(angulo) * radio,
-              y: cy + Math.sin(angulo) * radio
-            });
-          }
-        } else {
-          while (i < d.length && d[i].codigo !== 72 && d[i].codigo !== 97) {
-            i++;
-          }
-        }
-      }
-
-      if (puntos.length >= 3) {
-        salida.push(crearGeometria("hatch", d, capas, {
-          bucles: [{
-            puntos,
-            cerrada: true
-          }],
-          solido
-        }));
-      }
-    }
-
-    buclesLeidos++;
+    return -1;
   }
 
-  return salida;
-}
+  function unirPuntos(destino, nuevos) {
+    if (!nuevos.length) return;
 
+    let inicio = 0;
+
+    if (destino.length) {
+      const ultimo = destino[destino.length - 1];
+      const primero = nuevos[0];
+
+      const distancia = Math.hypot(
+        ultimo.x - primero.x,
+        ultimo.y - primero.y
+      );
+
+      if (distancia < 0.000001) inicio = 1;
+    }
+
+    destino.push(...nuevos.slice(inicio));
+  }
+
+  function arco(cx, cy, radio, inicio, fin, sentidoCCW) {
+    let diferencia = fin - inicio;
+
+    if (sentidoCCW) {
+      while (diferencia < 0) diferencia += Math.PI * 2;
+    } else {
+      while (diferencia > 0) diferencia -= Math.PI * 2;
+    }
+
+    const pasos = Math.max(
+      8,
+      Math.min(360, Math.ceil(Math.abs(diferencia) * 24))
+    );
+
+    const puntos = [];
+
+    for (let i = 0; i <= pasos; i++) {
+      const angulo = inicio + diferencia * i / pasos;
+
+      puntos.push({
+        x: cx + Math.cos(angulo) * radio,
+        y: cy + Math.sin(angulo) * radio
+      });
+    }
+
+    return puntos;
+  }
+
+  function leerArista(tipo, datos) {
+    if (tipo === 1) {
+      const x1 = obtenerNumero(datos, 10, NaN);
+      const y1 = obtenerNumero(datos, 20, NaN);
+      const x2 = obtenerNumero(datos, 11, NaN);
+      const y2 = obtenerNumero(datos, 21, NaN);
+
+      if (![x1, y1, x2, y2].every(Number.isFinite)) return [];
+
+      return [
+        { x: x1, y: y1 },
+        { x: x2, y: y2 }
+      ];
+    }
+
+    if (tipo === 2) {
+      const cx = obtenerNumero(datos, 10);
+      const cy = obtenerNumero(datos, 20);
+      const radio = Math.abs(obtenerNumero(datos, 40));
+      const inicio = obtenerNumero(datos, 50) * Math.PI / 180;
+      const fin = obtenerNumero(datos, 51) * Math.PI / 180;
+      const sentidoCCW = obtenerNumero(datos, 73, 1) === 1;
+
+      if (!radio) return [];
+
+      return arco(cx, cy, radio, inicio, fin, sentidoCCW);
+    }
+
+    if (tipo === 3) {
+      const cx = obtenerNumero(datos, 10);
+      const cy = obtenerNumero(datos, 20);
+      const ejeX = obtenerNumero(datos, 11);
+      const ejeY = obtenerNumero(datos, 21);
+      const proporcion = Math.abs(obtenerNumero(datos, 40, 1));
+      const inicio = obtenerNumero(datos, 50);
+      const fin = obtenerNumero(datos, 51);
+      const sentidoCCW = obtenerNumero(datos, 73, 1) === 1;
+
+      let diferencia = fin - inicio;
+
+      if (sentidoCCW) {
+        while (diferencia < 0) diferencia += Math.PI * 2;
+      } else {
+        while (diferencia > 0) diferencia -= Math.PI * 2;
+      }
+
+      const pasos = Math.max(
+        12,
+        Math.min(360, Math.ceil(Math.abs(diferencia) * 24))
+      );
+
+      const puntos = [];
+
+      for (let i = 0; i <= pasos; i++) {
+        const t = inicio + diferencia * i / pasos;
+
+        puntos.push({
+          x: cx + ejeX * Math.cos(t) -
+            ejeY * proporcion * Math.sin(t),
+          y: cy + ejeY * Math.cos(t) +
+            ejeX * proporcion * Math.sin(t)
+        });
+      }
+
+      return puntos;
+    }
+
+    if (tipo === 4) {
+      const controles = leerPuntos(datos);
+
+      if (controles.length < 2) return [];
+
+      const puntos = [];
+      const cantidad = controles.length;
+
+      for (let i = 0; i < cantidad - 1; i++) {
+        const p0 = controles[Math.max(0, i - 1)];
+        const p1 = controles[i];
+        const p2 = controles[i + 1];
+        const p3 = controles[Math.min(cantidad - 1, i + 2)];
+
+        for (let j = 0; j < 16; j++) {
+          const t = j / 16;
+          const t2 = t * t;
+          const t3 = t2 * t;
+
+          puntos.push({
+            x: 0.5 * (
+              2 * p1.x +
+              (-p0.x + p2.x) * t +
+              (2*p0.x - 5*p1.x + 4*p2.x - p3.x) * t2 +
+              (-p0.x + 3*p1.x - 3*p2.x + p3.x) * t3
+            ),
+            y: 0.5 * (
+              2 * p1.y +
+              (-p0.y + p2.y) * t +
+              (2*p0.y - 5*p1.y + 4*p2.y - p3.y) * t2 +
+              (-p0.y + 3*p1.y - 3*p2.y + p3.y) * t3
+            )
+          });
+        }
+      }
+
+      puntos.push(controles[cantidad - 1]);
+
+      return puntos;
+    }
+
+    return [];
+  }
+
+  let indice = 0;
+  let leidos = 0;
+
+  while (indice < d.length && leidos < cantidadBucles) {
+    const inicioBucle = buscar(92, indice);
+
+    if (inicioBucle < 0) break;
+
+    const flags = numero(d[inicioBucle].valor);
+    const esPolilinea = (flags & 2) !== 0;
+
+    indice = inicioBucle + 1;
+
+    const puntos = [];
+
+    if (esPolilinea) {
+      const indiceCierre = buscar(73, indice);
+      const cerrada = indiceCierre >= 0 &&
+        numero(d[indiceCierre].valor) === 1;
+
+      const indiceCantidad = buscar(93, indice);
+
+      if (indiceCantidad < 0) {
+        leidos++;
+        continue;
+      }
+
+      const cantidad = numero(d[indiceCantidad].valor);
+      indice = indiceCantidad + 1;
+
+      const vertices = [];
+
+      while (indice < d.length && vertices.length < cantidad) {
+        const indiceX = buscar(10, indice);
+        if (indiceX < 0) break;
+
+        const indiceY = buscar(20, indiceX + 1);
+        if (indiceY < 0) break;
+
+        const x = numero(d[indiceX].valor);
+        const y = numero(d[indiceY].valor);
+
+        let bulge = 0;
+        let siguiente = indiceY + 1;
+
+        if (d[siguiente] && d[siguiente].codigo === 42) {
+          bulge = numero(d[siguiente].valor);
+          siguiente++;
+        }
+
+        vertices.push({ x, y, bulge });
+        indice = siguiente;
+      }
+
+      const expandidos = expandirBulges(vertices, cerrada);
+
+      if (expandidos.length >= 3) {
+        puntos.push(...expandidos);
+      }
+    } else {
+      const indiceCantidad = buscar(93, indice);
+
+      if (indiceCantidad < 0) {
+        leidos++;
+        continue;
+      }
+
+      const cantidadAristas = numero(d[indiceCantidad].valor);
+      indice = indiceCantidad + 1;
+
+      for (let e = 0; e < cantidadAristas; e++) {
+        const indiceTipo = buscar(72, indice);
+
+        if (indiceTipo < 0) break;
+
+        const siguienteBucle = buscar(92, indiceTipo + 1);
+        const siguientePatron = buscar(75, indiceTipo + 1);
+        const siguienteCantidad = buscar(97, indiceTipo + 1);
+
+        let finArista = d.length;
+
+        for (const candidato of [
+          siguienteBucle,
+          siguientePatron,
+          siguienteCantidad
+        ]) {
+          if (candidato >= 0 && candidato < finArista) {
+            finArista = candidato;
+          }
+        }
+
+        const tipo = numero(d[indiceTipo].valor);
+        const datosArista = d.slice(indiceTipo + 1, finArista);
+        const puntosArista = leerArista(tipo, datosArista);
+
+        unirPuntos(puntos, puntosArista);
+
+        indice = finArista;
+
+        if (indice >= d.length || d[indice].codigo !== 72) {
+          const siguiente = buscar(72, indice);
+          if (siguiente < 0) break;
+          indice = siguiente;
+        }
+      }
+    }
+
+    if (puntos.length >= 3) {
+      bucles.push({
+        puntos,
+        cerrada: true,
+        flags
+      });
+    }
+
+    leidos++;
+  }
+
+  if (!bucles.length) return [];
+
+  return [
+    crearGeometria("hatch", d, capas, {
+      bucles,
+      solido,
+      patron: null
+    })
+  ];
+}
 
   function transformarGeometria(g, matriz) {
     const transformarPunto = p => {
@@ -1146,9 +1279,10 @@ for (let geometria of geometrías) {
     for (const g of geometria) {
       let el = null;
 
+
 if (g.tipo === "hatch") {
   const dPath = g.bucles.map(bucle => {
-    if (!bucle.puntos.length) return "";
+    if (!bucle.puntos || !bucle.puntos.length) return "";
 
     const primero = bucle.puntos[0];
 
