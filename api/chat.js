@@ -415,12 +415,15 @@ CONTROL DE RESPUESTA:
 
             await liberarReserva(reservaId);
             reservaId = null;
- controller.enqueue(
+            controller.enqueue(
               cadEncoder.encode(
-                \`data: \${JSON.stringify({
+                `data: ${JSON.stringify({
                   planetsError:
-                    \`Grok CAD rechazó la solicitud (HTTP \${respuestaGrok.status}). \${detalle.slice(0, 300)}\`
-                })}\\n\\n\`
+                    "Grok CAD rechazó la solicitud (HTTP " +
+                    respuestaGrok.status +
+                    "). " +
+                    detalle.slice(0, 300)
+                })}\n\n`
               )
             );
 
