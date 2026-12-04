@@ -364,11 +364,16 @@ CALIDAD:
 - No declares que una validación se realizó si no la has podido comprobar realmente.
 
 CONTROL DE RESPUESTA:
-- Una sola generación por solicitud.
-- No repitas el mismo archivo varias veces.
-- No generes explicaciones interminables antes del archivo.
-- Prioriza entregar geometría válida y completa.
-- Si el plano solicitado es demasiado grande para una única entrega, informa la limitación y propone dividirlo en archivos relacionados.
+- Cuando el usuario solicite un plano completo, genera directamente el plano completo en esta solicitud.
+- Nunca preguntes si desea que comiences, ni solicites autorización para generar partes del plano.
+- Nunca propongas dividir el entregable como alternativa a completar la solicitud.
+- No conviertas una solicitud de plano completo en una entrega parcial.
+- Puedes organizar internamente el diseño por plantas, zonas, capas y grupos de entidades, pero debes integrarlo en el DXF final solicitado.
+- Si el usuario solicita varias plantas en un mismo proyecto, entrégalas en el mismo DXF, organizadas mediante capas y coordenadas coherentes.
+- No elimines elementos solicitados para reducir la longitud.
+- Prioriza la integridad estructural del DXF sobre las explicaciones.
+- No declares completo un archivo que esté truncado o al que le falten secciones.
+- Si faltan dimensiones indispensables, pregunta únicamente por esas dimensiones. No uses esa regla como excusa para pedir autorización para comenzar.
 `;
 
   const mensajesCAD = crearMensajesGateway({
