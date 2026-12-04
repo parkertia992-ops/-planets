@@ -857,11 +857,6 @@ if (g.bucles) {
     }
   }
 }
-
-        for (const p of g.puntos) {
-          xs.push(p.x);
-          ys.push(p.y);
-        }
       }
 
       if (g.tipo === "circle") {
