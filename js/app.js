@@ -1282,8 +1282,22 @@ function pintarAdjuntosEnBurbuja(burbuja, adjuntos = []) {
 // GATEWAY SEARCH — VISUALIZADOR DE FUENTES
 // ═══════════════════════════════════════════
 
+
+function esSolicitudCADSaturno(texto) {
+  if (clavePlaneta() !== "saturno") return false;
+
+  const normalizada = String(texto || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+  return /\b(cad|dxf|autocad|plano|planos|arquitectura|arquitectonico|arquitectonica|interiorismo|fachada|elevacion|seccion|corte arquitectonico|dibujo tecnico|diseno tecnico|planta arquitectonica)\b/i.test(normalizada);
+}
+
 function debeMostrarInvestigacion(texto, adjuntos = []) {
   if (adjuntos.length > 0) return false;
+
+  if (esSolicitudCADSaturno(texto)) return false;
 
   const consulta = String(texto || "").trim();
   const normalizada = consulta.toLowerCase();
@@ -1296,6 +1310,7 @@ function debeMostrarInvestigacion(texto, adjuntos = []) {
 
   return consulta.length > 0 && !esSaludo && !esTareaLocal;
 }
+
 
 
 function crearVisualizadorFuentes() {
@@ -1666,7 +1681,9 @@ let streamCompleto = false;
 let imagenesGateway = [];
   try {
     // 1. Si la pregunta necesita libros de referencia, los trae
-    const links = elegirLibros(text);
+    const links = esSolicitudCADSaturno(text)
+  ? []
+  : elegirLibros(text);
     let contexto = "";
     if (links.length > 0) {
       contexto = await leerPaginas(links);
