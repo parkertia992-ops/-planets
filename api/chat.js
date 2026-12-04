@@ -171,8 +171,9 @@ ESTILO EDITORIAL OBLIGATORIO:
 `;
 
 // 3. EL CEREBRO CENTRAL (Recibe petición del navegador -> Responde con Grok)
-let reservaId = null;
 export default async function handler(req) {
+  let reservaId = null;
+
   if (req.method !== 'POST') return new Response('Solo POST', { status: 405 });
 
   try {
@@ -282,6 +283,220 @@ reservaId = reserva.reserva_id;
 
    
   
+// ═══════════════════════════════════════════════
+// SATURNO CAD — GROK 4.3
+// Ruta exclusiva para planos y dibujos técnicos.
+// Una llamada, sin búsqueda web y sin reintentos.
+// ═══════════════════════════════════════════════
+
+const textoCAD = mensaje
+  .normalize("NFD")
+  .replace(/[\u0300-\u036f]/g, "")
+  .toLowerCase();
+
+const esCADSaturno =
+  planeta === "saturno" &&
+  /\b(cad|dxf|autocad|plano|planos|arquitectura|arquitectonico|arquitectonica|interiorismo|fachada|elevacion|seccion|corte arquitectonico|dibujo tecnico|diseno tecnico|planta arquitectonica)\b/i.test(textoCAD);
+
+if (esCADSaturno) {
+
+  if (!XAI_KEY) {
+    await liberarReserva(reservaId);
+    reservaId = null;
+
+    return new Response(JSON.stringify({
+      error: "xai_key_missing",
+      msg: "Saturno CAD no está disponible: falta configurar XAI_API_KEY."
+    }), {
+      status: 503,
+      headers: { "Content-Type": "application/json" }
+    });
+  }
+
+  const historialCAD = Array.isArray(historial)
+    ? historial
+        .filter(item =>
+          item &&
+          ["user", "assistant"].includes(item.role) &&
+          typeof item.content === "string"
+        )
+        .slice(-4)
+        .map(item => ({
+          role: item.role,
+          content: item.content.slice(-5000)
+        }))
+    : [];
+
+  const instruccionesCAD = `
+Eres el motor CAD profesional de Saturno, especializado en dibujo técnico y documentación arquitectónica.
+
+OBJETIVO:
+Generar planos CAD reales, técnicamente coherentes y utilizables en AutoCAD. No sustituyas geometría CAD por imágenes, SVG ni descripciones.
+
+FORMATO:
+- Entrega archivos DXF ASCII compatibles con AutoCAD.
+- Utiliza DXF R2000 / AC1015.
+- Cada archivo debe usar exactamente el formato:
+[[ARCHIVO: nombre_descriptivo.dxf]]
+\`\`\`dxf
+[CONTENIDO DXF COMPLETO]
+\`\`\`
+[[FIN]]
+- No omitas secciones necesarias del archivo.
+- No inventes medidas que el usuario no haya proporcionado.
+- Si faltan dimensiones indispensables, pregunta únicamente por ellas.
+
+ESTRUCTURA CAD:
+- Utiliza capas diferenciadas y correctamente declaradas.
+- Incluye nombres de capas coherentes: A-WALL, A-DOOR, A-WIND, A-FURN, A-DIMS, A-TEXT, A-HATCH, A-AXIS y A-AREA cuando correspondan.
+- Asigna colores ACI, tipos de línea y grosores adecuados.
+- Configura unidades y escala de dibujo coherentes.
+- Separa estructura, mobiliario, anotaciones, cotas y elementos auxiliares.
+- Utiliza entidades DXF apropiadas: LINE, LWPOLYLINE, POLYLINE, ARC, CIRCLE, TEXT, MTEXT, SOLID y HATCH cuando correspondan.
+- Utiliza bloques para símbolos y elementos repetidos cuando sea apropiado.
+- Evita geometrías duplicadas, coordenadas incoherentes y contornos abiertos que deban estar cerrados.
+
+CALIDAD:
+- Respeta las proporciones y relaciones geométricas.
+- Organiza el plano para que pueda editarse por capas.
+- Incluye cotas, rótulos y referencias cuando sean necesarios.
+- Comprueba la coherencia de coordenadas, cierres y estructura DXF antes de entregar.
+- No declares que una validación se realizó si no la has podido comprobar realmente.
+
+CONTROL DE RESPUESTA:
+- Una sola generación por solicitud.
+- No repitas el mismo archivo varias veces.
+- No generes explicaciones interminables antes del archivo.
+- Prioriza entregar geometría válida y completa.
+- Si el plano solicitado es demasiado grande para una única entrega, informa la limitación y propone dividirlo en archivos relacionados.
+`;
+
+  const mensajesCAD = crearMensajesGateway({
+    instruccionesPlaneta: instruccionesCAD,
+    historial: historialCAD,
+    mensaje: mensaje.slice(0, 16000)
+  });
+
+  let cadAbortController = null;
+  let lectorCAD = null;
+
+  const streamCAD = new ReadableStream({
+    start(controller) {
+      (async () => {
+        const cadEncoder = new TextEncoder();
+        cadAbortController = new AbortController();
+
+        const timeoutCAD = setTimeout(() => {
+          cadAbortController.abort();
+        }, 270000);
+
+        try {
+          const respuestaGrok = await fetch(
+            "https://api.x.ai/v1/chat/completions",
+            {
+              method: "POST",
+              headers: {
+                "Authorization": \`Bearer \${XAI_KEY}\`,
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({
+                model: "grok-4.3",
+                messages: mensajesCAD,
+                stream: true,
+                temperature: 0.15,
+                max_tokens: 6000
+              }),
+              signal: cadAbortController.signal
+            }
+          );
+
+          if (!respuestaGrok.ok) {
+            const detalle = await respuestaGrok.text().catch(() => "");
+
+            await liberarReserva(reservaId);
+            reservaId = null;
+
+            controller.enqueue(
+              cadEncoder.encode(
+                \`data: \${JSON.stringify({
+                  planetsError:
+                    \`Grok CAD rechazó la solicitud (HTTP \${respuestaGrok.status}). \${detalle.slice(0, 300)}\`
+                })}\\n\\n\`
+              )
+            );
+
+            controller.close();
+            return;
+          }
+
+          if (!respuestaGrok.body) {
+            throw new Error("Grok no devolvió un flujo de respuesta.");
+          }
+
+          const streamContabilizado = contabilizarStream(
+            respuestaGrok.body,
+            reservaId
+          );
+
+          lectorCAD = streamContabilizado.getReader();
+
+          while (true) {
+            const { done, value } = await lectorCAD.read();
+
+            if (done) break;
+
+            controller.enqueue(value);
+          }
+
+          controller.close();
+
+        } catch (error) {
+          console.error("SATURNO CAD:", error);
+
+          if (!lectorCAD) {
+            await liberarReserva(reservaId).catch(() => {});
+            reservaId = null;
+          }
+
+          controller.enqueue(
+            cadEncoder.encode(
+              \`data: \${JSON.stringify({
+                planetsError: error.name === "AbortError"
+                  ? "La generación CAD superó el límite de tiempo."
+                  : "No se pudo completar la generación CAD."
+              })}\\n\\n\`
+            )
+          );
+
+          controller.close();
+
+        } finally {
+          clearTimeout(timeoutCAD);
+        }
+      })();
+    },
+
+    async cancel(reason) {
+      cadAbortController?.abort(reason);
+
+      if (lectorCAD) {
+        await lectorCAD.cancel(reason).catch(() => {});
+      } else {
+        await liberarReserva(reservaId).catch(() => {});
+      }
+    }
+  });
+
+  return new Response(streamCAD, {
+    headers: {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      "Connection": "keep-alive",
+      "X-Accel-Buffering": "no"
+    }
+  });
+}
+
 
           // --- RUTA QWEN: multi-imágenes (hasta 5) + multi-links, todo en un mensaje ---
     
