@@ -909,8 +909,17 @@ dxf: "📐", dwg: "📐",
   };
   const icono = iconos[ext] || "📄";
   const badge = f.cortado ? `<span class="md-archivo-cortado">⚠ cortado</span>` : "";
-  return `<div class="md-archivo"><span class="md-archivo-icono">${icono}</span><div class="md-archivo-info"><span class="md-archivo-nombre">${f.nombre}</span><span class="md-archivo-meta">${ext.toUpperCase()} · ${kb} KB ${badge}</span></div><button class="md-archivo-btn" type="button" data-file="${id}">⬇ Descargar</button></div>`;
-}
+
+return `<div class="md-archivo">
+  <span class="md-archivo-icono">${icono}</span>
+  <div class="md-archivo-info">
+    <span class="md-archivo-nombre">${f.nombre}</span>
+    <span class="md-archivo-meta">${ext.toUpperCase()} · ${kb} KB ${badge}</span>
+  </div>
+  ${ext === "dxf" ? `<button class="cad-vista-btn" type="button" data-file="${id}">Ver vista previa</button>` : ""}
+  <button class="md-archivo-btn" type="button" data-file="${id}">⬇ Descargar</button>
+</div>`;
+
 
 // ═══════ SATURNO: AUDITORÍA AUTOMÁTICA DEL PROYECTO ═══════
 function auditarProyecto(files) {
@@ -964,7 +973,23 @@ return `<div class="md-auditoria ok"><span class="aud-icono">✓</span><div><str
 }
 
 // Descarga real con feedback (delegado, junto al listener de Copiar)
+
 chat.addEventListener("click", (e) => {
+  const btn = e.target.closest(".cad-vista-btn");
+  if (!btn) return;
+
+  const archivo = archivosGenerados[btn.dataset.file];
+  if (!archivo) return;
+
+  if (window.PlanetsCADPreview) {
+    window.PlanetsCADPreview.abrir(
+      archivo.nombre,
+      archivo.codigo
+    );
+  }
+});
+
+  chat.addEventListener("click", (e) => {
   const btn = e.target.closest(".md-archivo-btn");
   if (!btn) return;
   const f = archivosGenerados[btn.dataset.file];
