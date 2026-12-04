@@ -1846,8 +1846,7 @@ messages.push({
 
   } catch (err) {
    aiDiv.classList.remove("cargando");
-
-if (fuentesWidget) {
+if (typeof fuentesWidget !== "undefined" && fuentesWidget) {
 
   fuentesWidget.remove();
 
