@@ -460,15 +460,14 @@ CONTROL DE RESPUESTA:
             reservaId = null;
           }
 controller.enqueue(
-            cadEncoder.encode(
-              \`data: \${JSON.stringify({
-                planetsError: error.name === "AbortError"
-                  ? "La generación CAD superó el límite de tiempo."
-                  : "No se pudo completar la generación CAD."
-              })}\\n\\n\`
-            )
-          );
-
+  cadEncoder.encode(
+    `data: ${JSON.stringify({
+      planetsError: error.name === "AbortError"
+        ? "La generación CAD superó el límite de tiempo."
+        : "No se pudo completar la generación CAD."
+    })}\n\n`
+  )
+);
           controller.close();
 
         } finally {
