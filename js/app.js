@@ -905,6 +905,7 @@ function tarjetaArchivo(f) {
     go: "🐹", rs: "🦀", php: "🐘", rb: "💎", sql: "🗄️",
     sh: "🖥️", bash: "🖥️", md: "📝", txt: "📄", yml: "🧾", yaml: "🧾",
     gd: "🎮", tscn: "🎬", tres: "🧱", godot: "⚙️", cfg: "🔧", svg: "🖼️",
+dxf: "📐", dwg: "📐",
   };
   const icono = iconos[ext] || "📄";
   const badge = f.cortado ? `<span class="md-archivo-cortado">⚠ cortado</span>` : "";
