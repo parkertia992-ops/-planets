@@ -24,7 +24,7 @@
         </div>
         <footer class="cad-pie">
           <span class="cad-estado">Archivo DXF</span>
-          <button class="cad-ajustar" type="button">Ajustar plano</button>
+          
         </footer>
       </div>
     `;
@@ -32,7 +32,7 @@
     document.body.appendChild(modal);
 
     modal.querySelector(".cad-cerrar").addEventListener("click", cerrar);
-    modal.querySelector(".cad-ajustar").addEventListener("click", ajustar);
+   
 
     modal.addEventListener("click", e => {
       if (e.target === modal) cerrar();
@@ -367,11 +367,7 @@
     contenedor.replaceChildren(svg);
   }
 
-  function ajustar() {
-    const svg = modal?.querySelector(".cad-svg");
-    if (svg) svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
-  }
-
+ 
   function abrir(nombre, contenido) {
     const vista = crearModal();
     const lienzo = vista.querySelector(".cad-lienzo");
