@@ -396,7 +396,7 @@ CONTROL DE RESPUESTA:
             {
               method: "POST",
               headers: {
-                "Authorization": `Bearer ${XAI_KEY}`,
+                   "Authorization": \`Bearer \${XAI_KEY}\`,
                 "Content-Type": "application/json"
               },
               body: JSON.stringify({
@@ -415,14 +415,14 @@ CONTROL DE RESPUESTA:
 
             await liberarReserva(reservaId);
             reservaId = null;
-controller.enqueue(
-  cadEncoder.encode(
-    `data: ${JSON.stringify({
-      planetsError:
-        `Grok CAD rechazó la solicitud (HTTP ${respuestaGrok.status}). ${detalle.slice(0, 300)}`
-    })}\n\n`
-  )
-);
+ controller.enqueue(
+              cadEncoder.encode(
+                \`data: \${JSON.stringify({
+                  planetsError:
+                    \`Grok CAD rechazó la solicitud (HTTP \${respuestaGrok.status}). \${detalle.slice(0, 300)}\`
+                })}\\n\\n\`
+              )
+            );
 
             controller.close();
             return;
@@ -457,14 +457,14 @@ controller.enqueue(
             reservaId = null;
           }
 controller.enqueue(
-  cadEncoder.encode(
-    `data: ${JSON.stringify({
-      planetsError: error.name === "AbortError"
-        ? "La generación CAD superó el límite de tiempo."
-        : "No se pudo completar la generación CAD."
-    })}\n\n`
-  )
-);
+            cadEncoder.encode(
+              \`data: \${JSON.stringify({
+                planetsError: error.name === "AbortError"
+                  ? "La generación CAD superó el límite de tiempo."
+                  : "No se pudo completar la generación CAD."
+              })}\\n\\n\`
+            )
+          );
 
           controller.close();
 
