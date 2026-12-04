@@ -3996,6 +3996,175 @@ textarea,
   box-shadow: 0 15px 60px rgba(0,0,0,.2);
 }
 
+/* ═══════════════════════════════════════
+   SATURNO CAD — CAPAS Y VISUALIZACIÓN
+═══════════════════════════════════════ */
+
+.cad-contenido {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.cad-panel-capas {
+  width: 205px;
+  min-width: 175px;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #e5e5e5;
+  background: #fff;
+  overflow: hidden;
+}
+
+.cad-capas-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 13px 12px 9px;
+}
+
+.cad-capas-cabecera strong {
+  color: #333;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.cad-capas-total {
+  color: #777;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cad-capas-acciones {
+  display: flex;
+  gap: 5px;
+  padding: 0 9px 10px;
+}
+
+.cad-capas-acciones button {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 4px;
+  border: 1px solid #e5e5e5;
+  border-radius: 5px;
+  background: #f7f7f7;
+  color: #555;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.cad-capas-acciones button:hover {
+  background: #ededed;
+}
+
+.cad-lista-capas {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 3px 7px 10px;
+}
+
+.cad-capa-fila {
+  min-height: 31px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 5px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.cad-capa-fila:hover {
+  background: #f4f4f4;
+}
+
+.cad-capa-fila input {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: #555;
+  flex-shrink: 0;
+}
+
+.cad-capa-color {
+  width: 10px;
+  height: 10px;
+  border: 1px solid rgba(0,0,0,.16);
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.cad-capa-nombre {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: #454545;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cad-capa-tipo {
+  max-width: 55px;
+  overflow: hidden;
+  color: #999;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cad-lienzo {
+  flex: 1;
+  min-width: 0;
+}
+
+.cad-coordenadas {
+  color: #888;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+  .cad-contenido {
+    flex-direction: column;
+  }
+
+  .cad-panel-capas {
+    width: 100%;
+    min-width: 0;
+    max-height: 145px;
+    flex-shrink: 0;
+    border-right: 0;
+    border-bottom: 1px solid #e5e5e5;
+  }
+
+  .cad-capas-cabecera {
+    padding: 7px 10px 5px;
+  }
+
+  .cad-capas-acciones {
+    padding-bottom: 5px;
+  }
+
+  .cad-lista-capas {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 2px 8px 7px;
+  }
+
+  .cad-capa-fila {
+    min-width: 125px;
+    flex-shrink: 0;
+  }
+
+  .cad-lienzo {
+    min-height: 0;
+  }
+}
+
 .cad-cabecera,
 .cad-pie {
   display: flex;
