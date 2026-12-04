@@ -437,151 +437,175 @@
   }
 
  
-  function convertirEntidad(entidad, capas) {
-    const d = entidad.datos;
-    const salida = [];
-    const x = obtenerNumero(d, 10);
-    const y = obtenerNumero(d, 20);
+function convertirHatch(entidad, capas) {
+  const d = entidad.datos;
+  const salida = [];
+  const solido = obtenerNumero(d, 70) === 1;
+  const estilo = estiloEntidad(d, capas);
+  const cantidadBucles = obtenerNumero(d, 91);
 
-    if (entidad.tipo === "LINE") {
-      salida.push(crearGeometria("line", d, capas, {
-        puntos: [
-          { x, y },
-          { x: obtenerNumero(d, 11), y: obtenerNumero(d, 21) }
-        ]
-      }));
+  let i = 0;
+  let buclesLeidos = 0;
+
+  while (i < d.length && buclesLeidos < cantidadBucles) {
+    if (d[i].codigo !== 92) {
+      i++;
+      continue;
     }
 
-    if (entidad.tipo === "POINT") {
-      salida.push(crearGeometria("point", d, capas, { x, y }));
-    }
+    const flags = numero(d[i].valor);
+    i++;
 
-    if (entidad.tipo === "CIRCLE") {
-      salida.push(crearGeometria("circle", d, capas, {
-        x, y, r: Math.abs(obtenerNumero(d, 40))
-      }));
-    }
+    const puntos = [];
+    const esPolilinea = (flags & 2) !== 0;
 
-    if (entidad.tipo === "ARC") {
-      const radio = Math.abs(obtenerNumero(d, 40));
-      const inicio = obtenerNumero(d, 50) * Math.PI / 180;
-      const fin = obtenerNumero(d, 51) * Math.PI / 180;
+    if (esPolilinea) {
+      let cerrada = false;
 
-      salida.push(crearGeometria("polyline", d, capas, {
-        puntos: interpolarArco(x, y, radio, inicio, fin),
-        cerrada: false
-      }));
-    }
+      while (i < d.length && d[i].codigo !== 73) i++;
 
-    if (entidad.tipo === "LWPOLYLINE") {
-      const cerrada = (obtenerNumero(d, 70) & 1) !== 0;
-      const puntos = expandirBulges(leerPuntos(d), cerrada);
-
-      if (puntos.length > 1) {
-        salida.push(crearGeometria("polyline", d, capas, {
-          puntos, cerrada
-        }));
+      if (i < d.length) {
+        cerrada = numero(d[i].valor) === 1;
+        i++;
       }
-    }
 
-    if (entidad.tipo === "ELLIPSE") {
-      const ejeX = obtenerNumero(d, 11);
-      const ejeY = obtenerNumero(d, 21);
-      const proporcion = Math.abs(obtenerNumero(d, 40, 1));
-      const inicio = obtenerNumero(d, 41, 0);
-      const fin = obtenerNumero(d, 42, Math.PI * 2);
-      let diferencia = fin - inicio;
+      while (i < d.length && d[i].codigo !== 93) i++;
 
-      if (diferencia <= 0) diferencia += Math.PI * 2;
+      const cantidad = i < d.length
+        ? numero(d[i++].valor)
+        : 0;
 
-      const pasos = Math.min(240, Math.max(24, Math.ceil(diferencia * 30)));
-      const puntos = [];
+      for (let v = 0; v < cantidad; v++) {
+        while (i < d.length && d[i].codigo !== 10) i++;
 
-      for (let i = 0; i <= pasos; i++) {
-        const t = inicio + diferencia * i / pasos;
-        const cos = Math.cos(t);
-        const sin = Math.sin(t);
+        if (i >= d.length) break;
 
-        puntos.push({
-          x: x + ejeX * cos - ejeY * proporcion * sin,
-          y: y + ejeY * cos + ejeX * proporcion * sin
+        const x = numero(d[i++].valor);
+
+        while (i < d.length && d[i].codigo !== 20) i++;
+
+        if (i >= d.length) break;
+
+        const y = numero(d[i++].valor);
+        let bulge = 0;
+
+        if (i < d.length && d[i].codigo === 42) {
+          bulge = numero(d[i++].valor);
+        }
+
+        puntos.push({ x, y, bulge });
+      }
+
+      const expandidos = expandirBulges(puntos, cerrada);
+
+      if (expandidos.length >= 3) {
+        salida.push({
+          ...crearGeometria("hatch", d, capas, {
+            bucles: [{
+              puntos: expandidos,
+              cerrada: true
+            }],
+            solido
+          })
         });
       }
+    } else {
+      while (i < d.length && d[i].codigo !== 93) i++;
 
-      salida.push(crearGeometria("polyline", d, capas, {
-        puntos,
-        cerrada: Math.abs(diferencia - Math.PI * 2) < 0.001
-      }));
-    }
+      const cantidad = i < d.length
+        ? numero(d[i++].valor)
+        : 0;
 
-    if (entidad.tipo === "SPLINE") {
-      const puntos = leerPuntos(d).map(p => ({ x: p.x, y: p.y }));
+      for (let e = 0; e < cantidad; e++) {
+        while (i < d.length && d[i].codigo !== 72) i++;
 
-      if (puntos.length > 1) {
-        salida.push(crearGeometria("polyline", d, capas, {
-          puntos,
-          cerrada: (obtenerNumero(d, 70) & 1) !== 0
-        }));
-      }
-    }
+        if (i >= d.length) break;
 
-    if (entidad.tipo === "TEXT" || entidad.tipo === "MTEXT") {
-      const texto = entidad.tipo === "MTEXT"
-        ? d.filter(p => p.codigo === 3 || p.codigo === 1)
-            .map(p => p.valor).join("")
-        : obtenerValor(d, 1, "");
+        const tipoArista = numero(d[i++].valor);
 
-      const limpio = texto
-        .replace(/\\P/g, "\n")
-        .replace(/\\~/g, " ")
-        .replace(/\{|\}/g, "")
-        .replace(/\\[A-Za-z][^;]*;/g, "");
+        if (tipoArista === 1) {
+          let x1 = null;
+          let y1 = null;
+          let x2 = null;
+          let y2 = null;
 
-      salida.push(crearGeometria("text", d, capas, {
-        x, y,
-        alto: Math.max(0.1, obtenerNumero(d, 40, 2)),
-        texto: limpio,
-        rotacion: obtenerNumero(d, 50)
-      }));
-    }
+          while (i < d.length && d[i].codigo !== 72 && d[i].codigo !== 97) {
+            const p = d[i++];
 
-    if (entidad.tipo === "DIMENSION") {
-      const texto = obtenerValor(d, 1, "");
+            if (p.codigo === 10) x1 = numero(p.valor);
+            if (p.codigo === 20) y1 = numero(p.valor);
+            if (p.codigo === 11) x2 = numero(p.valor);
+            if (p.codigo === 21) y2 = numero(p.valor);
+          }
 
-      if (texto && texto !== "<>") {
-        salida.push(crearGeometria("text", d, capas, {
-          x: obtenerNumero(d, 11),
-          y: obtenerNumero(d, 21),
-          alto: Math.max(0.1, obtenerNumero(d, 40, 2)),
-          texto,
-          rotacion: 0
-        }));
-      }
-    }
+          if ([x1, y1, x2, y2].every(Number.isFinite)) {
+            if (!puntos.length) puntos.push({ x: x1, y: y1 });
+            puntos.push({ x: x2, y: y2 });
+          }
+        } else if (tipoArista === 2) {
+          let cx = 0;
+          let cy = 0;
+          let radio = 0;
+          let inicio = 0;
+          let fin = 0;
+          let sentidoHorario = false;
 
-    if (
-      entidad.tipo === "SOLID" ||
-      entidad.tipo === "TRACE" ||
-      entidad.tipo === "3DFACE"
-    ) {
-      const puntos = [];
+          while (i < d.length && d[i].codigo !== 72 && d[i].codigo !== 97) {
+            const p = d[i++];
 
-      for (let i = 0; i < 4; i++) {
-        const px = obtenerValor(d, 10 + i);
-        const py = obtenerValor(d, 20 + i);
+            if (p.codigo === 10) cx = numero(p.valor);
+            if (p.codigo === 20) cy = numero(p.valor);
+            if (p.codigo === 40) radio = numero(p.valor);
+            if (p.codigo === 50) inicio = numero(p.valor) * Math.PI / 180;
+            if (p.codigo === 51) fin = numero(p.valor) * Math.PI / 180;
+            if (p.codigo === 73) sentidoHorario = numero(p.valor) === 1;
+          }
 
-        if (px !== null && py !== null) {
-          puntos.push({ x: numero(px), y: numero(py) });
+          let diferencia = fin - inicio;
+
+          if (sentidoHorario) {
+            while (diferencia > 0) diferencia -= Math.PI * 2;
+          } else {
+            while (diferencia < 0) diferencia += Math.PI * 2;
+          }
+
+          const pasos = Math.max(
+            8,
+            Math.min(180, Math.ceil(Math.abs(diferencia) * 20))
+          );
+
+          for (let p = 0; p <= pasos; p++) {
+            const angulo = inicio + diferencia * p / pasos;
+
+            puntos.push({
+              x: cx + Math.cos(angulo) * radio,
+              y: cy + Math.sin(angulo) * radio
+            });
+          }
+        } else {
+          while (i < d.length && d[i].codigo !== 72 && d[i].codigo !== 97) {
+            i++;
+          }
         }
       }
 
       if (puntos.length >= 3) {
-        salida.push(crearGeometria("polygon", d, capas, { puntos }));
+        salida.push(crearGeometria("hatch", d, capas, {
+          bucles: [{
+            puntos,
+            cerrada: true
+          }],
+          solido
+        }));
       }
     }
 
-    return salida;
+    buclesLeidos++;
   }
+
+  return salida;
+}
+
 
   function transformarGeometria(g, matriz) {
     const transformarPunto = p => {
@@ -782,9 +806,13 @@
           continue;
         }
 
-        const geometrías = convertirEntidad(entidad, mapaCapas);
+       
+const geometrías = entidad.tipo === "HATCH"
+  ? convertirHatch(entidad, mapaCapas)
+  : convertirEntidad(entidad, mapaCapas);
 
-        for (let geometria of geometrías) {
+for (let geometria of geometrías) {
+
           if (matrizPadre) {
             geometria = transformarGeometria(geometria, matrizPadre);
           }
@@ -813,7 +841,23 @@
     const ys = [];
 
     for (const g of geometria) {
-      if (g.puntos) {
+      
+if (g.puntos) {
+  for (const p of g.puntos) {
+    xs.push(p.x);
+    ys.push(p.y);
+  }
+}
+
+if (g.bucles) {
+  for (const bucle of g.bucles) {
+    for (const p of bucle.puntos) {
+      xs.push(p.x);
+      ys.push(p.y);
+    }
+  }
+}
+
         for (const p of g.puntos) {
           xs.push(p.x);
           ys.push(p.y);
@@ -907,6 +951,37 @@
 
     for (const g of geometria) {
       let el = null;
+
+if (g.tipo === "hatch") {
+  const dPath = g.bucles.map(bucle => {
+    if (!bucle.puntos.length) return "";
+
+    const primero = bucle.puntos[0];
+
+    const recorrido = bucle.puntos
+      .slice(1)
+      .map(p => `L ${p.x} ${p.y}`)
+      .join(" ");
+
+    return `M ${primero.x} ${primero.y} ${recorrido} Z`;
+  }).join(" ");
+
+  el = elemento("path", {
+    d: dPath,
+    "fill-rule": "evenodd",
+    "clip-rule": "evenodd"
+  });
+
+  el.setAttribute("fill", g.solido ? g.color : "none");
+  el.setAttribute("fill-opacity", g.solido ? "0.32" : "0");
+  el.setAttribute("stroke", g.color);
+  el.setAttribute("stroke-width", grosorBase);
+  el.setAttribute("vector-effect", "non-scaling-stroke");
+  el.dataset.cadCapa = g.capa || "0";
+
+  grupo.appendChild(el);
+  continue;
+}
 
       if (g.tipo === "line") {
         el = elemento("line", {
