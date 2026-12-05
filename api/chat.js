@@ -633,6 +633,8 @@ REGLAS:
 - Deja que Gateway Extractor presente las imágenes correspondientes.
 - No inventes imágenes ni afirmes que ya aparecieron si todavía no se han mostrado.
 - No añadas explicaciones innecesarias a una solicitud exclusivamente visual.
+- No inventes ningún marcador, etiqueta ni placeholder para representar una imagen (nada de {{image:...}}, [[imagen]], <image>, bloques de código ni JSON).
+- Escribe únicamente el nombre y la empresa en texto normal; no agregues ningún símbolo adicional junto al nombre.
 `
   : "";
 const esSaludo =
