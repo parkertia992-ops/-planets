@@ -4091,14 +4091,15 @@ body.cad-modal-activo {
   }
 }
 
+
 /* ============================================================
-   PLANETS AI — COMPOSER CENTRAL EN ESCRITORIO
-   Solo afecta pantallas de 769px en adelante.
+   PLANETS AI — COMPOSER DE ESCRITORIO
+   No modifica la distribución móvil.
    ============================================================ */
 
 @media (min-width: 769px) {
 
-  /* Barra centrada debajo del saludo al iniciar */
+  /* Barra completa: posición inicial bajo el saludo */
   .input-bar {
     position: fixed !important;
 
@@ -4109,7 +4110,13 @@ body.cad-modal-activo {
     bottom: auto !important;
 
     margin-left: 0 !important;
-    transform: translateX(-50%);
+
+    /*
+      Desplazamiento compensatorio:
+      los controles laterales ocupan más espacio a la izquierda
+      del campo de escritura que el botón de enviar a la derecha.
+    */
+    transform: translateX(calc(-50% - 80px));
 
     z-index: 50;
 
@@ -4119,12 +4126,12 @@ body.cad-modal-activo {
       width 0.25s ease;
   }
 
-  /* Después del primer mensaje, baja a su posición inferior */
+  /* Después del primer mensaje, el compositor baja */
   body.chat-iniciado .input-bar {
     top: calc(100% - 110px);
   }
 
-  /* Los chips aparecen encima de la barra cuando esta ya bajó */
+  /* Sugerencias: únicamente en la conversación nueva iniciada */
   #sugerenciasBar {
     position: fixed;
 
@@ -4140,11 +4147,10 @@ body.cad-modal-activo {
     justify-content: center;
 
     z-index: 49;
-
     display: none;
   }
 
-  /* Sidebar colapsada: centrar todo en el ancho completo */
+  /* Sidebar cerrada */
   body.sidebar-colapsado .input-bar {
     left: 50%;
     width: min(850px, calc(100vw - 60px));
@@ -4155,8 +4161,9 @@ body.cad-modal-activo {
     width: min(850px, calc(100vw - 60px));
   }
 
-  /* Espacio para que el último mensaje no quede debajo del compositor */
+  /* Reserva espacio para que los mensajes no queden debajo
+     de las sugerencias y del compositor */
   #chat {
-    padding-bottom: 180px !important;
+    padding-bottom: 280px !important;
   }
 }
