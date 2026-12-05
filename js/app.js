@@ -630,6 +630,201 @@ texto = texto.replace(/[\uFE0E\uFE0F\u20E3]/gu, "");
             .replace(/"/g, "&quot;")
             .replace(/'/g, "&#39;");
 
+        
+        const textoSeguro = (valor, maximo = 600) =>
+          escapar(String(valor ?? "").slice(0, maximo));
+
+        // NUEVOS BLOQUES VISUALES DE GATEWAY
+        if (Array.isArray(datos.blocks)) {
+
+          const bloquesHTML = datos.blocks
+            .slice(0, 4)
+            .map(bloque => {
+
+              if (!bloque || typeof bloque !== "object") {
+                return "";
+              }
+
+              const titulo = textoSeguro(bloque.title, 100);
+
+              // TARJETA INFORMATIVA
+              if (bloque.type === "info") {
+
+                const icono = textoSeguro(bloque.icon, 8);
+
+                const items = Array.isArray(bloque.items)
+                  ? bloque.items.slice(0, 5)
+                  : [];
+
+                return `
+                  <article class="gateway-card">
+                    <header class="gateway-card-head">
+                      ${icono ? `<span class="gateway-card-icon">${icono}</span>` : ""}
+                      ${titulo ? `<strong>${titulo}</strong>` : ""}
+                    </header>
+
+                    ${bloque.content
+                      ? `<p>${textoSeguro(bloque.content)}</p>`
+                      : ""}
+
+                    ${items.length
+                      ? `<ul class="gateway-card-list">
+                          ${items.map(item =>
+                            `<li>${textoSeguro(item, 250)}</li>`
+                          ).join("")}
+                        </ul>`
+                      : ""}
+                  </article>
+                `;
+              }
+
+              // COMPARACIÓN VISUAL
+              if (bloque.type === "comparison") {
+
+                const opciones = Array.isArray(bloque.items)
+                  ? bloque.items.slice(0, 3)
+                  : [];
+
+                if (!opciones.length) return "";
+
+                return `
+                  <section class="gateway-visual-block">
+                    ${titulo
+                      ? `<h3 class="gateway-visual-title">${titulo}</h3>`
+                      : ""}
+
+                    <div class="gateway-comparison-grid">
+
+                      ${opciones.map(opcion => {
+
+                        if (!opcion || typeof opcion !== "object") {
+                          return "";
+                        }
+
+                        return `
+                          <article class="gateway-comparison-item
+                            ${opcion.highlight === true ? "gateway-comparison-highlight" : ""}">
+
+                            ${opcion.badge
+                              ? `<span class="gateway-mini-badge">${textoSeguro(opcion.badge, 40)}</span>`
+                              : ""}
+
+                            <strong>${textoSeguro(opcion.title, 100)}</strong>
+
+                            ${opcion.subtitle
+                              ? `<span class="gateway-comparison-subtitle">${textoSeguro(opcion.subtitle, 100)}</span>`
+                              : ""}
+
+                            ${opcion.description
+                              ? `<p>${textoSeguro(opcion.description)}</p>`
+                              : ""}
+
+                          </article>
+                        `;
+                      }).join("")}
+
+                    </div>
+                  </section>
+                `;
+              }
+
+              // PROCESO POR ETAPAS
+              if (bloque.type === "steps") {
+
+                const pasos = Array.isArray(bloque.items)
+                  ? bloque.items.slice(0, 8)
+                  : [];
+
+                if (!pasos.length) return "";
+
+                return `
+                  <section class="gateway-visual-block">
+
+                    ${titulo
+                      ? `<h3 class="gateway-visual-title">${titulo}</h3>`
+                      : ""}
+
+                    <div class="gateway-steps">
+
+                      ${pasos.map((paso, indice) => {
+
+                        if (!paso || typeof paso !== "object") {
+                          return "";
+                        }
+
+                        return `
+                          <div class="gateway-step">
+
+                            <span class="gateway-step-number">
+                              ${indice + 1}
+                            </span>
+
+                            <div class="gateway-step-content">
+                              <strong>${textoSeguro(paso.title, 100)}</strong>
+
+                              ${paso.description
+                                ? `<p>${textoSeguro(paso.description)}</p>`
+                                : ""}
+                            </div>
+
+                          </div>
+                        `;
+                      }).join("")}
+
+                    </div>
+                  </section>
+                `;
+              }
+
+              // BLOQUE DESTACADO
+              if (bloque.type === "callout") {
+
+                const tonosPermitidos = [
+                  "info",
+                  "warning",
+                  "success",
+                  "note"
+                ];
+
+                const tono = tonosPermitidos.includes(bloque.tone)
+                  ? bloque.tone
+                  : "info";
+
+                return `
+                  <aside class="gateway-callout gateway-callout-${tono}">
+
+                    ${titulo
+                      ? `<strong>${titulo}</strong>`
+                      : ""}
+
+                    ${bloque.content
+                      ? `<p>${textoSeguro(bloque.content)}</p>`
+                      : ""}
+
+                  </aside>
+                `;
+              }
+
+              return "";
+            })
+            .filter(Boolean);
+
+          if (bloquesHTML.length) {
+
+            const html = `
+              <section class="gateway-visuals">
+                ${bloquesHTML.join("")}
+              </section>
+            `;
+
+            bloquesGateway.push(html);
+
+            return "\u0000G" + (bloquesGateway.length - 1) + "\u0000";
+          }
+
+          return original;
+        }
+
         const filas = datos.steps
           .slice(0, 8)
           .map(fila => {
