@@ -15,6 +15,9 @@ import {
   liberarReserva,
   contabilizarStream
 } from "../lib/uso.js";
+import {
+  obtenerContextoGatewayMemory
+} from "../lib/gateway-memory.js";
 
 // 1. TUS LLAVES SECRETAS (Nadie podrá verlas nunca)
 const XAI_KEY = process.env.XAI_API_KEY; 
