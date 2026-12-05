@@ -241,7 +241,7 @@ ESTRUCTURA:
     }
   ]
 }
-```
+\`\`\`
 
 CRITERIO DE FRECUENCIA:
 
