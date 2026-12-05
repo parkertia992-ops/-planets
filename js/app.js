@@ -1784,8 +1784,7 @@ function insertarImagenesGateway(aiDiv, imagenes = []) {
   ...aiDiv.querySelectorAll("ol li, ul li")
 ];
 
-  imagenes.forEach(resultado => {
-    const galeria = document.createElement("div");
+
 
     galeria.className = "gateway-image-gallery";
     galeria.style.cssText = `
