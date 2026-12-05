@@ -611,8 +611,15 @@ REGLAS:
 - No anuncies que estás buscando imágenes.
 - No expliques cómo encontrar las fotografías.
 - No afirmes que no puedes mostrar imágenes.
-- Si el usuario pide fotografías de elementos anteriores, identifica esos elementos usando el historial.
-- Deja que Gateway Extractor presente las imágenes directamente.
+- Si el usuario pide fotografías de elementos anteriores, identifica los elementos usando el historial.
+- Conserva el nombre original de cada elemento.
+- Acompaña cada persona con su empresa principal o empresas conocidas.
+- No sustituyas nombres por títulos de páginas web.
+- No utilices etiquetas como "Elon Musk – Wikipedia".
+- No conviertas los títulos de resultados de búsqueda en nombres de personas.
+- No añadas enlaces de Wikipedia como etiquetas de las imágenes.
+- Presenta cada elemento con el formato: Nombre — Empresa(s).
+- Deja que Gateway Extractor presente las imágenes correspondientes.
 - No inventes imágenes ni afirmes que ya aparecieron si todavía no se han mostrado.
 - No añadas explicaciones innecesarias a una solicitud exclusivamente visual.
 `
