@@ -56,10 +56,8 @@
     const esEscritorio = window.matchMedia("(min-width: 769px)").matches;
 
     if (esEscritorio) {
-      const mostrar =
-        document.body.classList.contains("chat-con-sugerencias");
-
-      barraSug.style.display = mostrar ? "flex" : "none";
+      barraSug.style.display =
+        document.body.classList.contains("chat-iniciado") ? "flex" : "none";
       return;
     }
 
