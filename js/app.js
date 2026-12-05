@@ -1782,8 +1782,86 @@ function insertarImagenesGateway(aiDiv, imagenes = []) {
     ...aiDiv.querySelectorAll("ol li")
   ];
 
-  if (!elementosLista.length) return;
+  if (!elementosLista.length) {
+    const galeria = document.createElement("div");
 
+    galeria.className = "gateway-image-gallery";
+    galeria.style.cssText = `
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 14px;
+    `;
+
+    imagenes.forEach(resultado => {
+      const candidatas = Array.isArray(resultado?.candidatas)
+        ? resultado.candidatas
+        : [];
+
+      if (!candidatas.length) return;
+
+      const tarjeta = document.createElement("div");
+
+      tarjeta.style.cssText = `
+        width: 120px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      `;
+
+      const imagen = document.createElement("img");
+
+      imagen.alt = String(resultado.elemento || "");
+      imagen.loading = "lazy";
+      imagen.referrerPolicy = "no-referrer";
+
+      imagen.style.cssText = `
+        width: 120px;
+        height: 120px;
+        object-fit: cover;
+        border-radius: 9px;
+      `;
+
+      const titulo = document.createElement("span");
+      titulo.textContent = String(resultado.elemento || "");
+      titulo.style.cssText = `
+        font-size: 12px;
+        color: inherit;
+      `;
+
+      let indice = 0;
+
+      function cargarSiguiente() {
+        while (indice < candidatas.length) {
+          const url = candidatas[indice++].url;
+
+          try {
+            if (new URL(url).protocol !== "https:") continue;
+
+            imagen.src = url;
+            return;
+          } catch {
+            continue;
+          }
+        }
+
+        tarjeta.remove();
+      }
+
+      imagen.addEventListener("error", cargarSiguiente);
+
+      tarjeta.append(imagen, titulo);
+      galeria.appendChild(tarjeta);
+
+      cargarSiguiente();
+    });
+
+    if (galeria.children.length) {
+      aiDiv.appendChild(galeria);
+    }
+
+    return;
+  }
   imagenes.forEach(resultado => {
     const nombre = normalizarNombreImagen(resultado?.elemento);
     const candidatas = Array.isArray(resultado?.candidatas)
