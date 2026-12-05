@@ -7,7 +7,8 @@ import {
 import {
   ejecutarGatewaySearch,
   ejecutarGatewayExtractor,
-  extraerElementosLista
+  extraerElementosLista,
+  detectarSolicitudExtractor
 } from "../lib/gateway-search.js";
 import {
   obtenerUsuario,
@@ -587,6 +588,17 @@ controller.enqueue(
 const textoConsulta = String(consultaWebEntrada || mensaje || "").trim();
 const consultaNormalizada = textoConsulta.toLowerCase();
 
+const instruccionesExtractor = detectarSolicitudExtractor(textoConsulta)
+  ? `
+GATEWAY EXTRACTOR ESTÁ DISPONIBLE.
+
+Puedes mostrar fotografías e imágenes en el chat mediante Gateway Extractor.
+- No afirmes que no puedes mostrar fotografías o imágenes.
+- Si el usuario pide fotografías de elementos mencionados anteriormente, utiliza el contexto de la conversación para identificar esos elementos.
+- Responde naturalmente a la petición visual.
+- No inventes imágenes ni afirmes que ya se mostraron antes de que estén disponibles.
+`
+  : "";
 const esSaludo =
   /^(hola|holi|buenas|buenos días|buenas tardes|buenas noches|qué tal|como estas|cómo estás|gracias|ok|vale|listo|jaja|jeje|quien eres|quién eres)[!.?,\s]*$/i.test(consultaNormalizada);
 
@@ -656,7 +668,9 @@ const mensajesParaGrok = crearMensajesGateway({
     PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra,
 
    instruccionesAdicionales:
-    instruccionesInvestigacionWeb + contextoGatewayMemory,
+    instruccionesInvestigacionWeb +
+    contextoGatewayMemory +
+    instruccionesExtractor,
 
   historial,
 
@@ -754,9 +768,33 @@ if (bufferSSE.trim()) {
   procesarLineaSSE(bufferSSE);
 }
 
-// GROK YA TERMINÓ: ahora conocemos los nombres reales de la lista.
-if (SERPER_KEY) {
-  const elementos = extraerElementosLista(textoGenerado);
+// GATEWAY EXTRACTOR: recuperar elementos de la respuesta actual
+// o de la conversación cuando el usuario dice "cada uno".
+if (SERPER_KEY && detectarSolicitudExtractor(textoConsulta)) {
+  const elementosActuales = extraerElementosLista(textoGenerado);
+
+  const ultimoMensajeConLista = Array.isArray(historial)
+    ? [...historial].reverse().find(m =>
+        m?.role === "assistant" &&
+        typeof m.content === "string" &&
+        extraerElementosLista(m.content).length > 0
+      )
+    : null;
+
+  const elementosAnteriores = extraerElementosLista(
+    ultimoMensajeConLista?.content || ""
+  );
+
+  const referenciaAnterior =
+    /\b(cada uno|cada una|todos|todas|los anteriores|las anteriores|de cada)\b/i
+      .test(textoConsulta);
+
+  const elementos =
+    referenciaAnterior && elementosAnteriores.length
+      ? elementosAnteriores
+      : elementosActuales.length
+        ? elementosActuales
+        : elementosAnteriores;
 
   if (elementos.length) {
     try {
@@ -767,7 +805,6 @@ if (SERPER_KEY) {
       });
 
       if (imagenesGateway.length) {
-        // Este evento se envía ANTES de cerrar el stream.
         enviarEventoInvestigacion({
           imagenesGateway
         });
@@ -780,7 +817,6 @@ if (SERPER_KEY) {
     }
   }
 }
-
 controller.close();
 
 
