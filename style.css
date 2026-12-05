@@ -3232,6 +3232,49 @@ width: 100%;
   padding-left: 3px;
 }
 
+/* Tablas Markdown convertidas en listas verticales */
+
+
+.msg-ai .md-tabla-lista {
+display: flex;
+flex-direction: column;
+gap: 18px;
+margin: 16px 0 22px;
+max-width: 100%;
+}
+
+.msg-ai .md-tabla-registro {
+padding: 0 0 14px;
+border-bottom: 1px solid #e8e8e8;
+}
+
+.msg-ai .md-tabla-registro:last-child {
+border-bottom: none;
+}
+
+.msg-ai .md-tabla-registro-titulo {
+margin: 0 0 7px;
+color: #222;
+font-size: 15px;
+font-weight: 700;
+}
+
+.msg-ai .md-tabla-registro ul {
+margin: 5px 0 0 20px;
+padding-left: 14px;
+}
+
+.msg-ai .md-tabla-registro li {
+margin: 5px 0;
+color: #555;
+font-size: 14px;
+line-height: 1.6;
+}
+
+.msg-ai .md-tabla-registro li strong {
+color: #333;
+}
+
 .msg-ai ul li {
   list-style-type: disc;
 }
