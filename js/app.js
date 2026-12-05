@@ -286,8 +286,7 @@ sendBtn.addEventListener("click", () => {
 function activarVistaConversacion() {
   if (window.matchMedia("(min-width: 769px)").matches) {
     // Escritorio: bajar la barra y habilitar sugerencias de esta sesión.
-    document.body.classList.add("chat-iniciado");
-    document.body.classList.add("chat-con-sugerencias");
+document.body.classList.add("chat-iniciado");
 
     if (typeof ocultarSugerencias === "function") {
       ocultarSugerencias(false);
