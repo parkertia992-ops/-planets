@@ -587,6 +587,16 @@ controller.enqueue(
 
 const textoConsulta = String(consultaWebEntrada || mensaje || "").trim();
 const consultaNormalizada = textoConsulta.toLowerCase();
+    const hayListaPrevia = Array.isArray(historial) &&
+  [...historial].reverse().some(m =>
+    m?.role === "assistant" &&
+    typeof m.content === "string" &&
+    extraerElementosLista(m.content).length > 0
+  );
+
+const solicitudImagenesDeLista =
+  detectarSolicitudExtractor(textoConsulta) &&
+  hayListaPrevia;
 
 const instruccionesExtractor = detectarSolicitudExtractor(textoConsulta)
   ? `
@@ -616,8 +626,9 @@ const esTareaLocal =
 const debeBuscarEnWeb =
   textoConsulta.length > 0 &&
   !esSaludo &&
-  !esTareaLocal;
-
+  !esTareaLocal &&
+  !solicitudImagenesDeLista;
+    
 const encoder = new TextEncoder();
 
 const stream = new ReadableStream({
