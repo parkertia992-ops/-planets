@@ -1021,27 +1021,63 @@ texto = texto.replace(
 
       i--;
 
-      let tablaHTML = '<div class="md-tabla-wrap"><table class="md-tabla"><thead><tr>';
+     
+      // Convertir cada fila Markdown en un registro vertical.
+      const columnaIndice = encabezados.findIndex(celda =>
+        /^(#|n[º°.]?|no\.?|número|numero)$/i.test(
+          celda.replace(/[*_`]/g, "").trim()
+        )
+      );
 
-      encabezados.forEach(celda => {
-        tablaHTML += `<th>${formatoInline(celda)}</th>`;
-      });
+      const columnaTitulo = encabezados.findIndex(
+        (_, indice) => indice !== columnaIndice
+      );
 
-      tablaHTML += '</tr></thead><tbody>';
+      let tablaHTML = '<div class="md-tabla-lista">';
 
-      filas.forEach(fila => {
-        tablaHTML += '<tr>';
+      filas.forEach((fila, indiceFila) => {
+        const numero = columnaIndice >= 0
+          ? fila[columnaIndice]
+          : String(indiceFila + 1);
 
-        fila.forEach(celda => {
-          tablaHTML += `<td>${formatoInline(celda)}</td>`;
+        const titulo = columnaTitulo >= 0
+          ? fila[columnaTitulo]
+          : `Elemento ${numero}`;
+
+        tablaHTML += `
+          <article class="md-tabla-registro">
+            <p class="md-tabla-registro-titulo">
+              ${columnaIndice >= 0 ? formatoInline(numero) + ". " : ""}
+              ${formatoInline(titulo)}
+            </p>
+            <ul>
+        `;
+
+        fila.forEach((celda, indiceColumna) => {
+          if (
+            indiceColumna === columnaIndice ||
+            indiceColumna === columnaTitulo
+          ) return;
+
+          tablaHTML += `
+            <li>
+              <strong>${formatoInline(encabezados[indiceColumna])}:</strong>
+              ${formatoInline(celda)}
+            </li>
+          `;
         });
 
-        tablaHTML += '</tr>';
+        tablaHTML += `
+            </ul>
+          </article>
+        `;
       });
 
-      tablaHTML += '</tbody></table></div>';
+      tablaHTML += '</div>';
 
       salida.push(tablaHTML);
+
+      
       continue;
     }
 
