@@ -618,7 +618,13 @@ REGLAS:
 - No utilices etiquetas como "Elon Musk – Wikipedia".
 - No conviertas los títulos de resultados de búsqueda en nombres de personas.
 - No añadas enlaces de Wikipedia como etiquetas de las imágenes.
-- Presenta cada elemento con el formato: Nombre — Empresa(s).
+- Presenta los elementos mediante una lista numerada, nunca mediante una tabla cuando el usuario solicite imágenes.
+- Cada elemento debe tener el formato: Nombre — Empresa(s).
+- Conserva exactamente el nombre de la persona.
+- La empresa debe aparecer como texto normal junto al nombre.
+- No utilices títulos de páginas web como nombres o etiquetas.
+- No escribas etiquetas como "Elon Musk – Wikipedia".
+- No conviertas enlaces, dominios ni títulos de resultados en nombres de personas.
 - Deja que Gateway Extractor presente las imágenes correspondientes.
 - No inventes imágenes ni afirmes que ya aparecieron si todavía no se han mostrado.
 - No añadas explicaciones innecesarias a una solicitud exclusivamente visual.
