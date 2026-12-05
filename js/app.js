@@ -48,6 +48,7 @@ setInterval(actualizarBienvenida, 60000); // refresca cada minuto por si cruza l
 // ═══ Revivir la bienvenida (al dar "+ Nueva") ═══
 function mostrarBienvenida() {
   document.body.classList.remove("chat-iniciado");
+document.body.classList.remove("chat-con-sugerencias");
 
   if (document.getElementById("bienvenida")) return;
   const h = new Date().getHours();
@@ -284,8 +285,9 @@ sendBtn.addEventListener("click", () => {
 // ═══════ TRANSICIÓN DE BIENVENIDA A CONVERSACIÓN ═══════
 function activarVistaConversacion() {
   if (window.matchMedia("(min-width: 769px)").matches) {
-    // Escritorio: conservar el saludo y bajar la barra.
+    // Escritorio: bajar la barra y habilitar sugerencias de esta sesión.
     document.body.classList.add("chat-iniciado");
+    document.body.classList.add("chat-con-sugerencias");
 
     if (typeof ocultarSugerencias === "function") {
       ocultarSugerencias(false);
