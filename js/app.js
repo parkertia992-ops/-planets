@@ -1778,9 +1778,11 @@ function normalizarNombreImagen(texto) {
 function insertarImagenesGateway(aiDiv, imagenes = []) {
   if (!Array.isArray(imagenes) || !imagenes.length) return;
 
+
+
   const elementosLista = [
-    ...aiDiv.querySelectorAll("ol li")
-  ];
+  ...aiDiv.querySelectorAll("ol li, ul li")
+];
 
   if (!elementosLista.length) {
     const galeria = document.createElement("div");
