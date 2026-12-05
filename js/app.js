@@ -810,7 +810,6 @@ texto = texto.replace(/[\uFE0E\uFE0F\u20E3]/gu, "");
               return "";
             })
             .filter(Boolean);
-
           if (bloquesHTML.length) {
 
             const html = `
@@ -823,8 +822,8 @@ texto = texto.replace(/[\uFE0E\uFE0F\u20E3]/gu, "");
 
             return "\u0000G" + (bloquesGateway.length - 1) + "\u0000";
           }
+        }
 
-          
                 return original;
         const filas = datos.steps
           .slice(0, 8)
