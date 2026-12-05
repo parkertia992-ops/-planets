@@ -1862,8 +1862,8 @@ function insertarImagenesGateway(aiDiv, imagenes = []) {
       aiDiv.appendChild(galeria);
     }
 
-    return;
-  }
+        return;
+  });
   imagenes.forEach(resultado => {
     const nombre = normalizarNombreImagen(resultado?.elemento);
     const candidatas = Array.isArray(resultado?.candidatas)
