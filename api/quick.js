@@ -66,8 +66,10 @@ export default async function handler(req) {
     const parsed = JSON.parse(data.choices?.[0]?.message?.content || "{}");
     
     let items = Array.isArray(parsed.prompts) ? parsed.prompts : [];
-    items = items.filter(s => typeof s === "string" && s.trim()).map(s => s.trim().slice(0, 60)).slice(0, 5);
-
+items = items
+  .filter(s => typeof s === "string" && s.trim())
+  .map(s => s.trim())
+  .slice(0, 5);
     return new Response(JSON.stringify({ prompts: items }), { headers });
 
   } catch (e) {
