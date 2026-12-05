@@ -41,27 +41,28 @@ nuevoForm.append("file", file, file.name || "audio.webm");
 
    const data = await res.json();
 
-let texto = data.text || "";
+let texto = "";
 
-if (
-  Array.isArray(data.segments) &&
-  data.segments.some(segmento =>
-    typeof segmento.no_speech_prob === "number"
-  )
-) {
-  texto = data.segments
-    .filter(segmento =>
-      typeof segmento.no_speech_prob === "number" &&
-      segmento.no_speech_prob < 0.6
-    )
-    .map(segmento => segmento.text || "")
-    .join("")
+if (Array.isArray(data.segments)) {
+  const segmentosValidos = data.segments.filter(segmento =>
+    typeof segmento.no_speech_prob === "number" &&
+    segmento.no_speech_prob < 0.6 &&
+    typeof segmento.text === "string" &&
+    segmento.text.trim() !== ""
+  );
+
+  texto = segmentosValidos
+    .map(segmento => segmento.text.trim())
+    .join(" ")
     .trim();
-}
-   return new Response(JSON.stringify({ texto }), {
-      headers: { 'Content-Type': 'application/json' }
-    });
 
+} else if (typeof data.text === "string") {
+  texto = data.text.trim();
+}
+
+return new Response(JSON.stringify({ texto }), {
+  headers: { 'Content-Type': 'application/json' }
+});
   } catch (e) {
     console.error("transcribir:", e);
     return new Response(JSON.stringify({ error: "server_error" }), {
