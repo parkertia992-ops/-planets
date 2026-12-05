@@ -50,17 +50,20 @@
 
   // Escritorio: mostrar chips solamente cuando la barra haya bajado.
   // Móvil: conservar la visibilidad anterior.
-  function chequearVisibilidad() {
+ function chequearVisibilidad() {
     if (!barraSug) return;
 
     const esEscritorio = window.matchMedia("(min-width: 769px)").matches;
 
     if (esEscritorio) {
-      barraSug.style.display =
-        document.body.classList.contains("chat-iniciado") ? "flex" : "none";
+      const mostrar =
+        document.body.classList.contains("chat-con-sugerencias");
+
+      barraSug.style.display = mostrar ? "flex" : "none";
       return;
     }
 
+    // En móvil se conserva exactamente la condición anterior.
     const hayBienvenida = !!document.getElementById("bienvenida");
     barraSug.style.display = hayBienvenida ? "" : "none";
   }
