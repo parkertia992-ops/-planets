@@ -17,8 +17,14 @@ export default async function handler(req) {
 
     const nuevoForm = new FormData();
     nuevoForm.append("model", "whisper-large-v3-turbo");
-    nuevoForm.append("language", "es");
-    nuevoForm.append("file", file, file.name || "audio.webm");
+nuevoForm.append("language", "es");
+nuevoForm.append("temperature", "0");
+nuevoForm.append("response_format", "verbose_json");
+nuevoForm.append(
+  "prompt",
+  "Transcribe únicamente palabras que se escuchen claramente. No inventes frases ni completes silencios."
+);
+nuevoForm.append("file", file, file.name || "audio.webm");
 
     const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
       method: "POST",
@@ -36,8 +42,26 @@ export default async function handler(req) {
       });
     }
 
-    const data = await res.json();
-    return new Response(JSON.stringify({ texto: data.text || "" }), {
+   const data = await res.json();
+
+let texto = data.text || "";
+
+if (
+  Array.isArray(data.segments) &&
+  data.segments.some(segmento =>
+    typeof segmento.no_speech_prob === "number"
+  )
+) {
+  texto = data.segments
+    .filter(segmento =>
+      typeof segmento.no_speech_prob === "number" &&
+      segmento.no_speech_prob < 0.6
+    )
+    .map(segmento => segmento.text || "")
+    .join("")
+    .trim();
+}
+   return new Response(JSON.stringify({ texto }), {
       headers: { 'Content-Type': 'application/json' }
     });
 
