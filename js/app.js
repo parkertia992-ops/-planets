@@ -378,10 +378,25 @@ document.querySelectorAll(".planet-card").forEach(card => {
     messages[0] = { role: "system", content: planetaActual.instrucciones };
     planetPanel.classList.add("hidden");
     
-    actualizarColorBarra(); // ← NUEVA LÍNEA PARA CAMBIAR EL BORDE
-if (typeof actualizarSugerencias === "function") actualizarSugerencias(clavePlaneta());
-    const barraQuick = document.getElementById("quickBar");
-    if (barraQuick) barraQuick.innerHTML = "";
+actualizarColorBarra();
+
+if (typeof actualizarSugerencias === "function") {
+  actualizarSugerencias(clavePlaneta());
+}
+
+// Invalidar solicitudes pertenecientes al planeta anterior.
+quickRequestId++;
+clearTimeout(quickTimer);
+
+// Limpiar las sugerencias anteriores.
+const barraQuick = document.getElementById("quickBar");
+if (barraQuick) barraQuick.innerHTML = "";
+
+// Volver a generar sugerencias para el planeta seleccionado
+// utilizando el texto que ya esté escrito.
+if (userInput.value.trim().length >= 2) {
+  userInput.dispatchEvent(new Event("input", { bubbles: true }));
+}
   });
 });
 
