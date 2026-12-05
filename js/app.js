@@ -388,9 +388,13 @@ if (typeof actualizarSugerencias === "function") {
 quickRequestId++;
 clearTimeout(quickTimer);
 
-// Limpiar las sugerencias anteriores.
+// Reactivar la barra después de seleccionar un planeta.
 const barraQuick = document.getElementById("quickBar");
-if (barraQuick) barraQuick.innerHTML = "";
+
+if (barraQuick) {
+  barraQuick.classList.remove("quick-suspendida");
+  barraQuick.innerHTML = "";
+}
 
 // Volver a generar sugerencias para el planeta seleccionado
 // utilizando el texto que ya esté escrito.
