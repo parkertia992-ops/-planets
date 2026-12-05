@@ -55,7 +55,7 @@ export default async function handler(req) {
 // { "prompts": ["pregunta 1", "pregunta 2", ...] }
         response_format: { type: "json_object" },
         reasoning_effort: "low",
-        max_completion_tokens: 400,
+        max_completion_tokens: 1200,
         temperature: 0.8
       })
     });
