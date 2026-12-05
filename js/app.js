@@ -2053,14 +2053,21 @@ const trozo = json.choices?.[0]?.delta?.content || "";
     if (!streamCompleto || !reply.trim()) {
       throw new Error("La respuesta no terminó correctamente.");
     }
-// Renderizar primero la respuesta completa.
-aiDiv.innerHTML = renderMates(renderMarkdown(reply));
+// Evitar imágenes Markdown duplicadas cuando Gateway Extractor
+// ya proporciona las fotografías correspondientes a la lista.
+const respuestaFinal = imagenesGateway.length
+  ? reply.replace(/!\[[^\]]*\]\(https?:\/\/[^)\s]+\)/g, "")
+  : reply;
 
-// Colocar cada imagen junto al elemento que corresponde.
+// Renderizar la respuesta sin imágenes duplicadas.
+aiDiv.innerHTML = renderMates(renderMarkdown(respuestaFinal));
+
+// Gateway Extractor conserva la inserción de fotografías.
 insertarImagenesGateway(aiDiv, imagenesGateway);
+
 messages.push({
   role: "assistant",
-  content: reply,
+  content: respuestaFinal,
   fuentes: fuentesPersistentes,
 
   // Gateway Extractor: persistir imágenes de esta respuesta.
