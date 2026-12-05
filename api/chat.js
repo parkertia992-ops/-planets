@@ -618,7 +618,12 @@ REGLAS:
 - No utilices etiquetas como "Elon Musk – Wikipedia".
 - No conviertas los títulos de resultados de búsqueda en nombres de personas.
 - No añadas enlaces de Wikipedia como etiquetas de las imágenes.
-- Presenta los elementos mediante una lista numerada, nunca mediante una tabla cuando el usuario solicite imágenes.
+- Presenta los elementos mediante una lista desordenada con viñetas (-), nunca mediante una lista numerada ni una tabla.
+- Mantén todos los elementos dentro de la misma lista desordenada, sin cambiar a numeración a mitad de la respuesta.
+- Cada persona debe ocupar un único elemento de lista.
+- Cada elemento debe conservar el formato: Nombre — Empresa(s).
+- No separes el nombre de su empresa en otro elemento.
+- No omitas la empresa de ninguna persona.
 - Cada elemento debe tener el formato: Nombre — Empresa(s).
 - Conserva exactamente el nombre de la persona.
 - La empresa debe aparecer como texto normal junto al nombre.
@@ -682,14 +687,18 @@ const stream = new ReadableStream({
         fuentesInvestigacionWeb =
           investigacion.fuentes || [];
 
-    instruccionesInvestigacionWeb += `
+        instruccionesInvestigacionWeb += `
 
 FORMATO DE LISTAS Y TOPS:
 
-- Numera los elementos consecutivamente: 1., 2., 3., 4...
-- Nunca repitas "Top 1" en todos los elementos.
-- Si el usuario pide un ranking, conserva su orden.
-- Si pide una lista normal, enumera consecutivamente.
+- Respeta exactamente el tipo de estructura que solicita el usuario.
+- Las listas normales deben utilizar viñetas (-), no números.
+- Los rankings y las listas expresamente ordenadas deben utilizar numeración consecutiva.
+- Nunca mezcles viñetas y numeración dentro de una misma lista.
+- Nunca reinicies la numeración a mitad de una lista.
+- Cada elemento debe ocupar una sola entrada.
+- Cuando se mencionen personas y empresas, conserva el nombre completo y su empresa correspondiente en el mismo elemento.
+- No omitas empresas ni separes sus nombres de las personas.
 - No inventes marcadores de imágenes.
 `;
 }
