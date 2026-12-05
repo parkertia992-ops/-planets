@@ -822,7 +822,7 @@ texto = texto.replace(/[\uFE0E\uFE0F\u20E3]/gu, "");
 
           return original;
         }
-
+                return original;
         const filas = datos.steps
           .slice(0, 8)
           .map(fila => {
