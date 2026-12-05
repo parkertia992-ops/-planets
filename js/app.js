@@ -47,7 +47,9 @@ setInterval(actualizarBienvenida, 60000); // refresca cada minuto por si cruza l
 
 // ═══ Revivir la bienvenida (al dar "+ Nueva") ═══
 function mostrarBienvenida() {
-  if (document.getElementById("bienvenida")) return; // ya está, no duplicar
+  document.body.classList.remove("chat-iniciado");
+
+  if (document.getElementById("bienvenida")) return;
   const h = new Date().getHours();
   let saludo;
   if (h >= 5 && h < 12)       saludo = "Buenos días";
@@ -279,11 +281,33 @@ sendBtn.addEventListener("click", () => {
   }
 });
 
+// ═══════ TRANSICIÓN DE BIENVENIDA A CONVERSACIÓN ═══════
+function activarVistaConversacion() {
+  if (window.matchMedia("(min-width: 769px)").matches) {
+    // Escritorio: conservar el saludo y bajar la barra.
+    document.body.classList.add("chat-iniciado");
+
+    if (typeof ocultarSugerencias === "function") {
+      ocultarSugerencias(false);
+    }
+  } else {
+    // Móvil: conservar exactamente el comportamiento anterior.
+    const bienvenida = document.getElementById("bienvenida");
+
+    if (bienvenida) bienvenida.remove();
+
+    if (typeof ocultarSugerencias === "function") {
+      ocultarSugerencias(true);
+    }
+  }
+}
+
 async function enviar() {
   const text = userInput.value.trim();
   if (text === "" || enviando) return;
   userInput.value = "";
   userInput.style.height = "auto";
+    activarVistaConversacion();
 
   // ═══ PORTERO: revisar ANTES de gastar Grok ═══
   if (typeof esPromptSeguro === "function") {
@@ -300,11 +324,7 @@ async function enviar() {
 
 
 
-  
-  const bienvenida = document.getElementById("bienvenida");
-  
-  if (bienvenida) bienvenida.remove();
-  if (typeof ocultarSugerencias === "function") ocultarSugerencias(true);
+ 
     const adj = (typeof tomarAdjuntos === "function") ? await tomarAdjuntos() : [];     sendMessage(text, false, adj);
 }
 
