@@ -4090,3 +4090,73 @@ body.cad-modal-activo {
     font-size: 11px;
   }
 }
+
+/* ============================================================
+   PLANETS AI — COMPOSER CENTRAL EN ESCRITORIO
+   Solo afecta pantallas de 769px en adelante.
+   ============================================================ */
+
+@media (min-width: 769px) {
+
+  /* Barra centrada debajo del saludo al iniciar */
+  .input-bar {
+    position: fixed !important;
+
+    left: calc(260px + (100vw - 260px) / 2);
+    width: min(850px, calc(100vw - 320px));
+
+    top: calc(50% + 75px);
+    bottom: auto !important;
+
+    margin-left: 0 !important;
+    transform: translateX(-50%);
+
+    z-index: 50;
+
+    transition:
+      top 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+      left 0.25s ease,
+      width 0.25s ease;
+  }
+
+  /* Después del primer mensaje, baja a su posición inferior */
+  body.chat-iniciado .input-bar {
+    top: calc(100% - 110px);
+  }
+
+  /* Los chips aparecen encima de la barra cuando esta ya bajó */
+  #sugerenciasBar {
+    position: fixed;
+
+    left: calc(260px + (100vw - 260px) / 2);
+    width: min(850px, calc(100vw - 320px));
+
+    bottom: 96px;
+
+    margin-left: 0 !important;
+    padding: 8px 12px;
+
+    transform: translateX(-50%);
+    justify-content: center;
+
+    z-index: 49;
+
+    display: none;
+  }
+
+  /* Sidebar colapsada: centrar todo en el ancho completo */
+  body.sidebar-colapsado .input-bar {
+    left: 50%;
+    width: min(850px, calc(100vw - 60px));
+  }
+
+  body.sidebar-colapsado #sugerenciasBar {
+    left: 50%;
+    width: min(850px, calc(100vw - 60px));
+  }
+
+  /* Espacio para que el último mensaje no quede debajo del compositor */
+  #chat {
+    padding-bottom: 180px !important;
+  }
+}
