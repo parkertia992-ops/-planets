@@ -592,11 +592,19 @@ const instruccionesExtractor = detectarSolicitudExtractor(textoConsulta)
   ? `
 GATEWAY EXTRACTOR ESTÁ DISPONIBLE.
 
-Puedes mostrar fotografías e imágenes en el chat mediante Gateway Extractor.
-- No afirmes que no puedes mostrar fotografías o imágenes.
-- Si el usuario pide fotografías de elementos mencionados anteriormente, utiliza el contexto de la conversación para identificar esos elementos.
-- Responde naturalmente a la petición visual.
-- No inventes imágenes ni afirmes que ya se mostraron antes de que estén disponibles.
+Puedes mostrar fotografías e imágenes directamente en el chat.
+
+REGLAS:
+- No digas qué buscaste en Google.
+- No muestres consultas, palabras clave ni instrucciones internas de búsqueda.
+- No describas el proceso de búsqueda.
+- No anuncies que estás buscando imágenes.
+- No expliques cómo encontrar las fotografías.
+- No afirmes que no puedes mostrar imágenes.
+- Si el usuario pide fotografías de elementos anteriores, identifica esos elementos usando el historial.
+- Deja que Gateway Extractor presente las imágenes directamente.
+- No inventes imágenes ni afirmes que ya aparecieron si todavía no se han mostrado.
+- No añadas explicaciones innecesarias a una solicitud exclusivamente visual.
 `
   : "";
 const esSaludo =
