@@ -3035,9 +3035,14 @@ width: 100%;
   cursor: pointer;
   text-align: left;
 
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  line-height: 1.4;
+  min-height: 0;
+  height: auto;
 
   transition: background 0.15s ease, border-color 0.15s ease;
 }
