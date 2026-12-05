@@ -16,7 +16,7 @@ export default async function handler(req) {
     }
 
     const nuevoForm = new FormData();
-    nuevoForm.append("model", "whisper-large-v3-turbo");
+    nuevoForm.append("model", "whisper-large-v3");
 nuevoForm.append("language", "es");
 nuevoForm.append("temperature", "0");
 nuevoForm.append("response_format", "verbose_json");
