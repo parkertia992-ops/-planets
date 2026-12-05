@@ -256,6 +256,13 @@ if (!reserva?.ok) {
 
 reservaId = reserva.reserva_id;
 
+// GATEWAY MEMORY: recuerdos privados de la cuenta autenticada.
+const contextoGatewayMemory = await obtenerContextoGatewayMemory({
+  userId: usuario.id,
+  mensaje,
+  apiKey: GROQ_KEY
+});
+
     // --- SEGURIDAD INTERNA (Portero Groq) ---
     // Verificamos si el mensaje es ataque ANTES de gastar dinero en Grok
     let seguro = true;
@@ -378,12 +385,13 @@ CONTROL DE RESPUESTA:
 - Si el plano solicitado es demasiado grande para una única entrega, informa la limitación y propone dividirlo en archivos relacionados.
 `;
 
-  const mensajesCAD = crearMensajesGateway({
-    instruccionesPlaneta: instruccionesCAD,
+ const mensajesCAD = crearMensajesGateway({
+    instruccionesPlaneta:
+      instruccionesCAD + contextoGatewayMemory,
     historial: historialCAD,
     mensaje: mensaje.slice(0, 16000)
   });
-
+  
   let cadAbortController = null;
   let lectorCAD = null;
 
@@ -540,6 +548,7 @@ controller.enqueue(
       const mensajesGatewayQwen = crearMensajesGateway({
         instruccionesPlaneta:
           PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra,
+        instruccionesAdicionales: contextoGatewayMemory,
         historial,
         contenidoUsuario
       });
@@ -646,8 +655,8 @@ const mensajesParaGrok = crearMensajesGateway({
   instruccionesPlaneta:
     PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra,
 
-  instruccionesAdicionales:
-    instruccionesInvestigacionWeb,
+   instruccionesAdicionales:
+    instruccionesInvestigacionWeb + contextoGatewayMemory,
 
   historial,
 
