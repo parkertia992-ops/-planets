@@ -3342,15 +3342,213 @@ width: 100%;
   font-size: 17px;
 }
 
-.gateway-arrow {
-  height: 42px;
+
+/* =========================================
+   GATEWAY — BLOQUES VISUALES ESTRUCTURADOS
+========================================= */
+
+.msg-ai .gateway-visuals {
+  width: 100%;
+  max-width: 850px;
   display: flex;
-  justify-content: center;
-  align-items: center;
-  color: #858585;
-  font-size: 20px;
-  font-weight: 400;
+  flex-direction: column;
+  gap: 12px;
+  margin: 20px 0;
+  box-sizing: border-box;
 }
+
+.gateway-card,
+.gateway-comparison-item {
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 16px 18px;
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 11px;
+  color: #292929;
+}
+
+.gateway-card-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 9px;
+  color: #292929;
+  font-size: 14px;
+}
+
+.gateway-card-icon {
+  font-size: 17px;
+  line-height: 1;
+}
+
+.gateway-card p,
+.gateway-comparison-item p,
+.gateway-callout p {
+  margin: 5px 0 0;
+  color: #686868;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.gateway-card-list {
+  margin: 10px 0 0 18px;
+  padding: 0;
+}
+
+.gateway-card-list li {
+  margin: 5px 0;
+  color: #555;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Títulos de bloques */
+
+.gateway-visual-title {
+  margin: 0 0 11px !important;
+  color: #333 !important;
+  font-size: 15px !important;
+  font-weight: 650 !important;
+}
+
+/* Comparaciones */
+
+.gateway-comparison-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.gateway-comparison-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.gateway-comparison-item strong {
+  font-size: 14px;
+}
+
+.gateway-comparison-highlight {
+  border-color: #bdbdbd;
+  background: #fafafa;
+}
+
+.gateway-comparison-subtitle {
+  color: #888;
+  font-size: 12px;
+}
+
+.gateway-mini-badge {
+  align-self: flex-start;
+  padding: 3px 7px;
+  border: 1px solid #e5e5e5;
+  border-radius: 5px;
+  color: #666;
+  font-size: 10px;
+}
+
+/* Procesos */
+
+.gateway-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.gateway-step {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 11px;
+  padding: 11px 0;
+  border-bottom: 1px solid #ededed;
+}
+
+.gateway-step:last-child {
+  border-bottom: none;
+}
+
+.gateway-step-number {
+  display: flex;
+  width: 25px;
+  height: 25px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #dedede;
+  border-radius: 50%;
+  color: #555;
+  font-size: 12px;
+}
+
+.gateway-step-content strong {
+  display: block;
+  color: #333;
+  font-size: 13px;
+}
+
+.gateway-step-content p {
+  margin: 4px 0 0;
+  color: #777;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* Información destacada */
+
+.gateway-callout {
+  padding: 15px 17px;
+  border: 1px solid #e5e5e5;
+  border-left: 3px solid #999;
+  border-radius: 9px;
+  background: #fafafa;
+  color: #333;
+  box-sizing: border-box;
+}
+
+.gateway-callout > strong {
+  display: block;
+  font-size: 13px;
+}
+
+.gateway-callout-warning {
+  border-left-color: #b28b52;
+  background: #fcfaf6;
+}
+
+.gateway-callout-success {
+  border-left-color: #789681;
+  background: #f8faf8;
+}
+
+.gateway-callout-info {
+  border-left-color: #8496a7;
+}
+
+.gateway-callout-note {
+  border-left-color: #aaa;
+}
+
+/* Adaptación móvil */
+
+@media (max-width: 600px) {
+
+  .msg-ai .gateway-visuals {
+    margin: 16px 0;
+    gap: 9px;
+  }
+
+  .gateway-card,
+  .gateway-comparison-item {
+    padding: 13px 14px;
+  }
+
+  .gateway-comparison-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+}
+
 
 @media (max-width: 600px) {
   .msg-ai .gateway-diagram {
