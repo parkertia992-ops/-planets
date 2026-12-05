@@ -691,28 +691,56 @@ mensajesParaGrok[0].content =
     instrucciones: mensajesParaGrok[0].content,
     apiKey: DEEPSEEK_KEY
   });
-      const resGrok = await fetch(
-        "https://api.x.ai/v1/chat/completions",
-        {
-          method: "POST",
-          headers: {
-            "Authorization": `Bearer ${XAI_KEY}`,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            model: "grok-3-latest",
-            messages: mensajesParaGrok,
-            stream: true,
-            temperature: 0.35,
-            max_tokens: 8000
-          })
-        }
-      );
+     // ENRUTAMIENTO DE MODELOS POR PLANETA
+// Saturno conserva su proveedor y modelo actuales.
 
-      if (!resGrok.ok) {
-        throw new Error(`Error Grok: ${resGrok.status}`);
-      }
+const planetasGroq = [
+  "tierra",
+  "mercurio",
+  "venus",
+  "martes",
+  "neptuno"
+];
 
+const usaGroq = planetasGroq.includes(planeta);
+
+const modeloRespuesta = !usaGroq
+  ? "grok-3-latest"
+  : ["mercurio", "venus"].includes(planeta)
+    ? "openai/gpt-oss-120b"
+    : "openai/gpt-oss-20b";
+
+const urlRespuesta = usaGroq
+  ? "https://api.groq.com/openai/v1/chat/completions"
+  : "https://api.x.ai/v1/chat/completions";
+
+const claveRespuesta = usaGroq
+  ? GROQ_KEY
+  : XAI_KEY;
+
+const resGrok = await fetch(
+  urlRespuesta,
+  {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${claveRespuesta}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      model: modeloRespuesta,
+      messages: mensajesParaGrok,
+      stream: true,
+      temperature: 0.35,
+      max_completion_tokens: 8000
+    })
+  }
+);
+
+if (!resGrok.ok) {
+  throw new Error(
+    `Error del modelo ${modeloRespuesta}: ${resGrok.status}`
+  );
+}
     
 // El consumo sigue controlado por el sistema actual.
 const streamContabilizado = contabilizarStream(
