@@ -284,6 +284,8 @@ sendBtn.addEventListener("click", () => {
 
 // ═══════ TRANSICIÓN DE BIENVENIDA A CONVERSACIÓN ═══════
 function activarVistaConversacion() {
+    const bienvenida = document.getElementById("bienvenida");
+  if (bienvenida) bienvenida.remove();
   if (window.matchMedia("(min-width: 769px)").matches) {
     // Escritorio: bajar la barra y habilitar sugerencias de esta sesión.
 document.body.classList.add("chat-iniciado");
