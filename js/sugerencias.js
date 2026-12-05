@@ -54,22 +54,20 @@ function chequearVisibilidad() {
     if (!barraSug) return;
 
     const esEscritorio = window.matchMedia("(min-width: 769px)").matches;
+    const hayBienvenida = !!document.getElementById("bienvenida");
+    const chatIniciado = document.body.classList.contains("chat-iniciado");
 
     if (esEscritorio) {
-      const hayBienvenida = !!document.getElementById("bienvenida");
-      const chatIniciado = document.body.classList.contains("chat-iniciado");
-
+      // Las sugerencias solo existen durante la bienvenida.
       barraSug.style.display =
-        (hayBienvenida || chatIniciado) ? "flex" : "none";
+        (hayBienvenida && !chatIniciado) ? "flex" : "none";
 
       return;
     }
 
-    // Móvil: comportamiento original.
-    const hayBienvenida = !!document.getElementById("bienvenida");
+    // Móvil: conservar el comportamiento original.
     barraSug.style.display = hayBienvenida ? "" : "none";
-  }
-
+}
   async function cargar(planetaClave) {
     const clave = "sug_" + planetaClave;
     const fechaHoy = hoy();
