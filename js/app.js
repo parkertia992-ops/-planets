@@ -610,6 +610,10 @@ function renderMarkdown(texto) {
  texto = texto.replace(/([0-9#*])[\uFE0E\uFE0F\u200D]*\u20E3/gu, "$1");
 texto = texto.replace(/[\uFE0E\uFE0F\u20E3]/gu, "");
 
+  // ═══ COLADOR: BORRAR CUALQUIER PLACEHOLDER INVENTADO ═══
+  // El modelo a veces inventa marcadores tipo {{image:Nombre}}.
+  // Nada de esto es un formato real, así que se elimina siempre.
+  texto = texto.replace(/\{\{\s*image\s*:[^}]*\}\}/gi, "").replace(/\{\{[^{}]{0,120}\}\}/g, "");
     // ═══ GATEWAY: DIAGRAMAS VISUALES ═══
   const bloquesGateway = [];
 
