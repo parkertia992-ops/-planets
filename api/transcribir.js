@@ -45,11 +45,13 @@ let texto = "";
 
 if (Array.isArray(data.segments)) {
   const segmentosValidos = data.segments.filter(segmento =>
-    typeof segmento.no_speech_prob === "number" &&
-    segmento.no_speech_prob < 0.6 &&
-    typeof segmento.text === "string" &&
-    segmento.text.trim() !== ""
-  );
+  (
+    typeof segmento.no_speech_prob !== "number" ||
+    segmento.no_speech_prob < 0.6
+  ) &&
+  typeof segmento.text === "string" &&
+  segmento.text.trim() !== ""
+);
 
   texto = segmentosValidos
     .map(segmento => segmento.text.trim())
