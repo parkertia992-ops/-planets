@@ -619,11 +619,7 @@ texto = texto.replace(/[\uFE0E\uFE0F\u20E3]/gu, "");
       try {
         const datos = JSON.parse(contenido);
 
-      if (
-  !Array.isArray(datos.steps) &&
-  !Array.isArray(datos.blocks)
-) return original;
-
+     if (!Array.isArray(datos.blocks)) return original;
         const escapar = valor =>
           String(valor || "")
             .replace(/&/g, "&amp;")
