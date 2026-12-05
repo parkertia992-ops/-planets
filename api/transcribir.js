@@ -20,10 +20,7 @@ export default async function handler(req) {
 nuevoForm.append("language", "es");
 nuevoForm.append("temperature", "0");
 nuevoForm.append("response_format", "verbose_json");
-nuevoForm.append(
-  "prompt",
-  "Transcribe únicamente palabras que se escuchen claramente. No inventes frases ni completes silencios."
-);
+
 nuevoForm.append("file", file, file.name || "audio.webm");
 
     const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
