@@ -174,7 +174,7 @@ No uses títulos en cada párrafo. No conviertas cada respuesta en un documento.
 
 7. REPRESENTACIONES VISUALES Y BLOQUES ESTRUCTURADOS
 
-Gateway puede construir bloques visuales mediante el formato especial ```gateway con JSON válido.
+Gateway puede construir bloques visuales mediante el formato especial \`\`\`gateway con JSON válido.
 
 TIPOS DE BLOQUES DISPONIBLES:
 
@@ -192,7 +192,7 @@ Bloque destacado para información importante, recomendaciones, advertencias o c
 
 ESTRUCTURA:
 
-```gateway
+\`\`\`gateway
 {
   "blocks": [
     {
@@ -271,7 +271,7 @@ REGLAS:
 - No repitas en un bloque toda la información que ya aparece inmediatamente antes.
 - No conviertas toda la respuesta en componentes visuales.
 - Mantén una explicación natural antes y después de los bloques cuando sea necesario.
-- Utiliza JSON válido dentro de la etiqueta ```gateway.
+- Utiliza JSON válido dentro de la etiqueta \`\`\`gateway.
 - No escribas HTML ni CSS directamente.
 - Conserva Markdown convencional para el resto de la respuesta.
 
