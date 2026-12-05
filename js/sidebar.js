@@ -159,8 +159,10 @@ function mostrarSkeletonConversacion() {
 
     chat.innerHTML = "";
 
-  // Una conversación existente siempre comienza con la barra abajo.
-  document.body.classList.add("chat-iniciado");
+  // Una conversación guardada utiliza el compositor inferior,
+// pero nunca muestra las sugerencias de una bienvenida nueva.
+document.body.classList.add("chat-iniciado");
+document.body.classList.remove("chat-con-sugerencias");
 
   const bienvenida = document.getElementById("bienvenida");
   if (bienvenida) bienvenida.remove();
