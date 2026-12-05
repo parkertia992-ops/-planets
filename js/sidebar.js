@@ -157,7 +157,11 @@ function mostrarSkeletonConversacion() {
   messages.push({ role: "system", content: planetaActual.instrucciones });
   for (const m of conv.mensajes) messages.push(m);
 
-  chat.innerHTML = "";
+    chat.innerHTML = "";
+
+  // Una conversación existente siempre comienza con la barra abajo.
+  document.body.classList.add("chat-iniciado");
+
   const bienvenida = document.getElementById("bienvenida");
   if (bienvenida) bienvenida.remove();
   let idxRestaurado = 1;
