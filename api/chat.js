@@ -184,7 +184,8 @@ ESTILO EDITORIAL OBLIGATORIO:
 `;
 
 // 3. EL CEREBRO CENTRAL (Recibe petición del navegador -> Responde con Grok)
-export default async function handler(req) {
+export default {
+  async fetch(req) {
   let reservaId = null;
 
   if (req.method !== 'POST') return new Response('Solo POST', { status: 405 });
@@ -1046,5 +1047,6 @@ return new Response(stream, {
     status: 500,
     headers: { "Content-Type": "application/json" }
   });
-}
-}
+  }
+  }
+};
