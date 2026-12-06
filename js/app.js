@@ -1871,8 +1871,10 @@ function insertarImagenesGateway(aiDiv, imagenes = []) {
       return;
     }
 
-    const contenedor = document.createElement("div");
-    contenedor.className = "gateway-list-image";
+   elemento.classList.add("gateway-list-item-foto");
+
+const contenedor = document.createElement("div");
+contenedor.className = "gateway-list-image";
 
     contenedor.style.cssText = `
       grid-column: 2;
