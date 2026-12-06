@@ -1897,7 +1897,7 @@ contenido.className = "gateway-list-content";
 Object.assign(elemento.style, {
   display: "grid",
   gridTemplateColumns: "clamp(96px, 14vw, 130px) minmax(0, 1fr)",
-columnGap: "16px",
+columnGap: "18px",
   minWidth: "0",
 marginBottom: "18px",
 overflow: "hidden",
@@ -1927,7 +1927,7 @@ Object.assign(contenido.style, {
   overflow: "hidden",
   overflowWrap: "anywhere",
   wordBreak: "normal",
-  padding: "8px 12px",
+  padding: "0",
   border: "1px solid transparent",
   borderRadius: "8px",
   textAlign: "left"
