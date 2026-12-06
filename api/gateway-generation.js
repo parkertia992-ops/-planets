@@ -36,11 +36,13 @@ async function ejecutarLimiteImagen(nombre, parametros) {
     `${SUPABASE_URL}/rest/v1/rpc/${nombre}`,
     {
       method: "POST",
-      headers: {
-        apikey: key,
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json"
-      },
+headers: {
+  apikey: key,
+  Authorization: `Bearer ${key}`,
+  "Content-Type": "application/json",
+  "Accept-Profile": "public",
+  "Content-Profile": "public"
+},
       body: JSON.stringify(parametros)
     }
   );
