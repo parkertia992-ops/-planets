@@ -4338,4 +4338,36 @@ body.cad-modal-activo {
 }
 
 
+.gateway-list-item-foto {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 0;
+  align-items: start;
+  margin-bottom: 14px;
+}
+
+.gateway-list-image {
+  grid-column: 1;
+  grid-row: 1;
+  width: 96px;
+  height: 96px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #eeeeee;
+  align-self: start;
+}
+
+@media (max-width: 600px) {
+  .gateway-list-item-foto {
+    grid-template-columns: 64px minmax(0, 1fr);
+    column-gap: 10px;
+  }
+
+  .gateway-list-image {
+    width: 64px;
+    height: 64px;
+    border-radius: 8px;
+  }
+}
 
