@@ -48,10 +48,14 @@ async function ejecutarLimiteImagen(nombre, parametros) {
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
-    console.error("LÍMITE DE IMÁGENES:", data);
+    console.error("ERROR REAL DEL LÍMITE DE IMÁGENES:", {
+      funcion: nombre,
+      status: response.status,
+      respuesta: data
+    });
+
     throw new Error("No se pudo comprobar el límite diario de imágenes.");
   }
-
   return data;
 }
 async function asegurarBucket() {
