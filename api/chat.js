@@ -689,17 +689,7 @@ const debeBuscarEnWeb =
   !solicitudImagenesDeLista &&
   !esSaludo &&
   !esTareaLocal &&
-  (
-    esSaturno ||
-    (
-      !rechazaBusqueda &&
-      (
-        solicitaBusquedaExplicita ||
-        solicitaInformacionActual
-      )
-    )
-  );
-
+  !rechazaBusqueda;
     
 const encoder = new TextEncoder();
 
