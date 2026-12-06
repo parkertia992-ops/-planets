@@ -1,0 +1,300 @@
+
+import {
+  obtenerUsuario,
+  reservarTurno,
+  liberarReserva,
+  finalizarReserva
+} from "../lib/uso.js";
+
+const SUPABASE_URL = "https://koaojvrtqcowbrphycnb.supabase.co";
+const BUCKET = "gateway-generation";
+const MODEL = "grok-imagine-image";
+
+function responder(res, status, data) {
+  return res.status(status).json(data);
+}
+
+async function storage(path, options = {}) {
+  const key = process.env.SUPABASE_SERVICE_KEY;
+
+  if (!key) throw new Error("Falta SUPABASE_SERVICE_KEY.");
+
+  return fetch(`${SUPABASE_URL}/storage/v1${path}`, {
+    ...options,
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${key}`,
+      ...(options.headers || {})
+    }
+  });
+}
+
+async function asegurarBucket() {
+  const check = await fetch(
+    `${SUPABASE_URL}/storage/v1/bucket/${BUCKET}`,
+    {
+      headers: {
+        apikey: process.env.SUPABASE_SERVICE_KEY,
+        Authorization: `Bearer ${process.env.SUPABASE_SERVICE_KEY}`
+      }
+    }
+  );
+
+  if (check.ok) return;
+
+  const create = await fetch(
+    `${SUPABASE_URL}/storage/v1/bucket`,
+    {
+      method: "POST",
+      headers: {
+        apikey: process.env.SUPABASE_SERVICE_KEY,
+        Authorization: `Bearer ${process.env.SUPABASE_SERVICE_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        id: BUCKET,
+        name: BUCKET,
+        public: false,
+        file_size_limit: 15728640,
+        allowed_mime_types: [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ]
+      })
+    }
+  );
+
+  if (!create.ok && create.status !== 409) {
+    throw new Error("No se pudo crear el almacenamiento privado.");
+  }
+}
+
+async function firmarImagen(path, userId) {
+  if (
+    typeof path !== "string" ||
+    !path.startsWith(`${userId}/`) ||
+    path.includes("..")
+  ) {
+    throw new Error("La imagen no pertenece a esta cuenta.");
+  }
+
+  const encodedPath = path
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/");
+
+  const response = await storage(
+    `/object/sign/${BUCKET}/${encodedPath}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ expiresIn: 300 })
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok || !data.signedURL) {
+    throw new Error("No se pudo acceder a la imagen privada.");
+  }
+
+  return data.signedURL.startsWith("http")
+    ? data.signedURL
+    : `${SUPABASE_URL}/storage/v1${data.signedURL}`;
+}
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") {
+    return responder(res, 405, {
+      error: "method_not_allowed",
+      msg: "Método no permitido."
+    });
+  }
+
+  let reservaId = null;
+  const uploadedPaths = [];
+
+  try {
+    const body = typeof req.body === "string"
+      ? JSON.parse(req.body)
+      : (req.body || {});
+
+    const user = await obtenerUsuario(body.accessToken);
+
+    if (!user) {
+      return responder(res, 401, {
+        error: "no_auth",
+        msg: "Inicia sesión para generar imágenes."
+      });
+    }
+
+    if (body.action === "view") {
+      const paths = Array.isArray(body.paths)
+        ? body.paths.slice(0, 2)
+        : [];
+
+      const images = await Promise.all(
+        paths.map(async path => ({
+          path,
+          url: await firmarImagen(path, user.id)
+        }))
+      );
+
+      return responder(res, 200, { images });
+    }
+
+    const prompt = String(body.prompt || "").trim();
+    const count = Number(body.count) === 2 ? 2 : 1;
+
+    if (!prompt || prompt.length > 4000) {
+      return responder(res, 400, {
+        error: "invalid_prompt",
+        msg: "La descripción debe tener entre 1 y 4.000 caracteres."
+      });
+    }
+
+    if (!process.env.XAI_API_KEY) {
+      return responder(res, 503, {
+        error: "xai_key_missing",
+        msg: "La generación de imágenes no está configurada."
+      });
+    }
+
+    const reserva = await reservarTurno(user.id, count, 0);
+
+    if (!reserva?.ok) {
+      return responder(res, 429, {
+        error: "limit",
+        msg: "No tienes cupo disponible para generar estas imágenes."
+      });
+    }
+
+    reservaId = reserva.reserva_id;
+
+    await asegurarBucket();
+
+    const generated = await fetch(
+      "https://api.x.ai/v1/images/generations",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${process.env.XAI_API_KEY}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          model: MODEL,
+          prompt,
+          n: count,
+          response_format: "url"
+        }),
+        signal: AbortSignal.timeout(180000)
+      }
+    );
+
+    const result = await generated.json();
+
+    if (!generated.ok || !Array.isArray(result.data)) {
+      throw new Error(
+        result.error?.message || "El proveedor no pudo generar las imágenes."
+      );
+    }
+
+    const images = [];
+
+    for (const item of result.data.slice(0, count)) {
+      if (!item.url || !item.url.startsWith("https://")) {
+        throw new Error("El proveedor devolvió una imagen inválida.");
+      }
+
+      const download = await fetch(item.url, {
+        signal: AbortSignal.timeout(60000)
+      });
+
+      if (!download.ok) {
+        throw new Error("No se pudo recuperar una imagen generada.");
+      }
+
+      const mime = (download.headers.get("content-type") || "")
+        .split(";")[0]
+        .toLowerCase();
+
+      const extensions = {
+        "image/jpeg": "jpg",
+        "image/png": "png",
+        "image/webp": "webp"
+      };
+
+      const extension = extensions[mime];
+
+      if (!extension) {
+        throw new Error("Formato de imagen no permitido.");
+      }
+
+      const bytes = await download.arrayBuffer();
+
+      if (!bytes.byteLength || bytes.byteLength > 15728640) {
+        throw new Error("La imagen supera el tamaño permitido.");
+      }
+
+      const path = `${user.id}/${crypto.randomUUID()}.${extension}`;
+
+      const upload = await storage(
+        `/object/${BUCKET}/${path.split("/").map(encodeURIComponent).join("/")}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": mime,
+            "x-upsert": "false"
+          },
+          body: bytes
+        }
+      );
+
+      if (!upload.ok) {
+        throw new Error("No se pudo guardar la imagen privada.");
+      }
+
+      uploadedPaths.push(path);
+
+      images.push({
+        path,
+        url: await firmarImagen(path, user.id),
+        mimeType: mime
+      });
+    }
+
+    const finalizada = await finalizarReserva(reservaId);
+
+    if (!finalizada?.ok) {
+      throw new Error("No se pudo confirmar el consumo.");
+    }
+
+    reservaId = null;
+
+    return responder(res, 200, {
+      model: MODEL,
+      images
+    });
+
+  } catch (error) {
+    console.error("GATEWAY GENERATION:", error);
+
+    if (uploadedPaths.length) {
+      await storage(`/object/${BUCKET}`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prefixes: uploadedPaths })
+      }).catch(() => {});
+    }
+
+    if (reservaId) {
+      await liberarReserva(reservaId).catch(() => {});
+    }
+
+    return responder(res, 500, {
+      error: "generation_failed",
+      msg: error.message || "No se pudo generar la imagen."
+    });
+  }
+}
