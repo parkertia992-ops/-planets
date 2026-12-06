@@ -1104,7 +1104,7 @@ texto = texto.replace(
     const elemento = linea.match(/^[-*+]\s+(.+)$/);
     const numerado = linea.match(/^\d+[.)]\s+(.+)$/);
 
-    if (elemento || numerado) {
+      if (elemento || numerado) {
       cerrarParrafo();
 
       const tipo = elemento ? "ul" : "ol";
@@ -1116,6 +1116,20 @@ texto = texto.replace(
       }
 
       salida.push(`<li>${formatoInline((elemento || numerado)[1])}</li>`);
+      continue;
+    }
+
+    // Línea de continuación dentro del último elemento de lista
+    // (nombre / empresa / cifra en líneas separadas, sin viñeta propia).
+    if (
+      lista &&
+      salida.length &&
+      /<\/li>$/.test(salida[salida.length - 1])
+    ) {
+      const ultimo = salida.pop();
+      salida.push(
+        ultimo.replace(/<\/li>$/, `<br> ${formatoInline(linea)}</li>`)
+      );
       continue;
     }
 
