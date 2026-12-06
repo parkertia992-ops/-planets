@@ -9,6 +9,7 @@ import {
 const SUPABASE_URL = "https://koaojvrtqcowbrphycnb.supabase.co";
 const BUCKET = "gateway-generation";
 const MODEL = "grok-imagine-image";
+const DEEPSEEK_KEY = process.env.DEEPSEEK_API_KEY;
 
 function responder(res, status, data) {
   return res.status(status).json(data);
@@ -102,6 +103,79 @@ async function firmarImagen(path, userId) {
   return data.signedURL.startsWith("http")
     ? data.signedURL
     : `${SUPABASE_URL}/storage/v1${data.signedURL}`;
+}
+
+async function redactarMensajeImagen(prompt) {
+  if (!DEEPSEEK_KEY) {
+    return "¡Listo! Aquí tienes la imagen que me pediste.";
+  }
+
+  try {
+    const response = await fetch(
+      "https://api.deepseek.com/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${DEEPSEEK_KEY}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          model: "deepseek-flash",
+          thinking: {
+            type: "disabled"
+          },
+          temperature: 0.8,
+          max_tokens: 120,
+          messages: [
+            {
+              role: "system",
+              content: `
+Eres la voz conversacional de Planets AI.
+
+El usuario acaba de solicitar una imagen y la imagen ya fue generada.
+
+Tu tarea es escribir una frase breve y natural para presentársela.
+
+REGLAS:
+- Habla directamente con el usuario.
+- Utiliza el idioma de su solicitud.
+- Sé natural, cercano y conversacional.
+- Menciona el tema de la imagen cuando sea apropiado.
+- Varía tu redacción naturalmente.
+- No uses títulos como "Imagen generada".
+- No describas detalles visuales que no hayas podido comprobar.
+- No digas que estás generando la imagen.
+- No menciones proveedores, modelos ni procesos internos.
+- Devuelve únicamente la frase que verá el usuario.
+`
+            },
+            {
+              role: "user",
+              content: `Solicitud original: ${prompt}`
+            }
+          ]
+        }),
+        signal: AbortSignal.timeout(12000)
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(`DeepSeek HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+    const texto = data.choices?.[0]?.message?.content?.trim();
+
+    if (!texto) {
+      throw new Error("DeepSeek no devolvió el mensaje.");
+    }
+
+    return texto.slice(0, 500);
+
+  } catch (error) {
+    console.error("DEEPSEEK IMAGE CAPTION:", error);
+    return "¡Listo! Aquí tienes la imagen que me pediste.";
+  }
 }
 
 export default async function handler(req, res) {
@@ -271,11 +345,13 @@ export default async function handler(req, res) {
 
     reservaId = null;
 
+      const caption = await redactarMensajeImagen(prompt);
+
     return responder(res, 200, {
       model: MODEL,
+      caption,
       images
     });
-
   } catch (error) {
     console.error("GATEWAY GENERATION:", error);
 
