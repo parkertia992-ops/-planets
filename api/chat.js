@@ -633,7 +633,7 @@ FORMATO OBLIGATORIO Y EXACTO DE LA LISTA:
 - Usa una lista desordenada con viñetas.
 - Cada persona ocupa un único elemento.
 - Primera línea: nombre completo en negrita.
-- Segunda línea: muestra obligatoriamente la empresa o las empresas principales de esa persona, justo debajo de su nombre, en texto normal (sin cursiva ni negrita). Separa varias empresas con ·. No omitas esta línea.
+- Segunda línea: empresa o empresas en cursiva, sin cifras ni paréntesis.
 - Tercera línea: patrimonio en negrita, comenzando por "Patrimonio:".
 - No inventes patrimonios. Si no conoces la cifra con certeza, escribe "Patrimonio: No disponible".
 - No mezcles nombres, empresas y patrimonios en una misma línea.
