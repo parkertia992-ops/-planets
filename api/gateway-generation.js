@@ -29,7 +29,31 @@ async function storage(path, options = {}) {
     }
   });
 }
+async function ejecutarLimiteImagen(nombre, parametros) {
+  const key = process.env.SUPABASE_SERVICE_KEY;
 
+  const response = await fetch(
+    `${SUPABASE_URL}/rest/v1/rpc/${nombre}`,
+    {
+      method: "POST",
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(parametros)
+    }
+  );
+
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    console.error("LÍMITE DE IMÁGENES:", data);
+    throw new Error("No se pudo comprobar el límite diario de imágenes.");
+  }
+
+  return data;
+}
 async function asegurarBucket() {
   const check = await fetch(
     `${SUPABASE_URL}/storage/v1/bucket/${BUCKET}`,
@@ -186,8 +210,9 @@ export default async function handler(req, res) {
     });
   }
 
-  let reservaId = null;
-  const uploadedPaths = [];
+ let reservaId = null;
+let reservaImagenId = null;
+const uploadedPaths = [];
 
   try {
     const body = typeof req.body === "string"
@@ -235,9 +260,35 @@ export default async function handler(req, res) {
       });
     }
 
+        const limiteImagen = await ejecutarLimiteImagen(
+      "gateway_reservar_imagenes",
+      {
+        p_user_id: user.id,
+        p_count: count
+      }
+    );
+
+    if (!limiteImagen?.ok) {
+      return responder(res, 429, {
+        error: "daily_image_limit",
+        msg: "Has alcanzado el límite diario de 5 imágenes. Podrás generar más mañana."
+      });
+    }
+
+    reservaImagenId = limiteImagen.reserva_id;
+
     const reserva = await reservarTurno(user.id, count, 0);
 
     if (!reserva?.ok) {
+      await ejecutarLimiteImagen(
+        "gateway_liberar_imagenes",
+        {
+          p_reserva_id: reservaImagenId
+        }
+      );
+
+      reservaImagenId = null;
+
       return responder(res, 429, {
         error: "limit",
         msg: "No tienes cupo disponible para generar estas imágenes."
@@ -337,7 +388,7 @@ export default async function handler(req, res) {
       });
     }
 
-    const finalizada = await finalizarReserva(reservaId);
+       const finalizada = await finalizarReserva(reservaId);
 
     if (!finalizada?.ok) {
       throw new Error("No se pudo confirmar el consumo.");
@@ -345,6 +396,18 @@ export default async function handler(req, res) {
 
     reservaId = null;
 
+    const limiteFinalizado = await ejecutarLimiteImagen(
+      "gateway_finalizar_imagenes",
+      {
+        p_reserva_id: reservaImagenId
+      }
+    );
+
+    if (!limiteFinalizado?.ok) {
+      throw new Error("No se pudo confirmar el límite diario de imágenes.");
+    }
+
+    reservaImagenId = null;
       const caption = await redactarMensajeImagen(prompt);
 
     return responder(res, 200, {
@@ -367,6 +430,16 @@ export default async function handler(req, res) {
       await liberarReserva(reservaId).catch(() => {});
     }
 
+    if (reservaImagenId) {
+      await ejecutarLimiteImagen(
+        "gateway_liberar_imagenes",
+        {
+          p_reserva_id: reservaImagenId
+        }
+      ).catch(error => {
+        console.error("No se pudo liberar el cupo de imagen:", error);
+      });
+    }
     return responder(res, 500, {
       error: "generation_failed",
       msg: error.message || "No se pudo generar la imagen."
