@@ -368,32 +368,7 @@ function crearVistaTextoLargo() {
     if (e.key === "Escape") cerrarPanel();
   });
 
-  function abrirPanel() {
-    textoLargoContenido.textContent = userInput.value;
-    contadorPanel.textContent =
-      userInput.value.length.toLocaleString("es-ES") + " caracteres";
-
-    textoLargoOverlay.classList.add("visible");
-    textoLargoCard.setAttribute("aria-expanded", "true");
-  }
-
-  function cerrarPanel() {
-    textoLargoOverlay.classList.remove("visible");
-    textoLargoCard.setAttribute("aria-expanded", "false");
-  }
-
-  textoLargoCard.addEventListener("click", abrirPanel);
-
-  textoLargoOverlay.querySelector("#cerrarTextoLargo")
-    .addEventListener("click", cerrarPanel);
-
-  textoLargoOverlay.addEventListener("click", (e) => {
-    if (e.target === textoLargoOverlay) cerrarPanel();
-  });
-
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") cerrarPanel();
-  });
+ 
 }
 
 function actualizarVistaTextoLargo() {
