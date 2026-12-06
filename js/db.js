@@ -116,7 +116,56 @@ async function guardarConversacion(mensajesSinSystem, planetaNombre) {
   }
   if (typeof pintarSidebar === "function") pintarSidebar();
 }
+// Guardar los textos largos en la misma conversación y cuenta.
+async function guardarBorradoresConversacion(borradores, planetaNombre) {
+  if (!usuarioActual) return;
 
+  const fila = {
+    borradores: Array.isArray(borradores) ? borradores : [],
+    updated_at: new Date().toISOString()
+  };
+
+  if (conversacionActualId) {
+    const { error } = await db
+      .from("conversations")
+      .update(fila)
+      .eq("id", conversacionActualId)
+      .eq("user_id", usuarioActual.id);
+
+    if (error) console.error("Error guardando borradores:", error);
+    return;
+  }
+
+  if (!fila.borradores.length) return;
+
+  const titulo = String(fila.borradores[0])
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 60) || "Borrador";
+
+  const { data, error } = await db
+    .from("conversations")
+    .insert({
+      user_id: usuarioActual.id,
+      titulo,
+      planeta: planetaNombre,
+      mensajes: [],
+      borradores: fila.borradores,
+      updated_at: fila.updated_at
+    })
+    .select("id")
+    .single();
+
+  if (error) {
+    console.error("Error creando borrador:", error);
+    return;
+  }
+
+  conversacionActualId = data.id;
+  guardarConvActiva(data.id);
+
+  if (typeof pintarSidebar === "function") pintarSidebar();
+}
 async function borrarConversacion(id) {
   const { error } = await db.from("conversations").delete().eq("id", id);
   if (error) console.error("borrar:", error);
@@ -141,31 +190,55 @@ async function generarTitulo(primerMensaje, primeraRespuesta) {
 async function restaurarUltimaConv() {
   if (!usuarioActual) return;
 
-  const idGuardado = leerConvActiva();
-  if (!idGuardado) return; // chat vacío, sin conversación guardada → nada que cargar, nada de animación
-
-  if (typeof mostrarSkeletonConversacion === "function") {
-    mostrarSkeletonConversacion();
-  }
+  let idGuardado = leerConvActiva();
 
   try {
-    // Verificar que exista antes de cargarla
+    // Si este dispositivo no conoce la conversación,
+    // buscar la última que tenga borradores guardados.
+    if (!idGuardado) {
+      const { data, error } = await db
+        .from("conversations")
+        .select("id")
+        .eq("user_id", usuarioActual.id)
+        .not("borradores", "eq", "[]")
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (data) idGuardado = data.id;
+    }
+
+    if (!idGuardado) return;
+
+    if (typeof mostrarSkeletonConversacion === "function") {
+      mostrarSkeletonConversacion();
+    }
+
     const conv = await cargarConversacion(idGuardado);
-    if (conv && conv.mensajes && conv.mensajes.length > 0) {
-      // Si existe y tiene mensajes, abrirla como si fuera click manual
+
+    if (
+      conv &&
+      (
+        (Array.isArray(conv.mensajes) && conv.mensajes.length > 0) ||
+        (Array.isArray(conv.borradores) && conv.borradores.length > 0)
+      )
+    ) {
       if (typeof abrirConversacion === "function") {
         await abrirConversacion(idGuardado);
       }
     } else {
-      // Si no existe o está vacía, limpiar la referencia rota y devolver la bienvenida
       borrarConvActiva();
-      if (typeof mostrarBienvenida === "function") mostrarBienvenida();
+
+      if (typeof mostrarBienvenida === "function") {
+        mostrarBienvenida();
+      }
     }
-  } catch {
+  } catch (error) {
+    console.error("Error restaurando conversación:", error);
     borrarConvActiva();
   }
 }
-
 // ═══ Helper para llamar al contador en nube ═══
 async function pedirPermisoNube(accion) {
   if (!usuarioActual) return { ok: false, error: "no_user" };
