@@ -1,4 +1,5 @@
 // ═══════ PLANETS AI: COFRE SECRETO (SOLO LO VE VERCEL) ═══════
+export const config = { runtime: 'edge' };
 import {
   crearMensajesGateway,
   estructurarInstruccionesGateway
