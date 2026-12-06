@@ -281,6 +281,7 @@ let textoLargoOverlay = null;
 let textoLargoContenido = null;
 let textosLargos = [];
 let siguienteTextoLargoId = 1;
+let avisoLimiteTextoLargoMostrado = false;
 
 function crearVistaTextoLargo() {
   if (textoLargoFila) return;
@@ -350,18 +351,28 @@ function agregarTarjetaTextoLargo(texto) {
 
   textosLargos.push(elemento);
 
-  const tarjeta = document.createElement("button");
-  tarjeta.type = "button";
+  // La tarjeta es un contenedor para poder incluir la X.
+  const tarjeta = document.createElement("div");
   tarjeta.className = "texto-largo-card";
+  tarjeta.setAttribute("role", "button");
+  tarjeta.setAttribute("tabindex", "0");
+  tarjeta.setAttribute("aria-label", "Abrir texto largo " + numero);
 
   tarjeta.innerHTML = `
+    <button
+      type="button"
+      class="texto-largo-eliminar"
+      aria-label="Eliminar texto largo ${numero}"
+      title="Eliminar"
+    >×</button>
+
     <span class="texto-largo-icono">▤</span>
     <strong>Texto largo ${numero}</strong>
     <small>${texto.length.toLocaleString("es-ES")} caracteres</small>
     <span class="texto-largo-abrir">Ver texto completo →</span>
   `;
 
-  tarjeta.addEventListener("click", () => {
+  function abrirTexto() {
     textoLargoOverlay.querySelector("#textoLargoTitulo")
       .textContent = "Texto largo " + elemento.id;
 
@@ -371,26 +382,76 @@ function agregarTarjetaTextoLargo(texto) {
         " caracteres";
 
     textoLargoContenido.textContent = elemento.texto;
-
     textoLargoOverlay.classList.add("visible");
+  }
+
+  tarjeta.addEventListener("click", (e) => {
+    if (e.target.closest(".texto-largo-eliminar")) return;
+    abrirTexto();
   });
+
+  tarjeta.addEventListener("keydown", (e) => {
+    if (e.target !== tarjeta) return;
+
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      abrirTexto();
+    }
+  });
+
+  // Eliminar con animación rápida.
+  tarjeta.querySelector(".texto-largo-eliminar")
+    .addEventListener("click", (e) => {
+      e.stopPropagation();
+
+      textosLargos = textosLargos.filter(
+        item => item.id !== elemento.id
+      );
+
+      // Si estaba abierto el texto que eliminamos, cerrar el panel.
+      const titulo = textoLargoOverlay.querySelector("#textoLargoTitulo");
+
+      if (titulo.textContent === "Texto largo " + elemento.id) {
+        textoLargoOverlay.classList.remove("visible");
+      }
+
+      tarjeta.classList.add("quitando");
+
+      setTimeout(() => {
+        tarjeta.remove();
+        actualizarVistaTextoLargo();
+      }, 180);
+    });
 
   textoLargoFila.appendChild(tarjeta);
   textoLargoFila.hidden = false;
 
   document.body.classList.add("texto-largo-activo");
 }
-
 function actualizarVistaTextoLargo() {
   const entrada = userInput.value;
 
-  // Cada entrada que supera el límite crea una tarjeta independiente.
+  // Cada mensaje admite un máximo de cinco tarjetas.
   if (entrada.length > 4000) {
+
+    if (textosLargos.length >= 5) {
+      if (!avisoLimiteTextoLargoMostrado) {
+        alert("Puedes adjuntar hasta 5 textos largos por mensaje. El texto actual sigue en el cuadro de escritura.");
+        avisoLimiteTextoLargoMostrado = true;
+      }
+
+      return;
+    }
+
+    avisoLimiteTextoLargoMostrado = false;
+
     agregarTarjetaTextoLargo(entrada);
 
     userInput.value = "";
     userInput.style.height = "auto";
     userInput.classList.remove("lleno");
+  } else {
+    avisoLimiteTextoLargoMostrado = false;
   }
 
   const activar = textosLargos.length > 0;
