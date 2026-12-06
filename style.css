@@ -4382,71 +4382,87 @@ body.cad-modal-activo {
   --texto-largo-panel-max: 680px;
 }
 
-/* La barra permite una segunda fila cuando aparece la tarjeta. */
+/* La tarjeta ocupa una fila propia ENCIMA de los controles. */
 body.texto-largo-activo .input-bar {
   flex-wrap: wrap;
 }
 
-/* Tarjeta compacta debajo de los controles de escritura. */
-#textoLargoCard {
-  order: 6;
+#textoLargoFila {
+  order: -1;
   flex: 0 0 100%;
   width: 100%;
+  display: flex;
+  align-items: flex-start;
+}
+
+#textoLargoFila[hidden] {
+  display: none !important;
+}
+
+/* Tarjeta compacta, no una barra secundaria. */
+#textoLargoCard {
+  order: 0;
+  flex: 0 0 var(--texto-largo-card-width);
+  width: var(--texto-largo-card-width);
+  height: 88px;
   min-width: 0;
   box-sizing: border-box;
+
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+
+  padding: 11px 13px;
   border: 1px solid #e5e5e5;
-  border-radius: 12px;
+  border-radius: 13px;
+
   background: #f3f3f3;
   color: #444;
+
   cursor: pointer;
   text-align: left;
   font-family: inherit;
-  transition: background .18s ease, border-color .18s ease;
-}
 
-#textoLargoCard[hidden] {
-  display: none !important;
+  transition:
+    background .18s ease,
+    border-color .18s ease,
+    transform .18s ease;
 }
 
 #textoLargoCard:hover {
   background: #ededed;
   border-color: #d7d7d7;
+  transform: translateY(-1px);
 }
 
 .texto-largo-icono {
-  font-size: 19px;
+  font-size: 17px;
   color: #777;
+}
+
+#textoLargoCard strong {
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .texto-largo-info {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  flex: 1;
-  min-width: 0;
 }
 
-.texto-largo-info strong {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: #444;
-}
-
-.texto-largo-info small {
-  font-size: 11px;
+#textoLargoCard small {
+  font-size: 10px;
   color: #888;
 }
 
 .texto-largo-abrir {
-  font-size: 11.5px;
+  font-size: 10px;
   color: #777;
   white-space: nowrap;
 }
-
 /* Ocultar ambas clases de sugerencias mientras exista texto largo. */
 body.texto-largo-activo #quickBar,
 body.texto-largo-activo #sugerenciasBar {
