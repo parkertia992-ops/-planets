@@ -1,6 +1,3 @@
-// ============================================
-//  AQUÍ PONEMOS NOSOTROS LA KEY (invisible)
-// ============================================
 
 // ═══════ COLOR DINÁMICO DE LA BARRA SEGÚN PLANETA ═══════
 function actualizarColorBarra() {
