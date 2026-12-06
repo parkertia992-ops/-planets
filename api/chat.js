@@ -591,6 +591,9 @@ controller.enqueue(
 // ============================================================
 
 const textoConsulta = String(consultaWebEntrada || mensaje || "").trim();
+    // STRUCTURE ENGINE: contrato de la respuesta actual.
+const contratoEstructural =
+  detectarContratoEstructural(textoConsulta);
 const consultaNormalizada = textoConsulta.toLowerCase();
     const hayListaPrevia = Array.isArray(historial) &&
   [...historial].reverse().some(m =>
