@@ -663,21 +663,14 @@ const esSaludo =
     .test(consultaNormalizada);
 
 const esTareaLocal =
-  /^(traduce|traducir|corrige|corregir|reescribe|reformular|mejora la redacción|resume este texto|resume el siguiente texto|escribe un poema|escribe una historia|inventa una historia|redacta un correo|redacta un mensaje)\b/i.test(consultaNormalizada);
+  /^(traduce|traducir|corrige|corregir|reescribe|reformular|mejora la redacción|resume este texto|resume el siguiente texto|escribe un poema|escribe una historia|inventa una historia|redacta un correo|redacta un mensaje)\b/i
+    .test(consultaNormalizada);
 
 const esSaturno = planeta === "saturno";
 
-const debeBuscarEnWeb =
-  textoConsulta.length > 0 &&
-  !solicitudImagenesDeLista &&
-  (
-    esSaturno
-      ? !esSaludo && !esTareaLocal
-      : !esSaludo && !esTareaLocal
-  );
-
-
-const esSaturno = planeta === "saturno";
+const consultaSinAcentos = consultaNormalizada
+  .normalize("NFD")
+  .replace(/[\u0300-\u036f]/g, "");
 
 const solicitaBusquedaExplicita =
   /\b(busca(?:r)?|buscame|investiga(?:r)?|investigame|investiga a fondo|busqueda web|investigacion web)\b/i
@@ -694,15 +687,17 @@ const rechazaBusqueda =
 const debeBuscarEnWeb =
   textoConsulta.length > 0 &&
   !solicitudImagenesDeLista &&
+  !esSaludo &&
+  !esTareaLocal &&
   (
-    esSaturno
-      ? !esSaludo && !esTareaLocal
-      : !esTareaLocal &&
-        !rechazaBusqueda &&
-        (
-          solicitaBusquedaExplicita ||
-          solicitaInformacionActual
-        )
+    esSaturno ||
+    (
+      !rechazaBusqueda &&
+      (
+        solicitaBusquedaExplicita ||
+        solicitaInformacionActual
+      )
+    )
   );
 
     
