@@ -273,44 +273,28 @@ userInput.addEventListener("input", () => {
   actualizarVistaTextoLargo();
 });
 
-// ═══════ VISTA DE TEXTO LARGO (+4000 CARACTERES) ═══════
 
-let textoLargoCard = null;
+// ═══════ VISTA DE TEXTOS LARGOS (+4000 CARACTERES) ═══════
+
 let textoLargoFila = null;
 let textoLargoOverlay = null;
 let textoLargoContenido = null;
-let textoLargoContador = null;
-let textoLargoGuardado = "";
+let textosLargos = [];
+let siguienteTextoLargoId = 1;
 
 function crearVistaTextoLargo() {
-  if (textoLargoCard) return;
+  if (textoLargoFila) return;
 
   const footer = document.querySelector(".input-bar");
   if (!footer) return;
 
-  // Fila superior exclusiva para la tarjeta.
   textoLargoFila = document.createElement("div");
   textoLargoFila.id = "textoLargoFila";
   textoLargoFila.hidden = true;
 
-  textoLargoCard = document.createElement("button");
-  textoLargoCard.id = "textoLargoCard";
-  textoLargoCard.type = "button";
-
-  textoLargoCard.innerHTML = `
-    <span class="texto-largo-icono">▤</span>
-    <strong>Texto largo</strong>
-    <small id="textoLargoContador">4.001 caracteres</small>
-    <span class="texto-largo-abrir">Ver texto completo →</span>
-  `;
-
-  textoLargoContador =
-    textoLargoCard.querySelector("#textoLargoContador");
-
-  textoLargoFila.appendChild(textoLargoCard);
   footer.appendChild(textoLargoFila);
 
-  // Panel lateral.
+  // Panel compartido: muestra el contenido de la tarjeta seleccionada.
   textoLargoOverlay = document.createElement("div");
   textoLargoOverlay.id = "textoLargoOverlay";
 
@@ -320,7 +304,7 @@ function crearVistaTextoLargo() {
 
       <header class="texto-largo-header">
         <div>
-          <strong>Texto completo</strong>
+          <strong id="textoLargoTitulo">Texto completo</strong>
           <small id="textoLargoPanelContador"></small>
         </div>
 
@@ -338,26 +322,9 @@ function crearVistaTextoLargo() {
   textoLargoContenido =
     textoLargoOverlay.querySelector("#textoLargoContenido");
 
-  const contadorPanel =
-    textoLargoOverlay.querySelector("#textoLargoPanelContador");
-
-  function abrirPanel() {
-    textoLargoContenido.textContent = textoLargoGuardado;
-
-    contadorPanel.textContent =
-      textoLargoGuardado.length.toLocaleString("es-ES") +
-      " caracteres";
-
-    textoLargoOverlay.classList.add("visible");
-    textoLargoCard.setAttribute("aria-expanded", "true");
-  }
-
   function cerrarPanel() {
     textoLargoOverlay.classList.remove("visible");
-    textoLargoCard.setAttribute("aria-expanded", "false");
   }
-
-  textoLargoCard.addEventListener("click", abrirPanel);
 
   textoLargoOverlay.querySelector("#cerrarTextoLargo")
     .addEventListener("click", cerrarPanel);
@@ -369,53 +336,73 @@ function crearVistaTextoLargo() {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") cerrarPanel();
   });
+}
 
- 
+function agregarTarjetaTextoLargo(texto) {
+  crearVistaTextoLargo();
+
+  const numero = siguienteTextoLargoId++;
+
+  const elemento = {
+    id: numero,
+    texto: texto
+  };
+
+  textosLargos.push(elemento);
+
+  const tarjeta = document.createElement("button");
+  tarjeta.type = "button";
+  tarjeta.className = "texto-largo-card";
+
+  tarjeta.innerHTML = `
+    <span class="texto-largo-icono">▤</span>
+    <strong>Texto largo ${numero}</strong>
+    <small>${texto.length.toLocaleString("es-ES")} caracteres</small>
+    <span class="texto-largo-abrir">Ver texto completo →</span>
+  `;
+
+  tarjeta.addEventListener("click", () => {
+    textoLargoOverlay.querySelector("#textoLargoTitulo")
+      .textContent = "Texto largo " + elemento.id;
+
+    textoLargoOverlay.querySelector("#textoLargoPanelContador")
+      .textContent =
+        elemento.texto.length.toLocaleString("es-ES") +
+        " caracteres";
+
+    textoLargoContenido.textContent = elemento.texto;
+
+    textoLargoOverlay.classList.add("visible");
+  });
+
+  textoLargoFila.appendChild(tarjeta);
+  textoLargoFila.hidden = false;
+
+  document.body.classList.add("texto-largo-activo");
 }
 
 function actualizarVistaTextoLargo() {
-
-  // Transferir el texto largo a la tarjeta.
   const entrada = userInput.value;
 
+  // Cada entrada que supera el límite crea una tarjeta independiente.
   if (entrada.length > 4000) {
-    textoLargoGuardado +=
-      (textoLargoGuardado ? "\n\n" : "") + entrada;
+    agregarTarjetaTextoLargo(entrada);
 
-    // Vaciar el campo después de guardar el contenido.
     userInput.value = "";
     userInput.style.height = "auto";
     userInput.classList.remove("lleno");
   }
 
-  const cantidad = textoLargoGuardado.length;
-  const activar = cantidad > 0;
+  const activar = textosLargos.length > 0;
 
   document.body.classList.toggle("texto-largo-activo", activar);
 
-  if (activar) {
-    crearVistaTextoLargo();
+  if (textoLargoFila) {
+    textoLargoFila.hidden = !activar;
+  }
 
-    textoLargoFila.hidden = false;
-
-    textoLargoContador.textContent =
-      cantidad.toLocaleString("es-ES") + " caracteres";
-
-    if (textoLargoOverlay.classList.contains("visible")) {
-      textoLargoContenido.textContent = textoLargoGuardado;
-
-      textoLargoOverlay.querySelector("#textoLargoPanelContador")
-        .textContent =
-          cantidad.toLocaleString("es-ES") + " caracteres";
-    }
-
-  } else if (textoLargoFila) {
-
-    textoLargoFila.hidden = true;
-
-    if (textoLargoOverlay) {
-      textoLargoOverlay.classList.remove("visible");
-    }
+  if (!activar && textoLargoOverlay) {
+    textoLargoOverlay.classList.remove("visible");
   }
 }
 
@@ -444,7 +431,10 @@ document.body.classList.add("chat-iniciado");
 
 async function enviar() {
   const textoEscrito = userInput.value.trim();
-  const textoGuardado = textoLargoGuardado.trim();
+  const textoGuardado = textosLargos
+  .map(item => item.texto)
+  .join("\n\n")
+  .trim();
 
   const text = [textoGuardado, textoEscrito]
     .filter(Boolean)
@@ -455,7 +445,8 @@ async function enviar() {
   userInput.value = "";
   userInput.style.height = "auto";
 
-  textoLargoGuardado = "";
+  textosLargos = [];
+siguienteTextoLargoId = 1;
 
   actualizarVistaTextoLargo();
     activarVistaConversacion();
