@@ -618,30 +618,38 @@ REGLAS:
 - No conviertas los títulos de resultados de búsqueda en nombres de personas.
 - No añadas enlaces de Wikipedia como etiquetas de las imágenes.
 
+
 FORMATO OBLIGATORIO Y EXACTO DE LA LISTA:
 
-- **Elon Musk**
-  *Tesla · SpaceX*
-  **Patrimonio: 839.000 millones de dólares**
+Cada persona debe ocupar un único elemento de lista, con esta estructura:
 
-- **Larry Page**
-  *Google*
-  **Patrimonio: 257.000 millones de dólares**
+- **Nombre completo**
+  *Empresa · Empresa*
+  País: País de origen
+  **Patrimonio: cifra y moneda**
 
-REGLAS:
-- Usa una lista desordenada con viñetas.
-- Cada persona ocupa un único elemento.
-- Primera línea: nombre completo en negrita.
-- Segunda línea: empresa o empresas en cursiva, sin cifras ni paréntesis.
-- Tercera línea: patrimonio en negrita, comenzando por "Patrimonio:".
-- No inventes patrimonios. Si no conoces la cifra con certeza, escribe "Patrimonio: No disponible".
-- No mezcles nombres, empresas y patrimonios en una misma línea.
+REGLAS OBLIGATORIAS:
+
+- El nombre debe aparecer en negrita.
+- Las empresas deben aparecer debajo del nombre, en cursiva y separadas mediante el punto medio (·).
+- El país de origen debe conservarse debajo de las empresas.
+- El patrimonio debe aparecer debajo del país.
+- El patrimonio debe estar en negrita y tener el mismo tamaño visual que el nombre.
+- No omitas el patrimonio cuando el usuario solicite multimillonarios, personas más ricas, fortunas o rankings de riqueza.
+- No sustituyas el patrimonio por el país, la nacionalidad, el cargo o el nombre de una empresa.
+- No confundas la valoración de una empresa con el patrimonio personal de su propietario.
+- Utiliza cifras respaldadas por las fuentes disponibles y conserva la moneda.
+- Si existen cifras diferentes entre fuentes, utiliza la estimación más reciente y fiable.
+- Si no existe una cifra verificable, escribe "Patrimonio: No disponible". Nunca elimines esa línea.
+- No inventes empresas, nacionalidades ni cifras.
+- Cada persona debe permanecer en su propio elemento de lista.
+- No conviertas empresas, países ni patrimonios en viñetas independientes.
 - Conserva el orden original de la lista.
 - No añadas etiquetas como "Foto", "Fotografía" o "Imagen".
-- No añadas enlaces de fotografías ni marcadores de imágenes.
 - Las fotografías las coloca Gateway Extractor.
 - Conserva las fuentes consultadas al final de la respuesta.
 - No añadas explicaciones innecesarias.
+
 `
   : "";
 const esSaludo =
