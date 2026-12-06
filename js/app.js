@@ -2050,7 +2050,13 @@ async function sendMessage(text, esReintento = false, adjuntos = []) {
 const aiDiv = addMessage("...", "ai");
 
 let fuentesPersistentes = [];
-let fuentesWidget = null;
+
+if (debeMostrarInvestigacion(text, adjuntos)) {
+  fuentesWidget = crearVisualizadorFuentes();
+
+  // El indicador queda fuera de la burbuja del loader.
+  aiDiv.after(fuentesWidget);
+}
   
 let reply = "";
 let streamCompleto = false;
@@ -2140,10 +2146,7 @@ const reader = res.body.getReader();
 // Eventos de investigación enviados por Gateway Search.
 if (json.planetsResearch) {
   const investigacion = json.planetsResearch;
-  if (!fuentesWidget) {
-    fuentesWidget = crearVisualizadorFuentes();
-    aiDiv.after(fuentesWidget);
-  }
+  
   if (Array.isArray(investigacion.imagenesGateway)) {
     imagenesGateway = investigacion.imagenesGateway;
   }
