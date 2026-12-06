@@ -268,8 +268,10 @@ userInput.addEventListener("input", () => {
 
   userInput.style.height = Math.min(altoContenido, maximo) + "px";
   userInput.classList.toggle("lleno", altoContenido > maximo);
-});
 
+  // Activar automáticamente la tarjeta al superar 4.000 caracteres.
+  actualizarVistaTextoLargo();
+});
 
 // ═══════ VISTA DE TEXTO LARGO (+4000 CARACTERES) ═══════
 
