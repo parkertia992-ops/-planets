@@ -1593,12 +1593,34 @@ function debeMostrarInvestigacion(texto, adjuntos = []) {
     .toLowerCase()
     .trim();
 
-  const patronesInvestigacion =
-    /\b(investiga|investigacion|investigar|busca informacion|buscame informacion|consulta fuentes|buscar fuentes|fuentes confiables|cita fuentes|con fuentes|con referencias|referencias bibliograficas|verifica informacion|comprueba informacion|datos recientes|informacion actualizada|ultimas noticias|noticias recientes|estado actual|a dia de hoy|actualmente)\b/i;
+  if (!normalizado) return false;
 
-  return patronesInvestigacion.test(normalizado);
+  const esSaludo =
+    /^(hola|holi|buenas|buenos dias|buenas tardes|buenas noches|que tal|como estas|gracias|ok|vale|listo|jaja|jeje|quien eres)[\s,!.?¿¡]*$/i
+      .test(normalizado);
+
+  const esTareaLocal =
+    /^(traduce|traducir|corrige|corregir|reescribe|reformular|mejora la redaccion|resume este texto|resume el siguiente texto|escribe un poema|escribe una historia|inventa una historia|redacta un correo|redacta un mensaje)\b/i
+      .test(normalizado);
+
+  const hayListaPrevia = Array.isArray(messages) &&
+    [...messages].reverse().some(m =>
+      m?.role === "assistant" &&
+      typeof m.content === "string" &&
+      /(?:^|\n)\s*(?:[-*]|\d+[.)])\s+\S/.test(m.content)
+    );
+
+  const solicitaImagenesDeLista =
+    hayListaPrevia &&
+    /\b(imagen(?:es)?|fotos?|fotografias?|fotografias|fotografia)\b/i
+      .test(normalizado);
+
+  return (
+    !esSaludo &&
+    !esTareaLocal &&
+    !solicitaImagenesDeLista
+  );
 }
-
 function crearVisualizadorFuentes() {
 
   const widget = document.createElement("div");
