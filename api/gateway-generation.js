@@ -257,9 +257,8 @@ export default async function handler(req, res) {
 
       uploadedPaths.push(path);
 
-      images.push({
+           images.push({
         path,
-        url: await firmarImagen(path, user.id),
         mimeType: mime
       });
     }
