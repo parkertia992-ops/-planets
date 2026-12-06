@@ -270,6 +270,126 @@ userInput.addEventListener("input", () => {
   userInput.classList.toggle("lleno", altoContenido > maximo);
 });
 
+
+// ═══════ VISTA DE TEXTO LARGO (+4000 CARACTERES) ═══════
+
+let textoLargoCard = null;
+let textoLargoOverlay = null;
+let textoLargoContenido = null;
+let textoLargoContador = null;
+
+function crearVistaTextoLargo() {
+  if (textoLargoCard) return;
+
+  const footer = document.querySelector(".input-bar");
+  if (!footer) return;
+
+  // Tarjeta compacta debajo de la barra de escritura.
+  textoLargoCard = document.createElement("button");
+  textoLargoCard.id = "textoLargoCard";
+  textoLargoCard.type = "button";
+  textoLargoCard.hidden = true;
+  textoLargoCard.innerHTML = `
+    <span class="texto-largo-icono">▤</span>
+    <span class="texto-largo-info">
+      <strong>Texto largo</strong>
+      <small id="textoLargoContador">4.001 caracteres</small>
+    </span>
+    <span class="texto-largo-abrir">Ver texto</span>
+  `;
+
+  textoLargoContador = textoLargoCard.querySelector("#textoLargoContador");
+
+  footer.appendChild(textoLargoCard);
+
+  // Panel lateral con el contenido completo.
+  textoLargoOverlay = document.createElement("div");
+  textoLargoOverlay.id = "textoLargoOverlay";
+
+  textoLargoOverlay.innerHTML = `
+    <aside class="texto-largo-panel" role="dialog"
+      aria-modal="true" aria-label="Texto completo">
+      <header class="texto-largo-header">
+        <div>
+          <strong>Texto completo</strong>
+          <small id="textoLargoPanelContador"></small>
+        </div>
+        <button type="button" id="cerrarTextoLargo"
+          aria-label="Cerrar panel">×</button>
+      </header>
+      <div class="texto-largo-contenido" id="textoLargoContenido"></div>
+    </aside>
+  `;
+
+  document.body.appendChild(textoLargoOverlay);
+
+  textoLargoContenido = textoLargoOverlay.querySelector("#textoLargoContenido");
+
+  const contadorPanel = textoLargoOverlay.querySelector(
+    "#textoLargoPanelContador"
+  );
+
+  function abrirPanel() {
+    textoLargoContenido.textContent = userInput.value;
+    contadorPanel.textContent =
+      userInput.value.length.toLocaleString("es-ES") + " caracteres";
+
+    textoLargoOverlay.classList.add("visible");
+    textoLargoCard.setAttribute("aria-expanded", "true");
+  }
+
+  function cerrarPanel() {
+    textoLargoOverlay.classList.remove("visible");
+    textoLargoCard.setAttribute("aria-expanded", "false");
+  }
+
+  textoLargoCard.addEventListener("click", abrirPanel);
+
+  textoLargoOverlay.querySelector("#cerrarTextoLargo")
+    .addEventListener("click", cerrarPanel);
+
+  textoLargoOverlay.addEventListener("click", (e) => {
+    if (e.target === textoLargoOverlay) cerrarPanel();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") cerrarPanel();
+  });
+}
+
+function actualizarVistaTextoLargo() {
+  const cantidad = userInput.value.length;
+  const activar = cantidad > 4000;
+
+  document.body.classList.toggle("texto-largo-activo", activar);
+
+  if (activar) {
+    crearVistaTextoLargo();
+
+    textoLargoCard.hidden = false;
+    textoLargoContador.textContent =
+      cantidad.toLocaleString("es-ES") + " caracteres";
+
+    // Si el panel está abierto, actualizar el texto sin perder contenido.
+    if (textoLargoOverlay.classList.contains("visible")) {
+      textoLargoContenido.textContent = userInput.value;
+
+      textoLargoOverlay.querySelector("#textoLargoPanelContador")
+        .textContent = cantidad.toLocaleString("es-ES") + " caracteres";
+    }
+  } else if (textoLargoCard) {
+    textoLargoCard.hidden = true;
+
+    if (textoLargoOverlay) {
+      textoLargoOverlay.classList.remove("visible");
+    }
+  }
+}
+
+// Actualizar cuando el usuario escribe o pega contenido.
+userInput.addEventListener("input", actualizarVistaTextoLargo);
+
+
 // Botón dual: enviar o DETENER según estado
 sendBtn.addEventListener("click", () => {
   if (enviando && controllerActual) {
@@ -307,6 +427,7 @@ async function enviar() {
   if (text === "" || enviando) return;
   userInput.value = "";
   userInput.style.height = "auto";
+  actualizarVistaTextoLargo();
     activarVistaConversacion();
 
   // ═══ PORTERO: revisar ANTES de gastar Grok ═══
@@ -2640,8 +2761,22 @@ function vaciarQuickBar() {
         
 // AUTOCOMPLETADO CONTEXTUAL
 let quickRequestId = 0;
-
 userInput.addEventListener("input", () => {
+
+  if (userInput.value.length > 4000) {
+    ++quickRequestId;
+    clearTimeout(quickTimer);
+
+    const barra = document.getElementById("quickBar");
+    if (barra) barra.innerHTML = "";
+
+    if (typeof ocultarSugerencias === "function") {
+      ocultarSugerencias(true);
+    }
+
+    return;
+  }
+
   const solicitud = ++quickRequestId;
 
   clearTimeout(quickTimer);
@@ -2691,6 +2826,7 @@ userInput.addEventListener("input", () => {
       }
 
       if (userInput.value.trim() !== textoActual) return;
+      if (userInput.value.length > 4000) return;
 
       const prompts = Array.isArray(data.prompts)
         ? data.prompts.filter(p => typeof p === "string" && p.trim()).slice(0, 5)
