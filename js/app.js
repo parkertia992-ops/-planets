@@ -1585,22 +1585,6 @@ function esSolicitudCADSaturno(texto) {
   return /\b(cad|dxf|autocad|plano|planos|arquitectura|arquitectonico|arquitectonica|interiorismo|fachada|elevacion|seccion|corte arquitectonico|dibujo tecnico|diseno tecnico|planta arquitectonica)\b/i.test(normalizada);
 }
 
-function debeMostrarInvestigacion(texto, adjuntos = []) {
-  if (adjuntos.length > 0) return false;
-
-  if (esSolicitudCADSaturno(texto)) return false;
-
-  const consulta = String(texto || "").trim();
-  const normalizada = consulta.toLowerCase();
-
-  const esSaludo =
-    /^(hola|holi|buenas|buenos días|buenas tardes|buenas noches|qué tal|como estas|cómo estás|gracias|ok|vale|listo|jaja|jeje|quien eres|quién eres)[!.?,\s]*$/i.test(normalizada);
-
-  const esTareaLocal =
-    /^(traduce|traducir|corrige|corregir|reescribe|reformular|mejora la redacción|resume este texto|resume el siguiente texto|escribe un poema|escribe una historia|inventa una historia|redacta un correo|redacta un mensaje)\b/i.test(normalizada);
-
-  return consulta.length > 0 && !esSaludo && !esTareaLocal;
-}
 
 
 
@@ -2066,13 +2050,8 @@ async function sendMessage(text, esReintento = false, adjuntos = []) {
 const aiDiv = addMessage("...", "ai");
 
 let fuentesPersistentes = [];
-
-if (debeMostrarInvestigacion(text, adjuntos)) {
-  fuentesWidget = crearVisualizadorFuentes();
-
-  // El indicador queda fuera de la burbuja del loader.
-  aiDiv.after(fuentesWidget);
-}
+let fuentesWidget = null;
+  
 let reply = "";
 let streamCompleto = false;
 let imagenesGateway = [];
@@ -2161,7 +2140,10 @@ const reader = res.body.getReader();
 // Eventos de investigación enviados por Gateway Search.
 if (json.planetsResearch) {
   const investigacion = json.planetsResearch;
-
+  if (!fuentesWidget) {
+    fuentesWidget = crearVisualizadorFuentes();
+    aiDiv.after(fuentesWidget);
+  }
   if (Array.isArray(investigacion.imagenesGateway)) {
     imagenesGateway = investigacion.imagenesGateway;
   }
