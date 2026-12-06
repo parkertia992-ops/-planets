@@ -1896,8 +1896,8 @@ contenido.className = "gateway-list-content";
 // Posiciones explícitas: fotografía izquierda, texto derecha.
 Object.assign(elemento.style, {
   display: "grid",
-  gridTemplateColumns: "minmax(105px, 34%) minmax(0, 1fr)",
-  columnGap: "14px",
+  gridTemplateColumns: "clamp(110px, 18vw, 160px) minmax(0, 1fr)",
+  columnGap: "20px",
   alignItems: "start",
   width: "100%",
   maxWidth: "100%",
@@ -1937,7 +1937,12 @@ Object.assign(contenido.style, {
 
     // Nombre y patrimonio en negrita, cada uno en su línea.
   contenido.querySelectorAll("strong").forEach(texto => {
-  texto.style.display = "block";
+  Object.assign(texto.style, {
+    display: "block",
+    fontSize: "clamp(23px, 2vw, 30px)",
+    fontWeight: "700",
+    lineHeight: "1.4"
+  });
 });
     // Empresa: pequeña y gris.
     const empresa = contenido.querySelector("em");
