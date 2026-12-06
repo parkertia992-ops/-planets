@@ -1873,12 +1873,54 @@ function insertarImagenesGateway(aiDiv, imagenes = []) {
 
    elemento.classList.add("gateway-list-item-foto");
 
+const lista = elemento.parentElement;
+
+// Evitar que la sangría de la lista empuje las fichas hacia la derecha.
+if (lista) {
+  Object.assign(lista.style, {
+    marginLeft: "0",
+    paddingLeft: "24px",
+    width: "100%",
+    maxWidth: "100%",
+    boxSizing: "border-box"
+  });
+}
+
 const contenedor = document.createElement("div");
 contenedor.className = "gateway-list-image";
-    
-    // Contenedor de nombre, empresa y patrimonio.
-    const contenido = document.createElement("div");
-    contenido.className = "gateway-list-content";
+
+// Contenedor de nombre, empresa y patrimonio.
+const contenido = document.createElement("div");
+contenido.className = "gateway-list-content";
+
+// Posiciones explícitas: fotografía izquierda, texto derecha.
+Object.assign(elemento.style, {
+  display: "grid",
+  gridTemplateColumns: "minmax(105px, 34%) minmax(0, 1fr)",
+  columnGap: "14px",
+  alignItems: "start",
+  width: "100%",
+  maxWidth: "100%",
+  boxSizing: "border-box",
+  textAlign: "left"
+});
+
+Object.assign(contenedor.style, {
+  gridColumn: "1",
+  gridRow: "1",
+  width: "100%",
+  aspectRatio: "1 / 1",
+  height: "auto",
+  overflow: "hidden"
+});
+
+Object.assign(contenido.style, {
+  gridColumn: "2",
+  gridRow: "1",
+  minWidth: "0",
+  width: "100%",
+  textAlign: "left"
+});
 
     // Eliminar únicamente la etiqueta azul "Foto".
     // No afecta los enlaces de fuentes al final de la respuesta.
@@ -1970,6 +2012,11 @@ if (negritas.length > 1) {
     elemento.append(contenedor, contenido);
     cargarSiguienteCandidata();
   });
+}
+
+function detectarSolicitudImagenesEnCliente(texto) {
+  return /\b(imagen(?:es)?|fotos?|fotografias?|ilustraciones?|galeria|visuales?)\b/i
+    .test(String(texto || ""));
 }
 
 async function sendMessage(text, esReintento = false, adjuntos = []) {
@@ -2139,7 +2186,7 @@ const trozo = json.choices?.[0]?.delta?.content || "";
     }
 // Evitar imágenes Markdown duplicadas cuando Gateway Extractor
 // ya proporciona las fotografías correspondientes a la lista.
-const respuestaFinal = imagenesGateway.length
+const respuestaFinal = detectarSolicitudImagenesEnCliente(text)
   ? reply.replace(/!\[[^\]]*\]\(https?:\/\/[^)\s]+\)/g, "")
   : reply;
 
