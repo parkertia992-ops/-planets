@@ -274,9 +274,11 @@ userInput.addEventListener("input", () => {
 // ═══════ VISTA DE TEXTO LARGO (+4000 CARACTERES) ═══════
 
 let textoLargoCard = null;
+let textoLargoFila = null;
 let textoLargoOverlay = null;
 let textoLargoContenido = null;
 let textoLargoContador = null;
+let textoLargoGuardado = "";
 
 function crearVistaTextoLargo() {
   if (textoLargoCard) return;
@@ -284,51 +286,88 @@ function crearVistaTextoLargo() {
   const footer = document.querySelector(".input-bar");
   if (!footer) return;
 
-  // Tarjeta compacta debajo de la barra de escritura.
+  // Fila superior exclusiva para la tarjeta.
+  textoLargoFila = document.createElement("div");
+  textoLargoFila.id = "textoLargoFila";
+  textoLargoFila.hidden = true;
+
   textoLargoCard = document.createElement("button");
   textoLargoCard.id = "textoLargoCard";
   textoLargoCard.type = "button";
-  textoLargoCard.hidden = true;
+
   textoLargoCard.innerHTML = `
     <span class="texto-largo-icono">▤</span>
-    <span class="texto-largo-info">
-      <strong>Texto largo</strong>
-      <small id="textoLargoContador">4.001 caracteres</small>
-    </span>
-    <span class="texto-largo-abrir">Ver texto</span>
+    <strong>Texto largo</strong>
+    <small id="textoLargoContador">4.001 caracteres</small>
+    <span class="texto-largo-abrir">Ver texto completo →</span>
   `;
 
-  textoLargoContador = textoLargoCard.querySelector("#textoLargoContador");
+  textoLargoContador =
+    textoLargoCard.querySelector("#textoLargoContador");
 
-  footer.appendChild(textoLargoCard);
+  textoLargoFila.appendChild(textoLargoCard);
+  footer.appendChild(textoLargoFila);
 
-  // Panel lateral con el contenido completo.
+  // Panel lateral.
   textoLargoOverlay = document.createElement("div");
   textoLargoOverlay.id = "textoLargoOverlay";
 
   textoLargoOverlay.innerHTML = `
     <aside class="texto-largo-panel" role="dialog"
       aria-modal="true" aria-label="Texto completo">
+
       <header class="texto-largo-header">
         <div>
           <strong>Texto completo</strong>
           <small id="textoLargoPanelContador"></small>
         </div>
+
         <button type="button" id="cerrarTextoLargo"
           aria-label="Cerrar panel">×</button>
       </header>
-      <div class="texto-largo-contenido" id="textoLargoContenido"></div>
+
+      <div class="texto-largo-contenido"
+        id="textoLargoContenido"></div>
     </aside>
   `;
 
   document.body.appendChild(textoLargoOverlay);
 
-  textoLargoContenido = textoLargoOverlay.querySelector("#textoLargoContenido");
+  textoLargoContenido =
+    textoLargoOverlay.querySelector("#textoLargoContenido");
 
-  const contadorPanel = textoLargoOverlay.querySelector(
-    "#textoLargoPanelContador"
-  );
+  const contadorPanel =
+    textoLargoOverlay.querySelector("#textoLargoPanelContador");
 
+  function abrirPanel() {
+    textoLargoContenido.textContent = textoLargoGuardado;
+
+    contadorPanel.textContent =
+      textoLargoGuardado.length.toLocaleString("es-ES") +
+      " caracteres";
+
+    textoLargoOverlay.classList.add("visible");
+    textoLargoCard.setAttribute("aria-expanded", "true");
+  }
+
+  function cerrarPanel() {
+    textoLargoOverlay.classList.remove("visible");
+    textoLargoCard.setAttribute("aria-expanded", "false");
+  }
+
+  textoLargoCard.addEventListener("click", abrirPanel);
+
+  textoLargoOverlay.querySelector("#cerrarTextoLargo")
+    .addEventListener("click", cerrarPanel);
+
+  textoLargoOverlay.addEventListener("click", (e) => {
+    if (e.target === textoLargoOverlay) cerrarPanel();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") cerrarPanel();
+  });
+}
   function abrirPanel() {
     textoLargoContenido.textContent = userInput.value;
     contadorPanel.textContent =
@@ -358,46 +397,50 @@ function crearVistaTextoLargo() {
 }
 
 function actualizarVistaTextoLargo() {
-  const cantidad = userInput.value.length;
-  const activar = cantidad > 4000;
+
+  // Transferir el texto largo a la tarjeta.
+  const entrada = userInput.value;
+
+  if (entrada.length > 4000) {
+    textoLargoGuardado +=
+      (textoLargoGuardado ? "\n\n" : "") + entrada;
+
+    // Vaciar el campo después de guardar el contenido.
+    userInput.value = "";
+    userInput.style.height = "auto";
+    userInput.classList.remove("lleno");
+  }
+
+  const cantidad = textoLargoGuardado.length;
+  const activar = cantidad > 0;
 
   document.body.classList.toggle("texto-largo-activo", activar);
 
   if (activar) {
     crearVistaTextoLargo();
 
-    textoLargoCard.hidden = false;
+    textoLargoFila.hidden = false;
+
     textoLargoContador.textContent =
       cantidad.toLocaleString("es-ES") + " caracteres";
 
-    // Si el panel está abierto, actualizar el texto sin perder contenido.
     if (textoLargoOverlay.classList.contains("visible")) {
-      textoLargoContenido.textContent = userInput.value;
+      textoLargoContenido.textContent = textoLargoGuardado;
 
       textoLargoOverlay.querySelector("#textoLargoPanelContador")
-        .textContent = cantidad.toLocaleString("es-ES") + " caracteres";
+        .textContent =
+          cantidad.toLocaleString("es-ES") + " caracteres";
     }
-  } else if (textoLargoCard) {
-    textoLargoCard.hidden = true;
+
+  } else if (textoLargoFila) {
+
+    textoLargoFila.hidden = true;
 
     if (textoLargoOverlay) {
       textoLargoOverlay.classList.remove("visible");
     }
   }
 }
-
-// Actualizar cuando el usuario escribe o pega contenido.
-userInput.addEventListener("input", actualizarVistaTextoLargo);
-
-
-// Botón dual: enviar o DETENER según estado
-sendBtn.addEventListener("click", () => {
-  if (enviando && controllerActual) {
-    controllerActual.abort(); // Frena la conexión con Grok/Qwen YA
-  } else {
-    enviar();
-  }
-});
 
 // ═══════ TRANSICIÓN DE BIENVENIDA A CONVERSACIÓN ═══════
 function activarVistaConversacion() {
@@ -423,10 +466,20 @@ document.body.classList.add("chat-iniciado");
 }
 
 async function enviar() {
-  const text = userInput.value.trim();
+  const textoEscrito = userInput.value.trim();
+  const textoGuardado = textoLargoGuardado.trim();
+
+  const text = [textoGuardado, textoEscrito]
+    .filter(Boolean)
+    .join("\n\n");
+
   if (text === "" || enviando) return;
+
   userInput.value = "";
   userInput.style.height = "auto";
+
+  textoLargoGuardado = "";
+
   actualizarVistaTextoLargo();
     activarVistaConversacion();
 
