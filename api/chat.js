@@ -873,20 +873,23 @@ if (contratoEstructural) {
 
     try {
       textoGenerado = await corregirContratoEstructural({
-        respuesta: textoGenerado,
-        consulta: textoConsulta,
-        contrato: contratoEstructural,
-        endpoint: urlRespuesta,
-        apiKey: claveRespuesta,
-        model: modeloRespuesta
-      });
+  respuesta: textoGenerado,
+  consulta: textoConsulta,
+  contrato: contratoEstructural,
+  contexto: contextoWeb,
+  endpoint: urlRespuesta,
+  apiKey: claveRespuesta,
+  model: modeloRespuesta
+});
 
-    } catch (error) {
-      console.error(
-        "STRUCTURE ENGINE: no se pudo corregir.",
-        error
-      );
-    }
+   } catch (error) {
+  console.error(
+    "STRUCTURE ENGINE: no se pudo corregir.",
+    error
+  );
+
+  throw error;
+}
   }
 }
       // Entregar el contenido final después de la validación.
