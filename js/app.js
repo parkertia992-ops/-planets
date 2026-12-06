@@ -2153,7 +2153,18 @@ function crearCargaGatewayGeneration(aiDiv) {
   };
 }
 
+async function cargarImagenGateway(path) {
+  const { data, error } = await db
+    .storage
+    .from("gateway-generation")
+    .download(path);
 
+  if (error || !data) {
+    throw new Error("No se pudo cargar la imagen guardada.");
+  }
+
+  return URL.createObjectURL(data);
+}
 
 async function generarImagenEnChat(prompt, aiDiv) {
   const carga = crearCargaGatewayGeneration(aiDiv);
@@ -2213,17 +2224,16 @@ async function generarImagenEnChat(prompt, aiDiv) {
     titulo.style.cssText = "margin-bottom:10px;font-weight:600;";
     aiDiv.appendChild(titulo);
 
-    for (const item of imagenes) {
-      if (!item.path || !item.url) continue;
+        for (const item of imagenes) {
+      if (!item.path) continue;
 
       const imagen = document.createElement("img");
-      imagen.src = item.url;
+      imagen.src = await cargarImagenGateway(item.path);
       imagen.alt = "Imagen generada por Gateway Generation";
       imagen.loading = "lazy";
       imagen.style.cssText = "display:block;max-width:100%;height:auto;border-radius:12px;margin-top:10px;";
       aiDiv.appendChild(imagen);
     }
-
     messages.push({
       role: "assistant",
       content: "Imagen generada.",
