@@ -1586,7 +1586,18 @@ function esSolicitudCADSaturno(texto) {
 }
 
 
+function debeMostrarInvestigacion(texto, adjuntos = []) {
+  const normalizado = String(texto || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
 
+  const patronesInvestigacion =
+    /\b(investiga|investigacion|investigar|busca informacion|buscame informacion|consulta fuentes|buscar fuentes|fuentes confiables|cita fuentes|con fuentes|con referencias|referencias bibliograficas|verifica informacion|comprueba informacion|datos recientes|informacion actualizada|ultimas noticias|noticias recientes|estado actual|a dia de hoy|actualmente)\b/i;
+
+  return patronesInvestigacion.test(normalizado);
+}
 
 function crearVisualizadorFuentes() {
 
