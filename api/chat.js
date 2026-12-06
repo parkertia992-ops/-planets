@@ -11,6 +11,11 @@ import {
   detectarSolicitudExtractor
 } from "../lib/gateway-search.js";
 import {
+  detectarContratoEstructural,
+  validarContratoEstructural,
+  corregirContratoEstructural
+} from "../lib/structure-engine.js";
+import {
   obtenerUsuario,
   reservarTurno,
   liberarReserva,
