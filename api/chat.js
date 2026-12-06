@@ -622,11 +622,11 @@ REGLAS:
 FORMATO OBLIGATORIO Y EXACTO DE LA LISTA:
 
 - **Elon Musk**
-  Tesla · SpaceX
+  *Tesla · SpaceX*
   **Patrimonio: 839.000 millones de dólares**
 
   - **Larry Page**
-  Google
+  *Google*
   **Patrimonio: 257.000 millones de dólares**
 
   REGLAS:
@@ -638,6 +638,7 @@ FORMATO OBLIGATORIO Y EXACTO DE LA LISTA:
 - No inventes patrimonios. Si no conoces la cifra con certeza, escribe "Patrimonio: No disponible".
 - No mezcles nombres, empresas y patrimonios en una misma línea.
 - Conserva el orden original de la lista.
+- Añade su patrimonio debajo de su empresa.
 - No añadas etiquetas como "Foto", "Fotografía" o "Imagen".
 - No añadas enlaces de fotografías ni marcadores de imágenes.
 - Las fotografías las coloca Gateway Extractor.
