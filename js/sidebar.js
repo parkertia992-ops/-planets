@@ -127,29 +127,11 @@ async function restaurarImagenesGeneradas(div, imagenes = []) {
   if (!rutas.length) return;
 
   try {
-    const { data: { session } } = await db.auth.getSession();
-
-    if (!session?.access_token) return;
-
-    const response = await fetch("/api/gateway-generation", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        accessToken: session.access_token,
-        action: "view",
-        paths: rutas
-      })
-    });
-
-    const data = await response.json().catch(() => ({}));
-
-    if (!response.ok || !Array.isArray(data.images)) return;
-
-    for (const item of data.images) {
-      if (!item.url) continue;
+    for (const path of rutas) {
+      const url = await cargarImagenGateway(path);
 
       const img = document.createElement("img");
-      img.src = item.url;
+      img.src = url;
       img.alt = "Imagen generada por Gateway Generation";
       img.loading = "lazy";
       img.style.cssText = "display:block;max-width:100%;height:auto;border-radius:12px;margin-top:10px;";
@@ -161,7 +143,6 @@ async function restaurarImagenesGeneradas(div, imagenes = []) {
     console.error("No se pudo restaurar una imagen generada:", error);
   }
 }
-
 
 // ── Abrir una conversación guardada ──
 
