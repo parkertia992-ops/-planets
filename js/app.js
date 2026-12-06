@@ -1838,7 +1838,7 @@ function insertarImagenesGateway(aiDiv, imagenes = []) {
   ...aiDiv.querySelectorAll("ol li, ul li")
 ];
 
-
+const listasConTarjeta = new WeakSet();
 
   
   imagenes.forEach(resultado => {
@@ -1871,10 +1871,51 @@ function insertarImagenesGateway(aiDiv, imagenes = []) {
       return;
     }
 
-      elemento.classList.add("gateway-list-item-foto");
+    elemento.classList.add("gateway-list-item-foto");
 
-    const contenedor = document.createElement("div");
-    contenedor.className = "gateway-list-image";
+const lista = elemento.parentElement;
+
+// Tarjeta exterior que agrupa los elementos con fotografías.
+if (lista && !listasConTarjeta.has(lista)) {
+  Object.assign(lista.style, {
+    boxSizing: "border-box",
+    width: "100%",
+    maxWidth: "980px",
+    padding: "12px 20px",
+    margin: "18px 0",
+    border: "1px solid rgba(255,255,255,0.12)",
+    borderRadius: "20px"
+  });
+
+  listasConTarjeta.add(lista);
+}
+
+// Distribución de la fotografía y el contenido.
+Object.assign(elemento.style, {
+  display: "grid",
+  gridTemplateColumns: "clamp(112px, 28vw, 192px) minmax(0, 1fr)",
+  columnGap: "20px",
+  alignItems: "start",
+  boxSizing: "border-box",
+  padding: "20px 0",
+  margin: "0",
+  borderBottom: "1px solid rgba(255,255,255,0.10)"
+});
+
+if (elemento === lista?.lastElementChild) {
+  elemento.style.borderBottom = "none";
+}
+
+const contenedor = document.createElement("div");
+contenedor.className = "gateway-list-image";
+
+Object.assign(contenedor.style, {
+  width: "clamp(112px, 28vw, 192px)",
+  height: "clamp(112px, 28vw, 192px)",
+  overflow: "hidden",
+  borderRadius: "18px",
+  flexShrink: "0"
+});
 
     // Contenedor de nombre, empresa y patrimonio.
     const contenido = document.createElement("div");
@@ -1894,27 +1935,35 @@ function insertarImagenesGateway(aiDiv, imagenes = []) {
     }
 
     // Nombre y patrimonio en negrita, cada uno en su línea.
-    contenido.querySelectorAll("strong").forEach(texto => {
-      texto.style.display = "block";
-    });
-
+   contenido.querySelectorAll("strong").forEach(texto => {
+  Object.assign(texto.style, {
+    display: "block",
+    fontSize: "clamp(20px, 2.4vw, 30px)",
+    fontWeight: "700",
+    lineHeight: "1.45"
+  });
+});
     // Empresa: pequeña y gris.
     const empresa = contenido.querySelector("em");
 
-    if (empresa) {
-      empresa.style.display = "block";
-      empresa.style.color = "#71717a";
-      empresa.style.fontSize = "12px";
-      empresa.style.fontWeight = "400";
-      empresa.style.fontStyle = "normal";
-      empresa.style.marginTop = "2px";
-    }
+if (empresa) {
+  Object.assign(empresa.style, {
+    display: "block",
+    color: "#a1a1aa",
+    fontSize: "clamp(15px, 1.6vw, 20px)",
+    fontWeight: "400",
+    fontStyle: "normal",
+    lineHeight: "1.5",
+    marginTop: "6px",
+    marginBottom: "8px"
+  });
+}
 
-    const negritas = contenido.querySelectorAll("strong");
+const negritas = contenido.querySelectorAll("strong");
 
-    if (negritas.length > 1) {
-      negritas[negritas.length - 1].style.marginTop = "3px";
-    }
+if (negritas.length > 1) {
+  negritas[negritas.length - 1].style.marginTop = "8px";
+}
 
     const imagen = document.createElement("img");
 
