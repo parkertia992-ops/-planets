@@ -1838,7 +1838,7 @@ function insertarImagenesGateway(aiDiv, imagenes = []) {
   ...aiDiv.querySelectorAll("ol li, ul li")
 ];
 
-const listasConTarjeta = new WeakSet();
+
 
   
   imagenes.forEach(resultado => {
@@ -1871,52 +1871,11 @@ const listasConTarjeta = new WeakSet();
       return;
     }
 
-    elemento.classList.add("gateway-list-item-foto");
-
-const lista = elemento.parentElement;
-
-// Tarjeta exterior que agrupa los elementos con fotografías.
-if (lista && !listasConTarjeta.has(lista)) {
-  Object.assign(lista.style, {
-    boxSizing: "border-box",
-    width: "100%",
-    maxWidth: "980px",
-    padding: "12px 20px",
-    margin: "18px 0",
-    border: "1px solid rgba(255,255,255,0.12)",
-    borderRadius: "20px"
-  });
-
-  listasConTarjeta.add(lista);
-}
-
-// Distribución de la fotografía y el contenido.
-Object.assign(elemento.style, {
-  display: "grid",
-  gridTemplateColumns: "clamp(112px, 28vw, 192px) minmax(0, 1fr)",
-  columnGap: "20px",
-  alignItems: "start",
-  boxSizing: "border-box",
-  padding: "20px 0",
-  margin: "0",
-  borderBottom: "1px solid rgba(255,255,255,0.10)"
-});
-
-if (elemento === lista?.lastElementChild) {
-  elemento.style.borderBottom = "none";
-}
+   elemento.classList.add("gateway-list-item-foto");
 
 const contenedor = document.createElement("div");
 contenedor.className = "gateway-list-image";
-
-Object.assign(contenedor.style, {
-  width: "clamp(112px, 28vw, 192px)",
-  height: "clamp(112px, 28vw, 192px)",
-  overflow: "hidden",
-  borderRadius: "18px",
-  flexShrink: "0"
-});
-
+    
     // Contenedor de nombre, empresa y patrimonio.
     const contenido = document.createElement("div");
     contenido.className = "gateway-list-content";
