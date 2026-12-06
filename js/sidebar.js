@@ -117,6 +117,52 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrarMenu
 document.addEventListener("scroll", cerrarMenuConv, true);
 window.addEventListener("resize", cerrarMenuConv);
 
+
+async function restaurarImagenesGeneradas(div, imagenes = []) {
+  const rutas = imagenes
+    .map(img => typeof img === "string" ? img : img?.path)
+    .filter(path => typeof path === "string" && path.length > 0)
+    .slice(0, 2);
+
+  if (!rutas.length) return;
+
+  try {
+    const { data: { session } } = await db.auth.getSession();
+
+    if (!session?.access_token) return;
+
+    const response = await fetch("/api/gateway-generation", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        accessToken: session.access_token,
+        action: "view",
+        paths: rutas
+      })
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || !Array.isArray(data.images)) return;
+
+    for (const item of data.images) {
+      if (!item.url) continue;
+
+      const img = document.createElement("img");
+      img.src = item.url;
+      img.alt = "Imagen generada por Gateway Generation";
+      img.loading = "lazy";
+      img.style.cssText = "display:block;max-width:100%;height:auto;border-radius:12px;margin-top:10px;";
+
+      div.appendChild(img);
+    }
+
+  } catch (error) {
+    console.error("No se pudo restaurar una imagen generada:", error);
+  }
+}
+
+
 // ── Abrir una conversación guardada ──
 
 function mostrarSkeletonConversacion() {
@@ -177,9 +223,19 @@ document.body.classList.remove("chat-con-sugerencias");
     else if (m.role === "assistant") {
   const div = addMessage("", "ai");
 
+
 div.innerHTML = renderMates(renderMarkdown(m.content));
 
+// Restaurar imágenes privadas creadas por Gateway Generation.
+if (
+  Array.isArray(m.imagenesGeneradas) &&
+  m.imagenesGeneradas.length > 0
+) {
+  await restaurarImagenesGeneradas(div, m.imagenesGeneradas);
+}
+
 // Restaurar las imágenes originales de Gateway Extractor.
+
 if (
   Array.isArray(m.imagenesGateway) &&
   m.imagenesGateway.length > 0
