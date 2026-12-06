@@ -655,17 +655,45 @@ FORMATO OBLIGATORIO Y EXACTO DE LA LISTA:
 
 `
   : "";
+
 const esSaludo =
   /^(hola|holi|buenas|buenos días|buenas tardes|buenas noches|qué tal|como estas|cómo estás|gracias|ok|vale|listo|jaja|jeje|quien eres|quién eres)[!.?,\s]*$/i.test(consultaNormalizada);
 
 const esTareaLocal =
   /^(traduce|traducir|corrige|corregir|reescribe|reformular|mejora la redacción|resume este texto|resume el siguiente texto|escribe un poema|escribe una historia|inventa una historia|redacta un correo|redacta un mensaje)\b/i.test(consultaNormalizada);
 
+const consultaSinAcentos = consultaNormalizada
+  .normalize("NFD")
+  .replace(/[\u0300-\u036f]/g, "");
+
+const esSaturno = planeta === "saturno";
+
+const solicitaBusquedaExplicita =
+  /\b(busca(?:r)?|buscame|investiga(?:r)?|investigame|investiga a fondo|busqueda web|investigacion web)\b/i
+    .test(consultaSinAcentos);
+
+const solicitaInformacionActual =
+  /\b(ultim[oa]s?|recientes?|actualidad|actualizado|actualizada|hoy|ayer|esta semana|este mes|este ano|noticias|precio actual|cotizacion|tipo de cambio|clima|pronostico|horario de hoy|abierto ahora)\b/i
+    .test(consultaSinAcentos);
+
+const rechazaBusqueda =
+  /\bno\s+(?:me\s+)?(?:busques?|investigues?)\b|\bsin\s+(?:buscar|investigar)\b/i
+    .test(consultaSinAcentos);
+
 const debeBuscarEnWeb =
   textoConsulta.length > 0 &&
-  !esSaludo &&
-  !esTareaLocal &&
-  !solicitudImagenesDeLista;
+  !solicitudImagenesDeLista &&
+  (
+    esSaturno
+      ? !esSaludo && !esTareaLocal
+      : !esTareaLocal &&
+        !rechazaBusqueda &&
+        (
+          solicitaBusquedaExplicita ||
+          solicitaInformacionActual
+        )
+  );
+
     
 const encoder = new TextEncoder();
 
