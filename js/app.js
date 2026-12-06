@@ -1894,13 +1894,8 @@ contenedor.className = "gateway-list-image";
     }
 
     // Nombre y patrimonio en negrita, cada uno en su línea.
-   contenido.querySelectorAll("strong").forEach(texto => {
-  Object.assign(texto.style, {
-    display: "block",
-    fontSize: "clamp(20px, 2.4vw, 30px)",
-    fontWeight: "700",
-    lineHeight: "1.45"
-  });
+  contenido.querySelectorAll("strong").forEach(texto => {
+  texto.style.display = "block";
 });
     // Empresa: pequeña y gris.
     const empresa = contenido.querySelector("em");
