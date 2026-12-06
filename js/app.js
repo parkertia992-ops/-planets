@@ -1949,7 +1949,7 @@ Object.assign(contenido.style, {
     // Compactar los párrafos generados por Markdown.
 contenido.querySelectorAll("p").forEach(parrafo => {
   Object.assign(parrafo.style, {
-    margin: "0 0 5px 0",
+    margin: "0 0 2px 0",
     padding: "0",
     lineHeight: "1.3"
   });
