@@ -282,7 +282,65 @@ let textoLargoContenido = null;
 let textosLargos = [];
 let siguienteTextoLargoId = 1;
 let avisoLimiteTextoLargoMostrado = false;
+// Guardar los adjuntos pendientes por cuenta.
+function claveBorradorAdjuntos() {
+  const uid = usuarioActual?.id || "invitado";
+  return "planets_borrador_adjuntos_" + uid;
+}
 
+function guardarBorradorAdjuntos() {
+  try {
+    if (textosLargos.length) {
+      localStorage.setItem(
+        claveBorradorAdjuntos(),
+        JSON.stringify(textosLargos.map(item => item.texto))
+      );
+    } else {
+      localStorage.removeItem(claveBorradorAdjuntos());
+    }
+  } catch (e) {
+    console.warn("No se pudo guardar el borrador de adjuntos.");
+  }
+}
+
+function restaurarBorradorAdjuntos() {
+  if (textosLargos.length) return;
+
+  try {
+    const guardado = localStorage.getItem(claveBorradorAdjuntos());
+    if (!guardado) return;
+
+    const contenidos = JSON.parse(guardado);
+
+    if (!Array.isArray(contenidos)) return;
+
+    contenidos
+      .filter(texto => typeof texto === "string" && texto.length > 4000)
+      .slice(0, 5)
+      .forEach(texto => agregarTarjetaTextoLargo(texto));
+
+    actualizarVistaTextoLargo();
+
+  } catch (e) {
+    console.warn("No se pudo recuperar el borrador de adjuntos.");
+  }
+}
+
+// Bloquear la escritura cuando ya existen cinco adjuntos.
+function actualizarBloqueoAdjuntos() {
+  if (!userInput.dataset.placeholderOriginal) {
+    userInput.dataset.placeholderOriginal = userInput.placeholder;
+  }
+
+  if (textosLargos.length >= 5) {
+    userInput.readOnly = true;
+    userInput.placeholder =
+      "Límite de 5 adjuntos. Envía el mensaje o elimina uno.";
+  } else {
+    userInput.readOnly = false;
+    userInput.placeholder = userInput.dataset.placeholderOriginal;
+  }
+}
 function crearVistaTextoLargo() {
   if (textoLargoFila) return;
 
@@ -342,36 +400,122 @@ function crearVistaTextoLargo() {
 function agregarTarjetaTextoLargo(texto) {
   crearVistaTextoLargo();
 
-  const numero = siguienteTextoLargoId++;
-
   const elemento = {
-    id: numero,
+    id: siguienteTextoLargoId++,
+    numero: textosLargos.length + 1,
     texto: texto
   };
 
   textosLargos.push(elemento);
 
-  // La tarjeta es un contenedor para poder incluir la X.
   const tarjeta = document.createElement("div");
   tarjeta.className = "texto-largo-card";
+  tarjeta.dataset.adjuntoId = elemento.id;
   tarjeta.setAttribute("role", "button");
   tarjeta.setAttribute("tabindex", "0");
-  tarjeta.setAttribute("aria-label", "Abrir texto largo " + numero);
+  tarjeta.setAttribute("aria-label", "Abrir adjunto " + elemento.numero);
 
   tarjeta.innerHTML = `
     <button
       type="button"
       class="texto-largo-eliminar"
-      aria-label="Eliminar texto largo ${numero}"
+      aria-label="Eliminar adjunto ${elemento.numero}"
       title="Eliminar"
     >×</button>
 
     <span class="texto-largo-icono">▤</span>
-    <strong>Texto largo ${numero}</strong>
+    <strong>Adjunto ${elemento.numero}</strong>
     <small>${texto.length.toLocaleString("es-ES")} caracteres</small>
-    <span class="texto-largo-abrir">Ver texto completo →</span>
+    <span class="texto-largo-abrir">Ver contenido completo →</span>
   `;
 
+  function abrirTexto() {
+    textoLargoOverlay.dataset.adjuntoId = elemento.id;
+
+    textoLargoOverlay.querySelector("#textoLargoTitulo")
+      .textContent = "Adjunto " + elemento.numero;
+
+    textoLargoOverlay.querySelector("#textoLargoPanelContador")
+      .textContent =
+        elemento.texto.length.toLocaleString("es-ES") +
+        " caracteres";
+
+    textoLargoContenido.textContent = elemento.texto;
+    textoLargoOverlay.classList.add("visible");
+  }
+
+  tarjeta.addEventListener("click", (e) => {
+    if (e.target.closest(".texto-largo-eliminar")) return;
+    abrirTexto();
+  });
+
+  tarjeta.addEventListener("keydown", (e) => {
+    if (e.target !== tarjeta) return;
+
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      abrirTexto();
+    }
+  });
+
+  tarjeta.querySelector(".texto-largo-eliminar")
+    .addEventListener("click", (e) => {
+      e.stopPropagation();
+
+      textosLargos = textosLargos.filter(
+        item => item.id !== elemento.id
+      );
+
+      if (
+        textoLargoOverlay.dataset.adjuntoId === String(elemento.id)
+      ) {
+        textoLargoOverlay.classList.remove("visible");
+      }
+
+      // Renumerar las tarjetas restantes.
+      textosLargos.forEach((item, index) => {
+        item.numero = index + 1;
+
+        const existente = textoLargoFila.querySelector(
+          `[data-adjunto-id="${item.id}"]`
+        );
+
+        if (existente) {
+          existente.querySelector("strong").textContent =
+            "Adjunto " + item.numero;
+
+          existente.setAttribute(
+            "aria-label",
+            "Abrir adjunto " + item.numero
+          );
+
+          existente.querySelector(".texto-largo-eliminar")
+            .setAttribute(
+              "aria-label",
+              "Eliminar adjunto " + item.numero
+            );
+        }
+      });
+
+      guardarBorradorAdjuntos();
+      actualizarBloqueoAdjuntos();
+
+      tarjeta.classList.add("quitando");
+
+      setTimeout(() => {
+        tarjeta.remove();
+        actualizarVistaTextoLargo();
+      }, 180);
+    });
+
+  textoLargoFila.appendChild(tarjeta);
+  textoLargoFila.hidden = false;
+
+  document.body.classList.add("texto-largo-activo");
+
+  guardarBorradorAdjuntos();
+  actualizarBloqueoAdjuntos();
+}
   function abrirTexto() {
     textoLargoOverlay.querySelector("#textoLargoTitulo")
       .textContent = "Texto largo " + elemento.id;
@@ -431,15 +575,8 @@ function agregarTarjetaTextoLargo(texto) {
 function actualizarVistaTextoLargo() {
   const entrada = userInput.value;
 
-  // Cada mensaje admite un máximo de cinco tarjetas.
   if (entrada.length > 4000) {
-
     if (textosLargos.length >= 5) {
-      if (!avisoLimiteTextoLargoMostrado) {
-        alert("Puedes adjuntar hasta 5 textos largos por mensaje. El texto actual sigue en el cuadro de escritura.");
-        avisoLimiteTextoLargoMostrado = true;
-      }
-
       return;
     }
 
@@ -450,8 +587,6 @@ function actualizarVistaTextoLargo() {
     userInput.value = "";
     userInput.style.height = "auto";
     userInput.classList.remove("lleno");
-  } else {
-    avisoLimiteTextoLargoMostrado = false;
   }
 
   const activar = textosLargos.length > 0;
@@ -465,8 +600,9 @@ function actualizarVistaTextoLargo() {
   if (!activar && textoLargoOverlay) {
     textoLargoOverlay.classList.remove("visible");
   }
-}
 
+  actualizarBloqueoAdjuntos();
+}
 // ═══════ TRANSICIÓN DE BIENVENIDA A CONVERSACIÓN ═══════
 function activarVistaConversacion() {
     const bienvenida = document.getElementById("bienvenida");
@@ -508,9 +644,22 @@ async function enviar() {
 
   textosLargos = [];
 siguienteTextoLargoId = 1;
+avisoLimiteTextoLargoMostrado = false;
 
-  actualizarVistaTextoLargo();
+guardarBorradorAdjuntos();
+actualizarBloqueoAdjuntos();
+actualizarVistaTextoLargo();
     activarVistaConversacion();
+  // Recuperar los adjuntos pendientes al restaurar la sesión.
+db.auth.onAuthStateChange((_evento, session) => {
+  if (session?.user) {
+    usuarioActual = session.user;
+
+    setTimeout(() => {
+      restaurarBorradorAdjuntos();
+    }, 800);
+  }
+});
 
   // ═══ PORTERO: revisar ANTES de gastar Grok ═══
   if (typeof esPromptSeguro === "function") {
@@ -528,7 +677,11 @@ siguienteTextoLargoId = 1;
 
 
  
-    const adj = (typeof tomarAdjuntos === "function") ? await tomarAdjuntos() : [];     sendMessage(text, false, adj);
+   const adj = (typeof tomarAdjuntos === "function")
+  ? await tomarAdjuntos()
+  : [];
+
+await sendMessage(text, false, adj);
 }
 
 // Menú de planetas: coordinación con los demás paneles
@@ -3028,43 +3181,63 @@ function pintarChipVisual(usado, limite) {
     chip.style.background = "rgba(157,78,221,0.1)";
   }
 }
-// Integración directa en enviar(): sobrescribir para usar NUEVO sistema
+// Integración del límite de uso con los adjuntos largos.
 const _enviarViejo = enviar;
-enviar = async function() {
-  const text = userInput.value.trim();
-  if (!text) return;
 
-  // Validar ANTES de mostrar burbuja o llamar a IA
+enviar = async function() {
+
+  // Combinar todas las tarjetas y el texto normal.
+  const textoAdjuntos = textosLargos
+    .map(item => item.texto)
+    .join("\n\n")
+    .trim();
+
+  const textoEscrito = userInput.value.trim();
+
+  const text = [textoAdjuntos, textoEscrito]
+    .filter(Boolean)
+    .join("\n\n");
+
+  // No rechazar mensajes que solo contienen tarjetas.
+  if (!text || enviando) return;
+
+  // Validar el mensaje COMPLETO antes de consumir el turno.
   const permiso = await validarYRegistrarUso(text);
-  
-    if (!permiso.ok) {
-    // NADA de addMessage: no se crea chat ni burbuja. Solo aviso flotante.
+
+  if (!permiso.ok) {
     let aviso = document.getElementById("adjAviso");
+
     if (!aviso) {
       aviso = document.createElement("div");
       aviso.id = "adjAviso";
       document.body.appendChild(aviso);
     }
+
     aviso.textContent = permiso.mensaje || "Límite alcanzado.";
     aviso.classList.add("visible");
+
     setTimeout(() => aviso.classList.remove("visible"), 3500);
 
     userInput.disabled = true;
     sendBtn.disabled = true;
-    userInput.placeholder = "Límite alcanzado · vuelve mañana o hazte Premium ✦";
+    userInput.placeholder =
+      "Límite alcanzado · vuelve mañana o hazte Premium ✦";
+
     if (typeof avisarPremium === "function") {
-      avisarPremium("¿Necesitas más mensajes HOY? Órbita te da 100 diarios · Galaxia 300.");
+      avisarPremium(
+        "¿Necesitas más mensajes HOY? Órbita te da 100 diarios · Galaxia 300."
+      );
     }
+
     return;
   }
 
-  // Si pasó, ejecutar el envío original
-   
   userInput.style.height = "auto";
-   vaciarQuickBar();
+  vaciarQuickBar();
+
+  // Ejecutar el envío original con el contenido de las tarjetas.
   await _enviarViejo.call(this);
 };
-
 // ═══════ AUTO-SYNC DE CONTADOR AL ARRANCAR ═══════
 
 async function sincronizarContadorInicial() {
