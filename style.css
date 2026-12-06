@@ -4402,7 +4402,7 @@ body.texto-largo-activo .input-bar {
 }
 
 /* Tarjeta compacta, no una barra secundaria. */
-.texto-largo-card {
+.input-bar .texto-largo-card {
   order: 0;
   flex: 0 0 var(--texto-largo-card-width);
   width: var(--texto-largo-card-width);
@@ -4433,7 +4433,7 @@ body.texto-largo-activo .input-bar {
     transform .18s ease;
 }
 
-.texto-largo-card:hover {
+.input-bar .texto-largo-card:hover {
   background: #ededed;
   border-color: #d7d7d7;
   transform: translateY(-1px);
