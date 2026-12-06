@@ -618,31 +618,30 @@ REGLAS:
 - No conviertas los títulos de resultados de búsqueda en nombres de personas.
 - No añadas enlaces de Wikipedia como etiquetas de las imágenes.
 
-FORMATO OBLIGATORIO Y EXACTO DE LA LISTA. No uses otro formato, ni uno "parecido". Sigue este ejemplo al pie de la letra:
+FORMATO OBLIGATORIO Y EXACTO DE LA LISTA:
 
 - **Elon Musk**
-  — 839.000 millones de dólares (Tesla, SpaceX)
+  *Tesla · SpaceX*
+  **Patrimonio: 839.000 millones de dólares**
 
 - **Larry Page**
-  — 257.000 millones de dólares (Google)
+  *Google*
+  **Patrimonio: 257.000 millones de dólares**
 
-REGLAS DE ESE FORMATO:
-- Usa una lista desordenada con viñetas (-), nunca numerada ni en tabla.
-- Cada persona ocupa un único elemento de lista.
-- El nombre va solo, en negrita, en su propia línea, sin la empresa ni la cifra junto a él.
-- La segunda línea empieza con un guion largo (—), seguida de la cifra en dólares si la sabes con certeza, y la empresa o empresas entre paréntesis.
-- Si no sabes la cifra exacta, omite solo el número pero conserva el guion largo y la empresa entre paréntesis; no inventes cifras.
-- Deja una línea en blanco entre una persona y la siguiente.
-- No mezcles este formato con "Nombre — Empresa" en una sola línea, ni cambies de formato a mitad de la lista.
-- No omitas la empresa de ninguna persona.
-- Al final de la lista, dos saltos de línea y luego "**Fuentes consultadas**" en negrita.
-- Debajo de eso, una lista con viñetas (-) de enlaces Markdown [Título](URL), solo texto, uno por fuente, sin imágenes.
-- Deja que Gateway Extractor presente las fotografías de cada persona; tú nunca generas imágenes para ellas.
-- No inventes ningún marcador, etiqueta ni placeholder para representar una imagen (nada de {{image:...}}, [[imagen]], <image>, bloques de código ni JSON).
-- No inventes imágenes ni afirmes que ya aparecieron si todavía no se han mostrado.
-- No añadas explicaciones innecesarias a una solicitud exclusivamente visual.
-- No inventes ningún marcador, etiqueta ni placeholder para representar una imagen (nada de {{image:...}}, [[imagen]], <image>, bloques de código ni JSON).
-- Escribe únicamente el nombre y la empresa en texto normal; no agregues ningún símbolo adicional junto al nombre.
+REGLAS:
+- Usa una lista desordenada con viñetas.
+- Cada persona ocupa un único elemento.
+- Primera línea: nombre completo en negrita.
+- Segunda línea: empresa o empresas en cursiva, sin cifras ni paréntesis.
+- Tercera línea: patrimonio en negrita, comenzando por "Patrimonio:".
+- No inventes patrimonios. Si no conoces la cifra con certeza, escribe "Patrimonio: No disponible".
+- No mezcles nombres, empresas y patrimonios en una misma línea.
+- Conserva el orden original de la lista.
+- No añadas etiquetas como "Foto", "Fotografía" o "Imagen".
+- No añadas enlaces de fotografías ni marcadores de imágenes.
+- Las fotografías las coloca Gateway Extractor.
+- Conserva las fuentes consultadas al final de la respuesta.
+- No añadas explicaciones innecesarias.
 `
   : "";
 const esSaludo =
