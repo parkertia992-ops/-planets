@@ -1871,12 +1871,50 @@ function insertarImagenesGateway(aiDiv, imagenes = []) {
       return;
     }
 
-   elemento.classList.add("gateway-list-item-foto");
+      elemento.classList.add("gateway-list-item-foto");
 
-const contenedor = document.createElement("div");
-contenedor.className = "gateway-list-image";
+    const contenedor = document.createElement("div");
+    contenedor.className = "gateway-list-image";
 
- 
+    // Contenedor de nombre, empresa y patrimonio.
+    const contenido = document.createElement("div");
+    contenido.className = "gateway-list-content";
+
+    // Eliminar únicamente la etiqueta azul "Foto".
+    // No afecta los enlaces de fuentes al final de la respuesta.
+    [...elemento.querySelectorAll("a")].forEach(enlace => {
+      if (normalizarNombreImagen(enlace.textContent) === "foto") {
+        enlace.remove();
+      }
+    });
+
+    // Mover todo el contenido textual a la segunda columna.
+    while (elemento.firstChild) {
+      contenido.appendChild(elemento.firstChild);
+    }
+
+    // Nombre y patrimonio en negrita, cada uno en su línea.
+    contenido.querySelectorAll("strong").forEach(texto => {
+      texto.style.display = "block";
+    });
+
+    // Empresa: pequeña y gris.
+    const empresa = contenido.querySelector("em");
+
+    if (empresa) {
+      empresa.style.display = "block";
+      empresa.style.color = "#71717a";
+      empresa.style.fontSize = "12px";
+      empresa.style.fontWeight = "400";
+      empresa.style.fontStyle = "normal";
+      empresa.style.marginTop = "2px";
+    }
+
+    const negritas = contenido.querySelectorAll("strong");
+
+    if (negritas.length > 1) {
+      negritas[negritas.length - 1].style.marginTop = "3px";
+    }
 
     const imagen = document.createElement("img");
 
@@ -1913,7 +1951,11 @@ contenedor.className = "gateway-list-image";
 
       // Todas las imágenes de ESTE elemento fallaron.
       // No sustituirlas por fotografías de otra persona.
-      contenedor.remove();
+            contenedor.remove();
+      elemento.classList.remove("gateway-list-item-foto");
+
+      // Si ninguna fotografía funciona, conservar la lista normal.
+      contenido.replaceWith(...contenido.childNodes);
 
       
     }
@@ -1922,7 +1964,7 @@ contenedor.className = "gateway-list-image";
 
     contenedor.appendChild(imagen);
 
-   elemento.appendChild(contenedor);
+    elemento.append(contenedor, contenido);
     cargarSiguienteCandidata();
   });
 }
