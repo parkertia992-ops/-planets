@@ -844,8 +844,9 @@ while (true) {
     procesarLineaSSE(linea);
   }
 
-  // El usuario sigue viendo la respuesta en tiempo real.
-  controller.enqueue(value);
+// STRUCTURE ENGINE:
+// La respuesta se acumula y se valida antes de entregarla.
+// No transmitir fragmentos sin validar.
 }
 
 // Procesar cualquier fragmento pendiente del decodificador.
@@ -854,7 +855,56 @@ bufferSSE += decoder.decode();
 if (bufferSSE.trim()) {
   procesarLineaSSE(bufferSSE);
 }
+// ═══════════════════════════════════════════════
+// STRUCTURE ENGINE — VALIDACIÓN Y CORRECCIÓN
+// ═══════════════════════════════════════════════
 
+if (contratoEstructural) {
+  const validacion = validarContratoEstructural(
+    textoGenerado,
+    contratoEstructural
+  );
+
+  if (!validacion.valid) {
+    console.warn(
+      "STRUCTURE ENGINE: estructura incumplida.",
+      validacion.errors
+    );
+
+    try {
+      textoGenerado = await corregirContratoEstructural({
+        respuesta: textoGenerado,
+        consulta: textoConsulta,
+        contrato: contratoEstructural,
+        endpoint: urlRespuesta,
+        apiKey: claveRespuesta,
+        model: modeloRespuesta
+      });
+
+    } catch (error) {
+      console.error(
+        "STRUCTURE ENGINE: no se pudo corregir.",
+        error
+      );
+    }
+  }
+}
+      // Entregar el contenido final después de la validación.
+if (textoGenerado) {
+  controller.enqueue(
+    encoder.encode(
+      `data: ${JSON.stringify({
+        choices: [
+          {
+            delta: {
+              content: textoGenerado
+            }
+          }
+        ]
+      })}\n\n`
+    )
+  );
+}
 // GATEWAY EXTRACTOR: recuperar elementos de la respuesta actual
 // o de la conversación cuando el usuario dice "cada uno".
 if (SERPER_KEY && detectarSolicitudExtractor(textoConsulta)) {
@@ -904,6 +954,10 @@ if (SERPER_KEY && detectarSolicitudExtractor(textoConsulta)) {
     }
   }
 }
+
+      controller.enqueue(
+  encoder.encode("data: [DONE]\n\n")
+);
 controller.close();
 
 
