@@ -656,15 +656,25 @@ FORMATO OBLIGATORIO Y EXACTO DE LA LISTA:
 `
   : "";
 
+
 const esSaludo =
-  /^(hola|holi|buenas|buenos días|buenas tardes|buenas noches|qué tal|como estas|cómo estás|gracias|ok|vale|listo|jaja|jeje|quien eres|quién eres)[!.?,\s]*$/i.test(consultaNormalizada);
+  /^(?:hola|holi|buenas|buenos días|buenas tardes|buenas noches|qué tal|como estas|cómo estás|gracias|ok|vale|listo|jaja|jeje|quien eres|quién eres)(?:[\s,!.?¿¡]+(?:bro|hermano|amigo|man|pana|cómo estás|como estas|qué tal|que tal|todo bien|y tú|y tu))*[\s,!.?¿¡]*$/i
+    .test(consultaNormalizada);
 
 const esTareaLocal =
   /^(traduce|traducir|corrige|corregir|reescribe|reformular|mejora la redacción|resume este texto|resume el siguiente texto|escribe un poema|escribe una historia|inventa una historia|redacta un correo|redacta un mensaje)\b/i.test(consultaNormalizada);
 
-const consultaSinAcentos = consultaNormalizada
-  .normalize("NFD")
-  .replace(/[\u0300-\u036f]/g, "");
+const esSaturno = planeta === "saturno";
+
+const debeBuscarEnWeb =
+  textoConsulta.length > 0 &&
+  !solicitudImagenesDeLista &&
+  (
+    esSaturno
+      ? !esSaludo && !esTareaLocal
+      : !esSaludo && !esTareaLocal
+  );
+
 
 const esSaturno = planeta === "saturno";
 
