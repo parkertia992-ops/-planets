@@ -1896,8 +1896,11 @@ contenido.className = "gateway-list-content";
 // Posiciones explícitas: fotografía izquierda, texto derecha.
 Object.assign(elemento.style, {
   display: "grid",
-  gridTemplateColumns: "clamp(110px, 18vw, 160px) minmax(0, 1fr)",
-  columnGap: "20px",
+  gridTemplateColumns: "clamp(96px, 14vw, 130px) minmax(0, 1fr)",
+columnGap: "16px",
+  minWidth: "0",
+marginBottom: "18px",
+overflow: "hidden",
   alignItems: "start",
   width: "100%",
   maxWidth: "100%",
@@ -1919,9 +1922,16 @@ Object.assign(contenido.style, {
   gridRow: "1",
   minWidth: "0",
   width: "100%",
+  maxWidth: "100%",
+  boxSizing: "border-box",
+  overflow: "hidden",
+  overflowWrap: "anywhere",
+  wordBreak: "normal",
+  padding: "8px 12px",
+  border: "1px solid transparent",
+  borderRadius: "8px",
   textAlign: "left"
 });
-
     // Eliminar únicamente la etiqueta azul "Foto".
     // No afecta los enlaces de fuentes al final de la respuesta.
     [...elemento.querySelectorAll("a")].forEach(enlace => {
@@ -1939,7 +1949,7 @@ Object.assign(contenido.style, {
   contenido.querySelectorAll("strong").forEach(texto => {
   Object.assign(texto.style, {
     display: "block",
-    fontSize: "clamp(23px, 2vw, 30px)",
+    fontSize: "clamp(17px, 1.5vw, 21px)",
     fontWeight: "700",
     lineHeight: "1.4"
   });
@@ -1951,7 +1961,7 @@ if (empresa) {
   Object.assign(empresa.style, {
     display: "block",
     color: "#a1a1aa",
-    fontSize: "clamp(15px, 1.6vw, 20px)",
+    fontSize: "clamp(13px, 1.1vw, 15px)",
     fontWeight: "400",
     fontStyle: "normal",
     lineHeight: "1.5",
