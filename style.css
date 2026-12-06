@@ -4465,6 +4465,53 @@ body.texto-largo-activo .input-bar {
   color: #777;
   white-space: nowrap;
 }
+
+/* La tarjeta permite colocar la X en su esquina. */
+.input-bar .texto-largo-card {
+  position: relative;
+  transition:
+    background .18s ease,
+    border-color .18s ease,
+    transform .18s ease,
+    opacity .18s ease;
+}
+
+/* Botón X para quitar una tarjeta. */
+.input-bar .texto-largo-card .texto-largo-eliminar {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 23px;
+  height: 23px;
+  min-width: 23px;
+  min-height: 23px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #888;
+
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+
+.input-bar .texto-largo-card .texto-largo-eliminar:hover {
+  background: #e3e3e3;
+  color: #333;
+}
+
+/* Desaparición rápida al pulsar la X. */
+.input-bar .texto-largo-card.quitando {
+  opacity: 0;
+  transform: scale(.94) translateY(5px);
+  pointer-events: none;
+}
 /* Ocultar ambas clases de sugerencias mientras exista texto largo. */
 body.texto-largo-activo #quickBar,
 body.texto-largo-activo #sugerenciasBar {
