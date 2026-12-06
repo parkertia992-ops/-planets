@@ -2219,9 +2219,15 @@ async function generarImagenEnChat(prompt, aiDiv) {
     carga.actualizar("Imagen recibida");
     carga.limpiar();
 
-    const titulo = document.createElement("div");
-    titulo.textContent = "Imagen generada";
-    titulo.style.cssText = "margin-bottom:10px;font-weight:600;";
+       const titulo = document.createElement("div");
+
+    const mensajeImagen =
+      typeof data.caption === "string" && data.caption.trim()
+        ? data.caption.trim()
+        : "¡Listo! Aquí tienes la imagen que me pediste.";
+
+    titulo.textContent = mensajeImagen;
+    titulo.style.cssText = "margin-bottom:10px;font-weight:500;";
     aiDiv.appendChild(titulo);
 
         for (const item of imagenes) {
@@ -2236,7 +2242,7 @@ async function generarImagenEnChat(prompt, aiDiv) {
     }
     messages.push({
       role: "assistant",
-      content: "Imagen generada.",
+      content: mensajeImagen,
       imagenesGeneradas: imagenes.map(img => ({
         path: img.path,
         mimeType: img.mimeType || "image/png"
