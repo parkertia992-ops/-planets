@@ -1946,13 +1946,27 @@ Object.assign(contenido.style, {
     }
 
     // Nombre y patrimonio en negrita, cada uno en su línea.
-  contenido.querySelectorAll("strong").forEach(texto => {
+    // Compactar los párrafos generados por Markdown.
+contenido.querySelectorAll("p").forEach(parrafo => {
+  Object.assign(parrafo.style, {
+    margin: "0 0 7px 0",
+    padding: "0",
+    lineHeight: "1.3"
+  });
+});
+  const negritasIniciales = contenido.querySelectorAll("strong");
+
+negritasIniciales.forEach((texto, indice) => {
   Object.assign(texto.style, {
     display: "block",
-    fontSize: "clamp(17px, 1.5vw, 21px)",
+    fontSize: indice === 0
+      ? "clamp(17px, 1.4vw, 19px)"
+      : "clamp(15px, 1.2vw, 17px)",
     fontWeight: "700",
-    lineHeight: "1.4"
+    lineHeight: "1.3",
+    margin: "0"
   });
+});
 });
     // Empresa: pequeña y gris.
     const empresa = contenido.querySelector("em");
@@ -1961,19 +1975,17 @@ if (empresa) {
   Object.assign(empresa.style, {
     display: "block",
     color: "#a1a1aa",
-    fontSize: "clamp(13px, 1.1vw, 15px)",
+    fontSize: "14px",
     fontWeight: "400",
     fontStyle: "normal",
-    lineHeight: "1.5",
-    marginTop: "6px",
-    marginBottom: "8px"
+    lineHeight: "1.35",
+    margin: "0"
   });
 }
-
 const negritas = contenido.querySelectorAll("strong");
 
 if (negritas.length > 1) {
-  negritas[negritas.length - 1].style.marginTop = "8px";
+  negritas[negritas.length - 1].style.marginTop = "3px";
 }
 
     const imagen = document.createElement("img");
