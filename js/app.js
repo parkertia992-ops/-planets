@@ -1965,7 +1965,6 @@ negritasIniciales.forEach((texto, indice) => {
     fontWeight: "700",
     lineHeight: "1.3",
     margin: "0"
-  });
 });
 });
     // Empresa: pequeña y gris.
