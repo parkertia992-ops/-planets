@@ -367,7 +367,7 @@ function crearVistaTextoLargo() {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") cerrarPanel();
   });
-}
+
   function abrirPanel() {
     textoLargoContenido.textContent = userInput.value;
     contadorPanel.textContent =
