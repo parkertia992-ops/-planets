@@ -282,6 +282,19 @@ let textoLargoContenido = null;
 let textosLargos = [];
 let siguienteTextoLargoId = 1;
 let avisoLimiteTextoLargoMostrado = false;
+let restaurandoTextosLargos = false;
+
+function obtenerTituloTextoLargo(texto) {
+  const limpio = String(texto || "").replace(/\s+/g, " ").trim();
+  if (!limpio) return "Texto";
+
+  const primeraFrase = limpio.match(/^.*?[.!?](?:\s|$)/);
+  const titulo = (primeraFrase ? primeraFrase[0] : limpio).trim();
+
+  return titulo.length > 55
+    ? titulo.slice(0, 52).trimEnd() + "…"
+    : titulo;
+}
 // Guardar los adjuntos pendientes por cuenta.
 function claveBorradorAdjuntos() {
   const uid = usuarioActual?.id || "invitado";
