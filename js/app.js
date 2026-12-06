@@ -1876,16 +1876,7 @@ function insertarImagenesGateway(aiDiv, imagenes = []) {
 const contenedor = document.createElement("div");
 contenedor.className = "gateway-list-image";
 
-    contenedor.style.cssText = `
-      grid-column: 2;
-      grid-row: 1;
-      width: 96px;
-height: 96px;
-      overflow: hidden;
-      border-radius: 9px;
-      background: #eeeeee;
-      align-self: start;
-    `;
+ 
 
     const imagen = document.createElement("img");
 
@@ -1924,22 +1915,14 @@ height: 96px;
       // No sustituirlas por fotografías de otra persona.
       contenedor.remove();
 
-      elemento.style.display = "";
-      elemento.style.gridTemplateColumns = "";
-      elemento.style.alignItems = "";
+      
     }
 
     imagen.addEventListener("error", cargarSiguienteCandidata);
 
     contenedor.appendChild(imagen);
 
-   elemento.style.display = "grid";
-elemento.style.gridTemplateColumns = "minmax(0, 1fr) 96px";
-elemento.style.columnGap = "6px";
-elemento.style.rowGap = "0";
-elemento.style.alignItems = "start";
-elemento.style.marginBottom = "10px";
-elemento.appendChild(contenedor);
+   elemento.appendChild(contenedor);
     cargarSiguienteCandidata();
   });
 }
