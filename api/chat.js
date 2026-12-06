@@ -700,15 +700,25 @@ const stream = new ReadableStream({
 
 FORMATO DE LISTAS Y TOPS:
 
-- Respeta exactamente el tipo de estructura que solicita el usuario.
-- Las listas normales deben utilizar viñetas (-), no números.
-- Los rankings y las listas expresamente ordenadas deben utilizar numeración consecutiva.
-- Nunca mezcles viñetas y numeración dentro de una misma lista.
-- Nunca reinicies la numeración a mitad de una lista.
+- Respeta exactamente el tipo de lista que solicita el usuario.
+- Conserva la numeración cuando se soliciten rankings o listas ordenadas.
+- Utiliza viñetas cuando se soliciten listas normales.
 - Cada elemento debe ocupar una sola entrada.
-- Cuando se mencionen personas y empresas, conserva el nombre completo y su empresa correspondiente en el mismo elemento.
-- No omitas empresas ni separes sus nombres de las personas.
-- No inventes marcadores de imágenes.
+- No conviertas elementos de una lista en sublistas innecesarias.
+
+FORMATO ESPECIAL PARA PERSONAS:
+
+Únicamente cuando la lista contenga personas y corresponda presentar sus empresas y patrimonio:
+
+- Primera línea: nombre completo en negrita.
+- Segunda línea: empresas en cursiva, separadas por un punto medio (·).
+- Tercera línea: patrimonio en negrita, del mismo nivel visual que el nombre.
+- Las tres líneas pertenecen al mismo elemento.
+- No coloques viñetas delante de empresas ni patrimonio.
+- No inventes empresas ni cifras.
+- Si no corresponde mostrar empresas o patrimonio, no los agregues.
+- No apliques este formato a listas de conceptos, objetos, alternativas, operaciones, pasos o categorías.
+- Conserva las fuentes cuando corresponda.
 `;
 }
      
