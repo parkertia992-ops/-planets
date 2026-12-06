@@ -2073,20 +2073,109 @@ function detectarSolicitudGeneracionImagen(texto) {
   return verbo && objeto;
 }
 
-async function generarImagenEnChat(prompt, aiDiv) {
+
+function crearCargaGatewayGeneration(aiDiv) {
   aiDiv.classList.remove("cargando");
-  aiDiv.textContent = "Gateway Generation está creando tu imagen…";
+  aiDiv.innerHTML = "";
+
+  aiDiv.style.width = "min(88%, 512px)";
+  aiDiv.style.maxWidth = "90%";
+  aiDiv.style.userSelect = "none";
+  aiDiv.style.webkitUserSelect = "none";
+  aiDiv.style.pointerEvents = "none";
+
+  const estados = document.createElement("div");
+
+  estados.style.cssText = `
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    line-height: 1.4;
+    font-weight: 500;
+    color: #858585;
+    user-select: none;
+    -webkit-user-select: none;
+    pointer-events: none;
+  `;
+
+  let estadoActual = null;
+
+  function actualizar(texto) {
+    if (estadoActual) {
+      estadoActual.textContent = `✓ ${estadoActual.textContent}`;
+      estadoActual.style.opacity = "0.55";
+    }
+
+    estadoActual = document.createElement("div");
+    estadoActual.textContent = texto;
+
+    estadoActual.style.cssText = `
+      color: #858585;
+      user-select: none;
+      -webkit-user-select: none;
+      pointer-events: none;
+    `;
+
+    estados.appendChild(estadoActual);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  const cuadro = document.createElement("div");
+  cuadro.className = "skeleton-ai";
+
+  cuadro.style.cssText = `
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    max-width: 512px;
+    border-radius: 10px;
+    margin-top: 10px;
+    user-select: none;
+    -webkit-user-select: none;
+    pointer-events: none;
+  `;
+
+  aiDiv.append(estados, cuadro);
+
+  return {
+    actualizar,
+
+    limpiar() {
+      aiDiv.style.width = "";
+      aiDiv.style.maxWidth = "";
+      aiDiv.style.userSelect = "";
+      aiDiv.style.webkitUserSelect = "";
+      aiDiv.style.pointerEvents = "";
+      aiDiv.innerHTML = "";
+    }
+  };
+}
+
+
+
+async function generarImagenEnChat(prompt, aiDiv) {
+  const carga = crearCargaGatewayGeneration(aiDiv);
+
+  carga.actualizar("Preparando solicitud");
 
   try {
+    carga.actualizar("Validando sesión");
+
     const { data: { session } } = await db.auth.getSession();
 
     if (!session?.access_token) {
       throw new Error("Inicia sesión para generar imágenes.");
     }
 
+    carga.actualizar("Sesión validada");
+
     const cantidad = /\b(dos|2)\s+(imágenes|imagenes|fotos)\b/i.test(prompt) ? 2 : 1;
 
-    const response = await fetch("/api/gateway-generation", {
+    carga.actualizar("Enviando solicitud");
+
+    const solicitud = fetch("/api/gateway-generation", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -2096,6 +2185,13 @@ async function generarImagenEnChat(prompt, aiDiv) {
         count: cantidad
       })
     });
+
+    carga.actualizar("Solicitud enviada");
+    carga.actualizar("Esperando respuesta del generador");
+
+    const response = await solicitud;
+
+    carga.actualizar("Respuesta recibida");
 
     const data = await response.json().catch(() => ({}));
 
@@ -2109,7 +2205,8 @@ async function generarImagenEnChat(prompt, aiDiv) {
       throw new Error("El generador no devolvió imágenes.");
     }
 
-    aiDiv.innerHTML = "";
+    carga.actualizar("Imagen recibida");
+    carga.limpiar();
 
     const titulo = document.createElement("div");
     titulo.textContent = "Imagen generada";
@@ -2148,6 +2245,8 @@ async function generarImagenEnChat(prompt, aiDiv) {
     }
 
   } catch (error) {
+    carga.limpiar();
+
     aiDiv.textContent =
       error.message || "No se pudo generar la imagen. Inténtalo de nuevo.";
   }
