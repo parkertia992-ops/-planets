@@ -2062,6 +2062,98 @@ function detectarSolicitudImagenesEnCliente(texto) {
     .test(String(texto || ""));
 }
 
+
+function detectarSolicitudGeneracionImagen(texto) {
+  const t = String(texto || "").toLowerCase();
+
+  const verbo = /\b(genera|generar|crea|crear|dibuja|dibujar|diseña|disena|ilustra|ilustrar|haz|hacer|produce|producir)\b/.test(t);
+
+  const objeto = /\b(imagen|imágenes|imagenes|foto|fotografía|fotografia|ilustración|ilustracion|dibujo|arte)\b/.test(t);
+
+  return verbo && objeto;
+}
+
+async function generarImagenEnChat(prompt, aiDiv) {
+  aiDiv.classList.remove("cargando");
+  aiDiv.textContent = "Gateway Generation está creando tu imagen…";
+
+  try {
+    const { data: { session } } = await db.auth.getSession();
+
+    if (!session?.access_token) {
+      throw new Error("Inicia sesión para generar imágenes.");
+    }
+
+    const cantidad = /\b(dos|2)\s+(imágenes|imagenes|fotos)\b/i.test(prompt) ? 2 : 1;
+
+    const response = await fetch("/api/gateway-generation", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        accessToken: session.access_token,
+        action: "generate",
+        prompt,
+        count: cantidad
+      })
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(data.msg || "No se pudo generar la imagen.");
+    }
+
+    const imagenes = Array.isArray(data.images) ? data.images : [];
+
+    if (!imagenes.length) {
+      throw new Error("El generador no devolvió imágenes.");
+    }
+
+    aiDiv.innerHTML = "";
+
+    const titulo = document.createElement("div");
+    titulo.textContent = "Imagen generada";
+    titulo.style.cssText = "margin-bottom:10px;font-weight:600;";
+    aiDiv.appendChild(titulo);
+
+    for (const item of imagenes) {
+      if (!item.path || !item.url) continue;
+
+      const imagen = document.createElement("img");
+      imagen.src = item.url;
+      imagen.alt = "Imagen generada por Gateway Generation";
+      imagen.loading = "lazy";
+      imagen.style.cssText = "display:block;max-width:100%;height:auto;border-radius:12px;margin-top:10px;";
+      aiDiv.appendChild(imagen);
+    }
+
+    messages.push({
+      role: "assistant",
+      content: "Imagen generada.",
+      imagenesGeneradas: imagenes.map(img => ({
+        path: img.path,
+        mimeType: img.mimeType || "image/png"
+      }))
+    });
+
+    if (typeof guardarConversacion === "function" && usuarioActual) {
+      await guardarConversacion(
+        messages.filter(m => m.role !== "system"),
+        clavePlaneta()
+      );
+    }
+
+    if (typeof barraAcciones === "function") {
+      barraAcciones(aiDiv, messages.length - 1);
+    }
+
+  } catch (error) {
+    aiDiv.textContent =
+      error.message || "No se pudo generar la imagen. Inténtalo de nuevo.";
+  }
+}
+
+
 async function sendMessage(text, esReintento = false, adjuntos = []) {
   enviando = true;
 
@@ -2080,7 +2172,20 @@ async function sendMessage(text, esReintento = false, adjuntos = []) {
     });
   }
 
+
 const aiDiv = addMessage("...", "ai");
+
+if (detectarSolicitudGeneracionImagen(text) && adjuntos.length === 0) {
+  await generarImagenEnChat(text, aiDiv);
+
+  enviando = false;
+  controllerActual = null;
+  sendBtn.classList.remove("deteniendo");
+  chat.scrollTop = chat.scrollHeight;
+
+  return;
+}
+
 
 let fuentesPersistentes = [];
 
