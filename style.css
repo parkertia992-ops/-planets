@@ -4392,7 +4392,9 @@ body.texto-largo-activo .input-bar {
   flex: 0 0 100%;
   width: 100%;
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
+  gap: 10px;
 }
 
 #textoLargoFila[hidden] {
@@ -4400,7 +4402,7 @@ body.texto-largo-activo .input-bar {
 }
 
 /* Tarjeta compacta, no una barra secundaria. */
-#textoLargoCard {
+.texto-largo-card {
   order: 0;
   flex: 0 0 var(--texto-largo-card-width);
   width: var(--texto-largo-card-width);
@@ -4579,7 +4581,7 @@ body.texto-largo-activo #sugerenciasBar {
     font-size: 14px;
   }
 
-  #textoLargoCard {
+  .texto-largo-card {
     padding: 9px 10px;
   }
 }
@@ -4587,7 +4589,7 @@ body.texto-largo-activo #sugerenciasBar {
 @media (prefers-reduced-motion: reduce) {
   #textoLargoOverlay,
   .texto-largo-panel,
-  #textoLargoCard {
+  .texto-largo-card {
     transition: none !important;
   }
 }
