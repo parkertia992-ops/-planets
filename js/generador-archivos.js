@@ -186,9 +186,13 @@ return window.PlanetsArchivos.mostrar({
       content: prompt
     });
 
-    const burbujaIA = addMessage("Preparando tu documento...", "ai");
-burbujaIA.classList.add("msg-ai-documento");
+  const burbujaIA = addMessage("Preparando tu documento...", "ai");
 
+const grupoDocumento = document.createElement("div");
+grupoDocumento.className = "msg-ai-documento-grupo";
+
+chat.insertBefore(grupoDocumento, burbujaIA);
+grupoDocumento.appendChild(burbujaIA);
     try {
       if (typeof esPromptSeguro === "function") {
         const seguro = await esPromptSeguro(prompt);
@@ -203,7 +207,7 @@ burbujaIA.classList.add("msg-ai-documento");
       await generarArchivoPlanets({
         prompt,
         tipo,
-        contenedor: burbujaIA
+        contenedor: grupoDocumento
       });
 
       burbujaIA.firstChild?.nodeType === Node.TEXT_NODE
