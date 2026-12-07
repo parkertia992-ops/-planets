@@ -756,6 +756,9 @@ const rechazaBusqueda =
 
 const debeBuscarEnWeb =
   textoConsulta.length > 0 &&
+  (!documentos.length ||
+    solicitaBusquedaExplicita ||
+    solicitaInformacionActual) &&
   !solicitudImagenesDeLista &&
   !esSaludo &&
   !esTareaLocal &&
@@ -820,7 +823,7 @@ const mensajesParaGrok = crearMensajesGateway({
   instruccionesPlaneta:
     PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra,
 
-   instruccionesAdicionales:
+  instruccionesAdicionales:
     instruccionesInvestigacionWeb +
     contextoGatewayMemory +
     instruccionesExtractor +
@@ -828,20 +831,20 @@ const mensajesParaGrok = crearMensajesGateway({
 
   historial,
 
-  mensaje:
-  contextoWeb +
-  (
+  mensaje: [
+    contextoWeb,
+
+    documentos.length
+      ? "CONTENIDO DE LOS DOCUMENTOS ADJUNTOS:\n\n" +
+        contextoDocumentos
+      : "",
+
     mensaje.trim()
-      ? mensaje
+      ? "PREGUNTA DEL USUARIO:\n" + mensaje
       : documentos.length
-        ? "He adjuntado un documento. Si no he indicado qué necesito, pregúntame qué quiero que hagas con él."
+        ? "El usuario ha adjuntado un documento, pero no ha indicado qué necesita. Pregúntale qué quiere saber sobre su contenido."
         : ""
-  ) +
-  (
-    contextoDocumentos
-      ? "\n\n" + contextoDocumentos
-      : ""
-  )
+  ].filter(Boolean).join("\n\n")
 });
 
 // DeepSeek organiza las instrucciones internas de Gateway.
