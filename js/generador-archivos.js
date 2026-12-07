@@ -142,6 +142,7 @@ archivos.push({
   id: archivoId,
   nombre: nombreFinal,
   tipo: formato,
+  mensajeIndex: messages.filter(m => m.role !== "system").length,
   ruta
 });
 
