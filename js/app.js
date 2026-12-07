@@ -977,6 +977,8 @@ function barraAcciones(aiDiv, idx) {
   true,
   userMsg.adjuntos || [],
   userMsg.tarjetasTextoLargo || []
+        userMsg.tarjetasTextoLargo || [],
+userMsg.soloCubito || false
 ); // ← modo reintento
     }
   });
