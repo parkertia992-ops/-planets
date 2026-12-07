@@ -3,13 +3,13 @@
   "use strict";
 
  const LOGOS = {
-  xlsx: "/assets/logos/excel.svg",
-  xls: "/assets/logos/excel.svg",
-  docx: "/assets/logos/word.svg",
-  doc: "/assets/logos/word.svg",
-  pptx: "/assets/logos/powerpoint.svg",
-  ppt: "/assets/logos/powerpoint.svg",
-  pdf: "/assets/logos/pdf.svg"
+  xlsx: "/assets/logos/excel.png",
+  xls: "/assets/logos/excel.png",
+  docx: "/assets/logos/word.png",
+  doc: "/assets/logos/word.png",
+  pptx: "/assets/logos/powerpoint.png",
+  ppt: "/assets/logos/powerpoint.png",
+  pdf: "/assets/logos/pdf.png"
 };
 
   const estilos = `
@@ -76,15 +76,7 @@
   cursor: pointer;
 }
 
-.planets-archivo-descargar:hover {
-  background: transparent;
-  color: #18181b;
-}
 
-.planets-archivo-descargar svg {
-  width: 22px;
-  height: 22px;
-}
 
     .planets-archivo-descargar:hover {
       background: #e5e5e7;
