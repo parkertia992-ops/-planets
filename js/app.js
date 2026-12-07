@@ -594,6 +594,8 @@ const textoGuardado = tarjetasTextoLargo
   const text = [textoGuardado, textoEscrito]
     .filter(Boolean)
     .join("\n\n");
+  const soloCubito =
+  tarjetasTextoLargo.length > 0 && !textoEscrito;
 
   if (text === "" || enviando) return;
 
@@ -628,7 +630,13 @@ actualizarVistaTextoLargo();
   ? await tomarAdjuntos()
   : [];
 
-await sendMessage(text, false, adj, tarjetasTextoLargo);
+await sendMessage(
+  text,
+  false,
+  adj,
+  tarjetasTextoLargo,
+  soloCubito
+);
 }
 
 // Menú de planetas: coordinación con los demás paneles
@@ -2644,7 +2652,8 @@ async function sendMessage(
   text,
   esReintento = false,
   adjuntos = [],
-  tarjetasTextoLargo = []
+  tarjetasTextoLargo = [],
+  soloCubito = false
 ) {
   enviando = true;
 if (!esReintento) {
@@ -2662,6 +2671,7 @@ if (!esReintento) {
 
     // Conservar los textos completos para la IA y la conversación.
     tarjetasTextoLargo: tarjetasTextoLargo.slice(0, 5),
+    soloCubito,
 
     adjuntos: adjuntos.map(a => ({
       tipo: a.tipo,
