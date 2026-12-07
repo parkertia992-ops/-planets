@@ -222,12 +222,38 @@ const listaAdj = Array.isArray(adjuntos)
   ? adjuntos.slice(0, 10)
   : [];
 
-const adjuntosValidos = listaAdj.every(a =>
-  a &&
-  ["imagen", "link"].includes(a.tipo) &&
-  typeof a.data === "string" &&
-  a.data.length > 0
+const adjuntosValidos = listaAdj.every(a => {
+  if (
+    !a ||
+    typeof a.data !== "string" ||
+    a.data.length === 0
+  ) {
+    return false;
+  }
+
+  if (a.tipo === "documento") {
+    return (
+      typeof a.nombre === "string" &&
+      a.data.length <= 30000
+    );
+  }
+
+  return ["imagen", "link"].includes(a.tipo);
+});
+
+const documentos = listaAdj.filter(
+  a => a.tipo === "documento"
 );
+
+if (documentos.length > 5) {
+  return new Response(JSON.stringify({
+    error: "demasiados_documentos",
+    msg: "Puedes adjuntar un máximo de 5 documentos."
+  }), {
+    status: 400,
+    headers: { "Content-Type": "application/json" }
+  });
+}
 
 if (!adjuntosValidos) {
   return new Response(JSON.stringify({
@@ -241,6 +267,11 @@ if (!adjuntosValidos) {
 
 const imgs = listaAdj.filter(a => a.tipo === "imagen").length;
 const links = listaAdj.filter(a => a.tipo === "link").length;
+    const contextoDocumentos = documentos
+  .map(doc =>
+    `[DOCUMENTO ADJUNTO: ${doc.nombre}]\n${doc.data}`
+  )
+  .join("\n\n");
 
 // Consultar y reservar los límites directamente en Supabase.
 const reserva = await reservarTurno(usuario.id, imgs, links);
@@ -523,7 +554,12 @@ controller.enqueue(
 
           // --- RUTA QWEN: multi-imágenes (hasta 5) + multi-links, todo en un mensaje ---
     
-    if (listaAdj.length && GROQ_KEY) {
+    if (
+  listaAdj.some(a =>
+    a.tipo === "imagen" || a.tipo === "link"
+  ) &&
+  GROQ_KEY
+) {
       
       const imagenes = listaAdj.filter(a => a.tipo === "imagen").slice(0, 5);
       const links = listaAdj.filter(a => a.tipo === "link").slice(0, 5);
@@ -541,9 +577,17 @@ controller.enqueue(
         }));
         textoLinks = lecturas.join("\n\n") + "\n\n";
       }
+const preguntaBase = mensaje || (
+  imagenes.length
+    ? "Analiza estas imágenes según tu especialidad."
+    : "Resume y analiza estos enlaces."
+);
 
-      const pregunta = mensaje || (imagenes.length ? "Analiza estas imágenes según tu especialidad." : "Resume y analiza estos enlaces.");
-      let contenidoUsuario;
+const pregunta = [
+  preguntaBase,
+  contextoDocumentos
+].filter(Boolean).join("\n\n");
+          let contenidoUsuario;
       if (imagenes.length) {
         contenidoUsuario = [
           { type: "text", text: textoLinks + "Pregunta del usuario: " + pregunta },
@@ -758,7 +802,20 @@ const mensajesParaGrok = crearMensajesGateway({
 
   historial,
 
-  mensaje: contextoWeb + mensaje
+  mensaje:
+  contextoWeb +
+  (
+    mensaje.trim()
+      ? mensaje
+      : documentos.length
+        ? "He adjuntado un documento. Si no he indicado qué necesito, pregúntame qué quiero que hagas con él."
+        : ""
+  ) +
+  (
+    contextoDocumentos
+      ? "\n\n" + contextoDocumentos
+      : ""
+  )
 });
 
 // DeepSeek organiza las instrucciones internas de Gateway.
