@@ -198,8 +198,7 @@ document.body.classList.remove("chat-con-sugerencias");
   const bienvenida = document.getElementById("bienvenida");
   if (bienvenida) bienvenida.remove();
   let idxRestaurado = 1;
-  for (let i = 0; i < conv.mensajes.length; i++) {
-  const m = conv.mensajes[i];
+  for (const m of conv.mensajes) {
     if (m.role === "user") {
       idxRestaurado++;
            const burbuja = addMessage(
@@ -215,19 +214,6 @@ document.body.classList.remove("chat-con-sugerencias");
 
 
 div.innerHTML = renderMates(renderMarkdown(m.content));
-      const tieneArchivos = (conv.archivos || []).some(
-  archivo => archivo.mensajeIndex === i
-);
-
-if (tieneArchivos) {
-  div.classList.add("msg-ai-documento");
-
-  await restaurarArchivosConversacion(
-    conv.archivos || [],
-    i,
-    div
-  );
-}
 
 // Restaurar imágenes privadas creadas por Gateway Generation.
 if (
