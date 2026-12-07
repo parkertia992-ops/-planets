@@ -1,6 +1,11 @@
 // ═══════ PLANETS AI: MULTI-ADJUNTOS CON CUOTAS GLOBALES EN NUBE ═══════
 let adjuntosPendientes = [];
+window.agregarDocumentoPendiente = function(documento) {
+  if (!documento || documento.tipo !== "documento") return;
 
+  adjuntosPendientes.push(documento);
+  pintarChipsAdjuntos();
+};
 const plusBtn = document.getElementById("plusBtn");
 const attachPanel = document.getElementById("attachPanel");
 const linkModal = document.getElementById("linkModal");
@@ -109,48 +114,6 @@ function comprimirImagen(file) {
   });
 }
 
-// ── Links ──
-document.getElementById("attachLink").addEventListener("click", () => {
-  attachPanel.classList.add("hidden");
-  linkModal.classList.remove("hidden");
-  document.getElementById("linkInput").focus();
-});
-
-function confirmarLink() {
-  let url = document.getElementById("linkInput").value.trim();
-  if (!url) return;
-  if (!/^https?:\/\//i.test(url)) url = "https://" + url;
-  try { new URL(url); } catch { return; }
-
-  const c = cuotasAdjuntos();
-  const yaLinks = adjuntosPendientes.filter(a => a.tipo === "link").length;
-  const usadasGlobales = (typeof cacheUso !== "undefined") ? cacheUso.enlaces : 0;
-
-  if (yaLinks >= c.linkMsg) { 
-    avisoAdj("Máximo " + c.linkMsg + " enlaces por mensaje."); 
-    return; 
-  }
-  if (usadasGlobales + yaLinks >= c.linkDia) { 
-    avisoAdj("Llegaste a tus " + c.linkDia + " enlaces de hoy.");
-    if (typeof avisarPremium === "function") {
-      avisarPremium("¿Necesitas más enlaces HOY? Órbita: 20/día · Galaxia: 60/día.");
-    }
-    return; 
-  }
-  if (adjuntosPendientes.some(a => a.tipo === "link" && a.data === url)) { 
-    avisoAdj("Ese enlace ya está en la lista."); 
-    return; 
-  }
-
-  adjuntosPendientes.push({ tipo: "link", data: url, nombre: url.replace(/^https?:\/\//, "").slice(0, 40) });
-  document.getElementById("linkInput").value = "";
-  pintarChipsAdjuntos();
-}
-document.getElementById("linkOk").addEventListener("click", confirmarLink);
-document.getElementById("linkInput").addEventListener("keydown", (e) => {
-  if (e.key === "Enter") confirmarLink();
-  if (e.key === "Escape") cerrarPanelesAdjuntos();
-});
 
 // ── Chips visuales ──
 function pintarChipsAdjuntos() {
@@ -167,10 +130,10 @@ function pintarChipsAdjuntos() {
       const im = document.createElement("img");
       im.src = a.data;
       chip.appendChild(im);
-    } else {
+       } else {
       const ic = document.createElement("span");
       ic.className = "chip-link-icono";
-      ic.textContent = "🔗";
+      ic.textContent = "DOC";
       chip.appendChild(ic);
     }
     const nom = document.createElement("span");
