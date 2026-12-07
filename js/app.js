@@ -972,14 +972,13 @@ function barraAcciones(aiDiv, idx) {
       messages.length = idx;   // fuera el assistant viejo
       barra.remove();
       aiDiv.remove();
-      sendMessage(
-  userMsg.content,
-  true,
-  userMsg.adjuntos || [],
-  userMsg.tarjetasTextoLargo || []
+            sendMessage(
+        userMsg.content,
+        true,
+        userMsg.adjuntos || [],
         userMsg.tarjetasTextoLargo || [],
-userMsg.soloCubito || false
-); // ← modo reintento
+        userMsg.soloCubito || false
+      ); // ← modo reintento
     }
   });
 }
