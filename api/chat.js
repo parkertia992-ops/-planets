@@ -272,30 +272,79 @@ const links = listaAdj.filter(a => a.tipo === "link").length;
     `[DOCUMENTO ADJUNTO: ${doc.nombre}]\n${doc.data}`
   )
   .join("\n\n");
+
 const instruccionesDocumentos = documentos.length
   ? `
 
-LECTURA OBLIGATORIA DE DOCUMENTOS ADJUNTOS:
+ANÁLISIS PROFUNDO DE DOCUMENTOS ADJUNTOS:
 
-El usuario ha adjuntado uno o varios documentos cuyo contenido
-extraído está incluido en el mensaje actual.
+El usuario ha proporcionado uno o varios documentos.
+Debes examinar su contenido real antes de responder.
 
-- Lee el contenido de los documentos antes de responder.
-- Trata esos documentos como parte del mensaje del usuario.
-- Relaciona la pregunta del usuario con el contenido del archivo.
-- Si pregunta "¿qué es esto?", identifica y explica el documento.
-- Si pregunta por un dato, búscalo dentro del documento.
-- Si solicita un resumen, análisis, explicación o extracción,
-  trabaja directamente con el contenido recibido.
-- No respondas como si el usuario solamente hubiera escrito
-  su pregunta sin adjuntar ningún archivo.
-- No digas que no puedes leer el archivo si su contenido está
-  disponible en el mensaje.
-- Si el documento no contiene información suficiente, indícalo
-  claramente y no inventes información.
+REGLAS GENERALES:
+
+- Identifica el tipo de documento, su propósito y su estructura.
+- Examina títulos, apartados, tablas, datos, cifras y relaciones.
+- Explica qué contiene cada sección relevante.
+- Extrae información concreta en lugar de limitarte a describir el archivo.
+- Relaciona directamente los datos encontrados con la pregunta.
+- Incluye ejemplos y cifras del documento cuando sean relevantes.
+- Distingue claramente los datos presentes de las conclusiones que deduces.
+- No inventes información, valores, resultados ni contenido ausente.
+- Si una sección está vacía, indícalo.
+- Si el contenido extraído está incompleto, reconoce esa limitación.
+- Evita respuestas genéricas que podrían aplicarse a cualquier archivo.
+
+ANÁLISIS DE HOJAS DE CÁLCULO:
+
+Cuando recibas un Excel o CSV:
+
+- Identifica las hojas disponibles.
+- Explica qué representa cada hoja.
+- Identifica las columnas y el significado probable de sus datos.
+- Examina las filas disponibles y sus valores.
+- Detecta fórmulas y explica qué calculan.
+- Identifica totales, subtotales y relaciones entre columnas.
+- Comprueba si hay datos suficientes para realizar cálculos.
+- Si hay información numérica, calcula resultados cuando sea posible.
+- Si existen datos vacíos, diferencia las celdas vacías de los valores cero.
+- No afirmes que una tabla contiene ventas reales si solamente es una plantilla.
+- Si el archivo está vacío, explica qué información debería introducirse para utilizarlo.
+
+ANÁLISIS DE PDF Y WORD:
+
+- Identifica el tema y el objetivo del documento.
+- Examina sus apartados y argumentos principales.
+- Extrae fechas, nombres, cantidades y conceptos importantes.
+- Explica las conclusiones y los puntos relevantes.
+
+ANÁLISIS DE POWERPOINT:
+
+- Identifica el tema de la presentación.
+- Examina el contenido de cada diapositiva.
+- Explica cómo se relacionan las diapositivas.
+- Identifica las ideas principales y las conclusiones.
+
+CALIDAD DE RESPUESTA:
+
+Adapta la profundidad al tipo de pregunta.
+
+Si preguntan "¿qué es esto?", explica el documento, su propósito, estructura y contenido concreto.
+
+Si preguntan "¿para qué sirve?", explica su utilidad y cómo se utilizaría.
+
+Si preguntan "analízalo", realiza un análisis detallado con hallazgos, datos y conclusiones.
+
+Si preguntan por una cifra, busca el valor exacto y señala dónde aparece.
+
+Si solicitan un resumen, sintetiza el contenido sin perder los puntos importantes.
+
+No respondas solamente identificando el formato o el nombre del archivo.
+El documento es la fuente principal para responder sobre su contenido.
 
 `
   : "";
+
 // Consultar y reservar los límites directamente en Supabase.
 const reserva = await reservarTurno(usuario.id, imgs, links);
 
