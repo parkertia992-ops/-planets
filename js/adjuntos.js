@@ -114,6 +114,26 @@ function comprimirImagen(file) {
   });
 }
 
+window.obtenerLogoDocumento = function(nombre = "") {
+  const extension = nombre.split(".").pop().toLowerCase();
+
+  const logos = {
+    pdf: "pdf",
+    doc: "word",
+    docx: "word",
+    xls: "excel",
+    xlsx: "excel",
+    csv: "excel",
+    ppt: "powerpoint",
+    pptx: "powerpoint",
+    txt: "word"
+  };
+
+  const logo = logos[extension] || "word";
+
+  return `/assets/logos/${logo}.png`;
+};
+
 
 // ── Chips visuales ──
 function pintarChipsAdjuntos() {
@@ -126,20 +146,32 @@ function pintarChipsAdjuntos() {
   adjuntosPendientes.forEach((a, i) => {
     const chip = document.createElement("div");
     chip.className = "chip-adj";
-    if (a.tipo === "imagen") {
-      const im = document.createElement("img");
-      im.src = a.data;
-      chip.appendChild(im);
-       } else {
-      const ic = document.createElement("span");
-      ic.className = "chip-link-icono";
-      ic.textContent = "DOC";
-      chip.appendChild(ic);
-    }
-    const nom = document.createElement("span");
-    nom.className = "chip-nombre";
-    nom.textContent = a.nombre;
-    chip.appendChild(nom);
+   
+if (a.tipo === "imagen") {
+  const im = document.createElement("img");
+  im.src = a.data;
+  chip.appendChild(im);
+
+  const nom = document.createElement("span");
+  nom.className = "chip-nombre";
+  nom.textContent = a.nombre;
+  chip.appendChild(nom);
+
+} else if (a.tipo === "documento") {
+  chip.classList.add("chip-adj-documento");
+
+  const nom = document.createElement("strong");
+  nom.className = "chip-documento-titulo";
+  nom.textContent = a.nombre || "Documento";
+
+  const logo = document.createElement("img");
+  logo.className = "chip-documento-logo";
+  logo.src = window.obtenerLogoDocumento(a.nombre);
+  logo.alt = "Documento";
+
+  chip.append(nom, logo);
+}
+
     const x = document.createElement("button");
     x.className = "chip-x";
     x.textContent = "×";
