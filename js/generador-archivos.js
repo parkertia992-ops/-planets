@@ -88,16 +88,77 @@
 
     const nombreServidor = respuesta.headers.get("X-Archivo-Nombre");
 
-    const nombreFinal = nombreServidor
-      ? decodeURIComponent(nombreServidor)
-      : (nombre || "Documento Planets." + formato);
+   const nombreFinal = nombreServidor
+  ? decodeURIComponent(nombreServidor)
+  : (nombre || "Documento Planets." + formato);
 
-    return window.PlanetsArchivos.mostrar({
-      nombre: nombreFinal,
-      tipo: formato,
-      blob,
-      contenedor
-    });
+// Asegurar que la conversación exista antes de guardar el archivo.
+if (
+  typeof guardarConversacion === "function" &&
+  typeof messages !== "undefined" &&
+  typeof clavePlaneta === "function"
+) {
+  await guardarConversacion(
+    messages.filter(m => m.role !== "system"),
+    clavePlaneta()
+  );
+}
+
+if (!usuarioActual || !conversacionActualId) {
+  throw new Error("No se pudo identificar la conversación para guardar el documento.");
+}
+
+// Ubicación privada: usuario / conversación / archivo.
+const archivoId = crypto.randomUUID();
+const ruta = `${usuarioActual.id}/${conversacionActualId}/${archivoId}.${formato}`;
+
+const { error: errorSubida } = await db.storage
+  .from("documentos-planets")
+  .upload(ruta, blob, {
+    contentType: blob.type || "application/octet-stream",
+    upsert: false
+  });
+
+if (errorSubida) {
+  console.error("Error guardando documento:", errorSubida);
+  throw new Error("El documento se creó, pero no se pudo guardar en tu cuenta.");
+}
+
+// Registrar los datos del archivo en la conversación.
+const { data: conversacion, error: errorLectura } = await db
+  .from("conversations")
+  .select("archivos")
+  .eq("id", conversacionActualId)
+  .eq("user_id", usuarioActual.id)
+  .single();
+
+if (errorLectura) throw errorLectura;
+
+const archivos = Array.isArray(conversacion.archivos)
+  ? conversacion.archivos
+  : [];
+
+archivos.push({
+  id: archivoId,
+  nombre: nombreFinal,
+  tipo: formato,
+  ruta
+});
+
+const { error: errorRegistro } = await db
+  .from("conversations")
+  .update({ archivos })
+  .eq("id", conversacionActualId)
+  .eq("user_id", usuarioActual.id);
+
+if (errorRegistro) throw errorRegistro;
+
+return window.PlanetsArchivos.mostrar({
+  nombre: nombreFinal,
+  tipo: formato,
+  blob,
+  contenedor
+});
   }
 
   async function procesarSolicitud(prompt, tipo) {
@@ -230,5 +291,30 @@
     }, true);
   }
 
-  window.generarArchivoPlanets = generarArchivoPlanets;
+  async function restaurarArchivosConversacion(archivos) {
+  if (!Array.isArray(archivos) || !usuarioActual) return;
+
+  for (const archivo of archivos) {
+    try {
+      const { data, error } = await db.storage
+        .from("documentos-planets")
+        .download(archivo.ruta);
+
+      if (error) throw error;
+
+      window.PlanetsArchivos.mostrar({
+        nombre: archivo.nombre,
+        tipo: archivo.tipo,
+        blob: data,
+        contenedor: document.getElementById("chat")
+      });
+
+    } catch (error) {
+      console.error("Error restaurando documento:", archivo.nombre, error);
+    }
+  }
+}
+
+window.generarArchivoPlanets = generarArchivoPlanets;
+window.restaurarArchivosConversacion = restaurarArchivosConversacion;
 })();
