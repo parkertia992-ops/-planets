@@ -503,7 +503,7 @@ function agregarTarjetaTextoLargo(texto) {
     persistirTextosLargos();
   actualizarBloqueoAdjuntos();
 }
-function r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(borradores = []) {
+function restaurarTarjetasTextoLargo(borradores = []) {
   crearVistaTextoLargo();
 
   restaurandoTextosLargos = true;
@@ -2783,10 +2783,13 @@ messages.push({
 
     barraAcciones(aiDiv, messages.length - 1);
 
-    if (typeof guardarConversacion === "function" && typeof usuarioActual !== "undefined" && usuarioActual) {
-      guardarConversacion(messages.filter(m => m.role !== "system"), clavePlaneta());
+        if (typeof guardarConversacion === "function" && typeof usuarioActual !== "undefined" && usuarioActual) {
+      await guardarConversacion(
+        messages.filter(m => m.role !== "system"),
+        clavePlaneta()
+      );
+      await guardarBorradoresConversacion([], clavePlaneta());
     }
-
   } catch (err) {
    aiDiv.classList.remove("cargando");
 if (typeof fuentesWidget !== "undefined" && fuentesWidget) {
