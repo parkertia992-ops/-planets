@@ -4640,3 +4640,73 @@ body.texto-largo-activo #sugerenciasBar {
     transition: none !important;
   }
 }
+
+/* Tarjetas de texto largo dentro de mensajes enviados */
+
+.msg-user-con-adjuntos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  max-width: min(75%, 520px);
+  padding: 10px;
+  background: #f7f7f7;
+  border: 1px solid #e8e8e8;
+  border-radius: 16px 16px 4px 16px;
+  box-shadow: none;
+}
+
+.msg-user-con-adjuntos .texto-largo-enviado {
+  position: relative;
+  flex: 0 1 230px;
+  width: 230px;
+  min-width: 0;
+  min-height: 88px;
+  box-sizing: border-box;
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+
+  padding: 11px 13px;
+  border: 1px solid #e5e5e5;
+  border-radius: 13px;
+
+  background: #fff;
+  color: #444;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+
+  transition: background .18s ease, border-color .18s ease;
+}
+
+.msg-user-con-adjuntos .texto-largo-enviado:hover {
+  background: #f1f1f1;
+  border-color: #d5d5d5;
+}
+
+.msg-user-con-adjuntos .texto-largo-enviado strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.msg-user-con-adjuntos .texto-largo-enviado small {
+  font-size: 10px;
+  color: #888;
+}
+
+.msg-user-con-adjuntos .texto-largo-enviado .texto-largo-icono {
+  font-size: 17px;
+  color: #777;
+}
+
+.msg-user-con-adjuntos .texto-largo-enviado .texto-largo-abrir {
+  font-size: 10px;
+  color: #777;
+}
