@@ -1950,23 +1950,23 @@ function pintarAdjuntosEnBurbuja(burbuja, adjuntos = []) {
       ln.textContent = "🔗 " + adjunto.data;
       burbuja.prepend(ln);
 
-    } else if (adjunto.tipo === "documento") {
-      const tarjeta = document.createElement("div");
-      tarjeta.className = "texto-largo-card burbuja-documento";
+   
+} else if (adjunto.tipo === "documento") {
+  const tarjeta = document.createElement("div");
+  tarjeta.className = "burbuja-documento-mini";
 
-      const icono = document.createElement("span");
-      icono.className = "texto-largo-icono";
-      icono.textContent = "▤";
+  const titulo = document.createElement("strong");
+  titulo.textContent = adjunto.nombre || "Documento";
+  titulo.title = adjunto.nombre || "Documento";
 
-      const titulo = document.createElement("strong");
-      titulo.textContent = adjunto.nombre || "Documento";
+  const logo = document.createElement("img");
+  logo.src = window.obtenerLogoDocumento(adjunto.nombre);
+  logo.alt = "Documento";
 
-      const tipo = document.createElement("small");
-      tipo.textContent = "Documento adjunto";
+  tarjeta.append(titulo, logo);
+  burbuja.prepend(tarjeta);
+}
 
-      tarjeta.append(icono, titulo, tipo);
-      burbuja.prepend(tarjeta);
-    }
   }
 }
 
