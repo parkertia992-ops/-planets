@@ -2,36 +2,38 @@
 (() => {
   "use strict";
 
-  const LOGOS = {
-    xlsx: "https://cdn.simpleicons.org/microsoftexcel/217346",
-    docx: "https://cdn.simpleicons.org/microsoftword/2B579A",
-    pptx: "https://cdn.simpleicons.org/microsoftpowerpoint/B7472A",
-    pdf: "https://cdn.simpleicons.org/adobeacrobatreader/EC1C24"
-  };
+ const LOGOS = {
+  xlsx: "/assets/logos/excel.svg",
+  xls: "/assets/logos/excel.svg",
+  docx: "/assets/logos/word.svg",
+  doc: "/assets/logos/word.svg",
+  pptx: "/assets/logos/powerpoint.svg",
+  ppt: "/assets/logos/powerpoint.svg",
+  pdf: "/assets/logos/pdf.svg"
+};
 
   const estilos = `
-    .planets-archivo {
-      box-sizing: border-box;
-      display: flex;
-      align-items: center;
-      gap: 13px;
-      width: min(100%, 760px);
-      min-height: 68px;
-      margin: 12px 0;
-      padding: 11px 14px;
-      background: #f5f5f5;
-      border: 1px solid #d4d4d4;
-      border-radius: 12px;
-      color: #3f3f46;
-      font-family: inherit;
-    }
-
-    .planets-archivo-logo {
-      flex: 0 0 38px;
-      width: 38px;
-      height: 38px;
-      object-fit: contain;
-    }
+   .planets-archivo {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  width: min(680px, calc(100vw - 340px));
+  min-height: 76px;
+  margin: 12px 0;
+  padding: 13px 18px;
+  background: #f5f5f5;
+  border: 1px solid #d4d4d4;
+  border-radius: 12px;
+  color: #3f3f46;
+  font-family: inherit;
+}
+   .planets-archivo-logo {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
 
     .planets-archivo-info {
       flex: 1;
@@ -60,18 +62,29 @@
     }
 
     .planets-archivo-descargar {
-      display: flex;
-      flex: 0 0 36px;
-      align-items: center;
-      justify-content: center;
-      width: 36px;
-      height: 36px;
-      border: 1px solid #dedee1;
-      border-radius: 9px;
-      background: #eeeeef;
-      color: #52525b;
-      cursor: pointer;
-    }
+  display: flex;
+  flex: 0 0 34px;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: #52525b;
+  cursor: pointer;
+}
+
+.planets-archivo-descargar:hover {
+  background: transparent;
+  color: #18181b;
+}
+
+.planets-archivo-descargar svg {
+  width: 22px;
+  height: 22px;
+}
 
     .planets-archivo-descargar:hover {
       background: #e5e5e7;
@@ -84,11 +97,19 @@
     }
 
     @media (max-width: 600px) {
-      .planets-archivo {
-        min-height: 64px;
-        padding: 9px 11px;
-      }
-    }
+  .planets-archivo {
+    width: 100%;
+    min-height: 66px;
+    gap: 12px;
+    padding: 10px 12px;
+  }
+
+  .planets-archivo-logo {
+    flex-basis: 38px;
+    width: 38px;
+    height: 38px;
+  }
+}
   `;
 
   function instalarEstilos() {
@@ -135,10 +156,7 @@
     titulo.rel = "noopener";
     titulo.textContent = nombreFinal;
 
-    const detalle = document.createElement("div");
-    detalle.className = "planets-archivo-detalle";
-    detalle.textContent = extension.toUpperCase() + " · Archivo generado";
-
+   
     const descargar = document.createElement("button");
     descargar.className = "planets-archivo-descargar";
     descargar.type = "button";
@@ -164,7 +182,7 @@
       enlace.remove();
     });
 
-    info.append(titulo, detalle);
+   info.append(titulo);
     barra.append(logo, info, descargar);
 
     const destino = contenedor instanceof Element
