@@ -185,7 +185,11 @@ function mostrarSkeletonConversacion() {
   for (const m of conv.mensajes) messages.push(m);
 
     chat.innerHTML = "";
-
+if (typeof r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8 === "function") {
+  r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(
+    Array.isArray(conv.borradores) ? conv.borradores : []
+  );
+}
   // Una conversación guardada utiliza el compositor inferior,
 // pero nunca muestra las sugerencias de una bienvenida nueva.
 document.body.classList.add("chat-iniciado");
@@ -253,6 +257,9 @@ function nuevaConversacion() {
   messages.length = 0;
   messages.push({ role: "system", content: planetaActual.instrucciones });
   chat.innerHTML = "";
+  if (typeof r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8 === "function") {
+  r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8([]);
+}
   if (typeof mostrarBienvenida === "function") mostrarBienvenida();
   pintarSidebar();
 }
@@ -338,6 +345,9 @@ sidebarBackdropEl?.addEventListener("click", cerrarSidebarMovil);
 db.auth.onAuthStateChange((evento, session) => {
  if (session && session.user) {
         usuarioActual = session.user;
+   if (typeof persistirTextosLargos === "function") {
+  persistirTextosLargos();
+}
     authOverlay.classList.add("oculto");
     if (userEmailSpan) userEmailSpan.textContent = session.user.email;
     pintarSidebar();
