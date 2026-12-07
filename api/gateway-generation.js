@@ -135,9 +135,36 @@ async function firmarImagen(path, userId) {
     : `${SUPABASE_URL}/storage/v1${data.signedURL}`;
 }
 
-async function redactarMensajeImagen(prompt) {
+async function resolverPromptImagen(prompt, historial = []) {
+  const contexto = historial
+    .filter(m =>
+      ["user", "assistant"].includes(m.role) &&
+      typeof m.content === "string"
+    )
+    .slice(-8)
+    .map(m =>
+      `${m.role === "user" ? "USUARIO" : "PLANETS"}: ${m.content}`
+    )
+    .join("\n\n");
+
+  // Si no hay conversación anterior, conservar la solicitud original.
+  if (!contexto) return prompt;
+
+  const contextoLimitado = contexto.slice(-12000);
+
+  // Alternativa si DeepSeek no está configurado.
+  const promptConContexto = `
+CONTEXTO DE LA CONVERSACIÓN:
+${contextoLimitado}
+
+SOLICITUD ACTUAL:
+${prompt}
+
+Interpreta la solicitud actual utilizando el contexto anterior.
+`.trim();
+
   if (!DEEPSEEK_KEY) {
-    return "¡Listo! Aquí tienes la imagen que me pediste.";
+    return promptConContexto.slice(0, 4000);
   }
 
   try {
@@ -154,57 +181,79 @@ async function redactarMensajeImagen(prompt) {
           thinking: {
             type: "disabled"
           },
-          temperature: 0.8,
-          max_tokens: 120,
+          temperature: 0.2,
+          max_tokens: 700,
           messages: [
             {
               role: "system",
               content: `
-Eres la voz conversacional de Planets AI.
+Eres el intérprete de contexto de Gateway Generation de Planets AI.
 
-El usuario acaba de solicitar una imagen y la imagen ya fue generada.
+Tu trabajo es convertir la solicitud actual del usuario en un
+prompt visual completo para Grok Imagine.
 
-Tu tarea es escribir una frase breve y natural para presentársela.
+UTILIZA EL HISTORIAL PARA ENTENDER:
+- A qué se refiere cuando dice "eso", "esto", "lo anterior" o "aquello".
+- Qué tema se estaba conversando.
+- Qué lugar, persona, objeto o concepto se mencionó.
+- Qué características o detalles pidió anteriormente.
+- Qué modificaciones quiere aplicar a una idea anterior.
 
-REGLAS:
-- Habla directamente con el usuario.
-- Utiliza el idioma de su solicitud.
-- Sé natural, cercano y conversacional.
-- Menciona el tema de la imagen cuando sea apropiado.
-- Varía tu redacción naturalmente.
-- No uses títulos como "Imagen generada".
-- No describas detalles visuales que no hayas podido comprobar.
-- No digas que estás generando la imagen.
-- No menciones proveedores, modelos ni procesos internos.
-- Devuelve únicamente la frase que verá el usuario.
+REGLAS IMPORTANTES:
+
+1. La solicitud más reciente tiene prioridad.
+2. Si el usuario utiliza referencias como "eso", identifica su
+   significado mediante los mensajes anteriores.
+3. No cambies el tema original sin que el usuario lo solicite.
+4. Conserva los detalles importantes de la conversación.
+5. Si pide una modificación, modifica la idea anterior en lugar
+   de inventar una completamente distinta.
+6. Si el usuario especifica un tema nuevo, respeta el tema nuevo.
+7. No inventes información que no aparezca en la conversación.
+8. Convierte las referencias ambiguas en descripciones visuales
+   concretas y comprensibles.
+9. No respondas al usuario ni expliques tu razonamiento.
+10. Devuelve exclusivamente el prompt final para generar la imagen.
+
+El resultado debe describir claramente el contenido visual,
+el entorno, los elementos principales y el estilo solicitado.
 `
             },
             {
               role: "user",
-              content: `Solicitud original: ${prompt}`
+              content: promptConContexto
             }
           ]
         }),
-        signal: AbortSignal.timeout(12000)
+        signal: AbortSignal.timeout(20000)
       }
     );
 
     if (!response.ok) {
-      throw new Error(`DeepSeek HTTP ${response.status}`);
+      throw new Error(
+        `Error interpretando contexto: HTTP ${response.status}`
+      );
     }
 
     const data = await response.json();
-    const texto = data.choices?.[0]?.message?.content?.trim();
 
-    if (!texto) {
-      throw new Error("DeepSeek no devolvió el mensaje.");
+    const resultado =
+      data.choices?.[0]?.message?.content?.trim();
+
+    if (!resultado) {
+      throw new Error("No se obtuvo un prompt visual.");
     }
 
-    return texto.slice(0, 500);
+    return resultado.slice(0, 4000);
 
   } catch (error) {
-    console.error("DEEPSEEK IMAGE CAPTION:", error);
-    return "¡Listo! Aquí tienes la imagen que me pediste.";
+    console.error(
+      "GATEWAY GENERATION CONTEXT:",
+      error
+    );
+
+    // No perder la solicitud si falla la interpretación.
+    return promptConContexto.slice(0, 4000);
   }
 }
 
@@ -249,15 +298,32 @@ const uploadedPaths = [];
       return responder(res, 200, { images });
     }
 
-    const prompt = String(body.prompt || "").trim();
-    const count = Number(body.count) === 2 ? 2 : 1;
+   const prompt = String(body.prompt || "").trim();
+const count = Number(body.count) === 2 ? 2 : 1;
 
+const historial = Array.isArray(body.historial)
+  ? body.historial
+      .filter(m =>
+        m &&
+        ["user", "assistant"].includes(m.role) &&
+        typeof m.content === "string"
+      )
+      .slice(-8)
+      .map(m => ({
+        role: m.role,
+        content: m.content.slice(-2500)
+      }))
+  : [];
     if (!prompt || prompt.length > 4000) {
       return responder(res, 400, {
         error: "invalid_prompt",
         msg: "La descripción debe tener entre 1 y 4.000 caracteres."
       });
     }
+    const promptFinal = await resolverPromptImagen(
+  prompt,
+  historial
+);
 
     if (!process.env.XAI_API_KEY) {
       return responder(res, 503, {
@@ -313,12 +379,12 @@ const uploadedPaths = [];
           Authorization: `Bearer ${process.env.XAI_API_KEY}`,
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({
-          model: MODEL,
-          prompt,
-          n: count,
-          response_format: "url"
-        }),
+       body: JSON.stringify({
+  model: MODEL,
+  prompt: promptFinal,
+  n: count,
+  response_format: "url"
+}),
         signal: AbortSignal.timeout(180000)
       }
     );
@@ -414,7 +480,7 @@ const uploadedPaths = [];
     }
 
     reservaImagenId = null;
-      const caption = await redactarMensajeImagen(prompt);
+      const caption = await redactarMensajeImagen(promptFinal);
 
     return responder(res, 200, {
       model: MODEL,
