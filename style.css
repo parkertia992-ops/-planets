@@ -4808,3 +4808,24 @@ body.texto-largo-activo #sugerenciasBar {
   width: min(680px, 100%);
   margin: 0;
 }
+
+/* Agrupación del mensaje y su documento */
+.msg-ai-documento-grupo {
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: min(90%, 700px);
+}
+
+.msg-ai-documento-grupo .msg-ai {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+}
+
+.msg-ai-documento-grupo .planets-archivo {
+  width: min(680px, 100%);
+  margin: 0;
+}
