@@ -187,6 +187,7 @@ return window.PlanetsArchivos.mostrar({
     });
 
     const burbujaIA = addMessage("Preparando tu documento...", "ai");
+burbujaIA.classList.add("msg-ai-documento");
 
     try {
       if (typeof esPromptSeguro === "function") {
