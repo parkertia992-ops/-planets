@@ -500,7 +500,7 @@ function agregarTarjetaTextoLargo(texto) {
 
   document.body.classList.add("texto-largo-activo");
 
-  guardarBorradorAdjuntos();
+    persistirTextosLargos();
   actualizarBloqueoAdjuntos();
 }
 function r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(borradores = []) {
@@ -523,62 +523,7 @@ function r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(borradores = []) {
   restaurandoTextosLargos = false;
   actualizarVistaTextoLargo();
 }
-  function abrirTexto() {
-    textoLargoOverlay.querySelector("#textoLargoTitulo")
-      .textContent = "Texto largo " + elemento.id;
-
-    textoLargoOverlay.querySelector("#textoLargoPanelContador")
-      .textContent =
-        elemento.texto.length.toLocaleString("es-ES") +
-        " caracteres";
-
-    textoLargoContenido.textContent = elemento.texto;
-    textoLargoOverlay.classList.add("visible");
-  }
-
-  tarjeta.addEventListener("click", (e) => {
-    if (e.target.closest(".texto-largo-eliminar")) return;
-    abrirTexto();
-  });
-
-  tarjeta.addEventListener("keydown", (e) => {
-    if (e.target !== tarjeta) return;
-
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      abrirTexto();
-    }
-  });
-
-  // Eliminar con animación rápida.
-  tarjeta.querySelector(".texto-largo-eliminar")
-    .addEventListener("click", (e) => {
-      e.stopPropagation();
-
-      textosLargos = textosLargos.filter(
-        item => item.id !== elemento.id
-      );
-
-      // Si estaba abierto el texto que eliminamos, cerrar el panel.
-      const titulo = textoLargoOverlay.querySelector("#textoLargoTitulo");
-
-      if (titulo.textContent === "Texto largo " + elemento.id) {
-        textoLargoOverlay.classList.remove("visible");
-      }
-
-      tarjeta.classList.add("quitando");
-
-      setTimeout(() => {
-        tarjeta.remove();
-        actualizarVistaTextoLargo();
-      }, 180);
-    });
-
-  textoLargoFila.appendChild(tarjeta);
-  textoLargoFila.hidden = false;
-
-  document.body.classList.add("texto-largo-activo");
-}
+ 
 function actualizarVistaTextoLargo() {
   const entrada = userInput.value;
 
@@ -653,21 +598,10 @@ async function enviar() {
 siguienteTextoLargoId = 1;
 avisoLimiteTextoLargoMostrado = false;
 
-guardarBorradorAdjuntos();
 actualizarBloqueoAdjuntos();
 actualizarVistaTextoLargo();
     activarVistaConversacion();
-  // Recuperar los adjuntos pendientes al restaurar la sesión.
-db.auth.onAuthStateChange((_evento, session) => {
-  if (session?.user) {
-    usuarioActual = session.user;
-
-    setTimeout(() => {
-      restaurarBorradorAdjuntos();
-    }, 800);
-  }
-});
-
+ 
   // ═══ PORTERO: revisar ANTES de gastar Grok ═══
   if (typeof esPromptSeguro === "function") {
     enviando = true;
@@ -952,7 +886,7 @@ function barraAcciones(aiDiv, idx) {
     clavePlaneta()
   );
 
-  await guardarBorradoresConversacion([], clavePlaneta());
+  
 }
       return;
     }
@@ -2618,7 +2552,9 @@ async function generarImagenEnChat(prompt, aiDiv) {
       await guardarConversacion(
         messages.filter(m => m.role !== "system"),
         clavePlaneta()
+        
       );
+          await guardarBorradoresConversacion([], clavePlaneta());
     }
 
     if (typeof barraAcciones === "function") {
