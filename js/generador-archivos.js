@@ -296,14 +296,15 @@ grupoDocumento.appendChild(burbujaIA);
       procesarSolicitud(prompt, tipo);
     }, true);
   }
-async function restaurarArchivosConversacion(archivos) {
-  
+async function restaurarArchivosConversacion(archivos, contenedor) {
+
   if (!Array.isArray(archivos) || !usuarioActual) return;
 
- 
+  const destino = contenedor instanceof Element
+    ? contenedor
+    : document.getElementById("chat");
+
   for (const archivo of archivos) {
-    
-   
 
     try {
       const { data, error } = await db.storage
@@ -316,11 +317,11 @@ async function restaurarArchivosConversacion(archivos) {
         nombre: archivo.nombre,
         tipo: archivo.tipo,
         blob: data,
-        contenedor: document.getElementById("chat")
+        contenedor: destino
       });
 
     } catch (error) {
-      
+
       console.error("Error restaurando documento:", archivo.nombre, error);
     }
   }
