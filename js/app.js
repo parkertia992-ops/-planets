@@ -1935,6 +1935,7 @@ function clavePlaneta() {
   return "tierra";
 }
 
+
 function pintarAdjuntosEnBurbuja(burbuja, adjuntos = []) {
   for (const adjunto of adjuntos) {
     if (adjunto.tipo === "imagen") {
@@ -1942,14 +1943,33 @@ function pintarAdjuntosEnBurbuja(burbuja, adjuntos = []) {
       im.className = "burbuja-img";
       im.src = adjunto.data;
       burbuja.prepend(im);
+
     } else if (adjunto.tipo === "link") {
       const ln = document.createElement("span");
       ln.className = "burbuja-link";
       ln.textContent = "🔗 " + adjunto.data;
       burbuja.prepend(ln);
+
+    } else if (adjunto.tipo === "documento") {
+      const tarjeta = document.createElement("div");
+      tarjeta.className = "texto-largo-card burbuja-documento";
+
+      const icono = document.createElement("span");
+      icono.className = "texto-largo-icono";
+      icono.textContent = "▤";
+
+      const titulo = document.createElement("strong");
+      titulo.textContent = adjunto.nombre || "Documento";
+
+      const tipo = document.createElement("small");
+      tipo.textContent = "Documento adjunto";
+
+      tarjeta.append(icono, titulo, tipo);
+      burbuja.prepend(tarjeta);
     }
   }
 }
+
 
 // ═══════════════════════════════════════════
 // GATEWAY SEARCH — VISUALIZADOR DE FUENTES
