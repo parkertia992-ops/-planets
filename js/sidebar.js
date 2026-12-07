@@ -201,7 +201,11 @@ document.body.classList.remove("chat-con-sugerencias");
   for (const m of conv.mensajes) {
     if (m.role === "user") {
       idxRestaurado++;
-           const burbuja = addMessage(m.content, "user");
+           const burbuja = addMessage(
+  m.content,
+  "user",
+  m.tarjetasTextoLargo || []
+);
       pintarAdjuntosEnBurbuja(burbuja, m.adjuntos || []);
       burbuja.parentElement.dataset.idx = idxRestaurado;
     }
