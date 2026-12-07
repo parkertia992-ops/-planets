@@ -185,8 +185,8 @@ function mostrarSkeletonConversacion() {
   for (const m of conv.mensajes) messages.push(m);
 
     chat.innerHTML = "";
-if (typeof r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8 === "function") {
-  r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(
+if (typeof restaurarTarjetasTextoLargo === "function") {
+  restaurarTarjetasTextoLargo(
     Array.isArray(conv.borradores) ? conv.borradores : []
   );
 }
@@ -257,8 +257,8 @@ function nuevaConversacion() {
   messages.length = 0;
   messages.push({ role: "system", content: planetaActual.instrucciones });
   chat.innerHTML = "";
-  if (typeof r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8 === "function") {
-  r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8([]);
+  if (typeof restaurarTarjetasTextoLargo === "function") {
+  restaurarTarjetasTextoLargo([]);
 }
   if (typeof mostrarBienvenida === "function") mostrarBienvenida();
   pintarSidebar();
