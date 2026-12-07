@@ -1964,7 +1964,9 @@ function pintarAdjuntosEnBurbuja(burbuja, adjuntos = []) {
   logo.alt = "Documento";
 
   tarjeta.append(titulo, logo);
-  burbuja.prepend(tarjeta);
+
+const mensaje = burbuja.closest(".msg-user-wrap") || burbuja;
+mensaje.insertBefore(tarjeta, burbuja);
 }
 
   }
