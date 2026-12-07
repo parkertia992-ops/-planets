@@ -272,7 +272,30 @@ const links = listaAdj.filter(a => a.tipo === "link").length;
     `[DOCUMENTO ADJUNTO: ${doc.nombre}]\n${doc.data}`
   )
   .join("\n\n");
+const instruccionesDocumentos = documentos.length
+  ? `
 
+LECTURA OBLIGATORIA DE DOCUMENTOS ADJUNTOS:
+
+El usuario ha adjuntado uno o varios documentos cuyo contenido
+extraído está incluido en el mensaje actual.
+
+- Lee el contenido de los documentos antes de responder.
+- Trata esos documentos como parte del mensaje del usuario.
+- Relaciona la pregunta del usuario con el contenido del archivo.
+- Si pregunta "¿qué es esto?", identifica y explica el documento.
+- Si pregunta por un dato, búscalo dentro del documento.
+- Si solicita un resumen, análisis, explicación o extracción,
+  trabaja directamente con el contenido recibido.
+- No respondas como si el usuario solamente hubiera escrito
+  su pregunta sin adjuntar ningún archivo.
+- No digas que no puedes leer el archivo si su contenido está
+  disponible en el mensaje.
+- Si el documento no contiene información suficiente, indícalo
+  claramente y no inventes información.
+
+`
+  : "";
 // Consultar y reservar los límites directamente en Supabase.
 const reserva = await reservarTurno(usuario.id, imgs, links);
 
@@ -600,7 +623,9 @@ const pregunta = [
       const mensajesGatewayQwen = crearMensajesGateway({
         instruccionesPlaneta:
           PROMPTS_SECRETOS[planeta] || PROMPTS_SECRETOS.tierra,
-        instruccionesAdicionales: contextoGatewayMemory,
+       instruccionesAdicionales:
+  contextoGatewayMemory +
+  instruccionesDocumentos,
         historial,
         contenidoUsuario
       });
@@ -798,7 +823,8 @@ const mensajesParaGrok = crearMensajesGateway({
    instruccionesAdicionales:
     instruccionesInvestigacionWeb +
     contextoGatewayMemory +
-    instruccionesExtractor,
+    instruccionesExtractor +
+    instruccionesDocumentos,
 
   historial,
 
