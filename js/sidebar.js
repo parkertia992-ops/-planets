@@ -197,8 +197,11 @@ document.body.classList.remove("chat-con-sugerencias");
 
   const bienvenida = document.getElementById("bienvenida");
   if (bienvenida) bienvenida.remove();
-  let idxRestaurado = 1;
+    let idxRestaurado = 1;
+  const archivosConversacion = Array.isArray(conv.archivos) ? conv.archivos : [];
+  let indiceNoSistema = 0;
   for (const m of conv.mensajes) {
+    const indiceMensajeActual = indiceNoSistema++;
     if (m.role === "user") {
       idxRestaurado++;
            const burbuja = addMessage(
@@ -246,13 +249,19 @@ if (m.detenida) {
     div.after(fuentesWidget);
   }
 
+  // Restaurar la tarjeta del archivo ANTES de la barra de like/dislike/reintentar,
+  // para que quede arriba de esos botones (y no al final del chat).
+  const archivosDeEsteMensaje = archivosConversacion.filter(
+    a => a.mensajeIndex === indiceMensajeActual
+  );
+  if (archivosDeEsteMensaje.length && typeof restaurarArchivosConversacion === "function") {
+    await restaurarArchivosConversacion(archivosDeEsteMensaje, div);
+  }
+
   if (typeof barraAcciones === "function") {
     barraAcciones(div, idxRestaurado);
   }
 }
-  }
-      if (typeof restaurarArchivosConversacion === "function") {
-    await restaurarArchivosConversacion(conv.archivos || []);
   }
   pintarSidebar();
 }
