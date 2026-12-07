@@ -597,7 +597,11 @@ const textoGuardado = tarjetasTextoLargo
   const soloCubito =
   tarjetasTextoLargo.length > 0 && !textoEscrito;
 
-  if (text === "" || enviando) return;
+ const hayAdjuntosPendientes =
+  typeof adjuntosPendientes !== "undefined" &&
+  adjuntosPendientes.length > 0;
+
+if ((text === "" && !hayAdjuntosPendientes) || enviando) return;
 
   userInput.value = "";
   userInput.style.height = "auto";
