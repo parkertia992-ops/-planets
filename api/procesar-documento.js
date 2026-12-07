@@ -1,6 +1,6 @@
 
 import { obtenerUsuario } from "../lib/uso.js";
-import pdfParse from "pdf-parse";
+import pdfParse from "pdf-parse/lib/pdf-parse.js";
 import mammoth from "mammoth";
 import * as XLSX from "xlsx";
 import JSZip from "jszip";
