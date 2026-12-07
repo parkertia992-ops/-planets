@@ -503,7 +503,7 @@ function agregarTarjetaTextoLargo(texto) {
     persistirTextosLargos();
   actualizarBloqueoAdjuntos();
 }
-function restaurarTarjetasTextoLargo(borradores = []) {
+function rahJ91ZuNL8Y2px8iYciYeHN8sfSh5eXH8(borradores = []) {
   crearVistaTextoLargo();
 
   restaurandoTextosLargos = true;
@@ -579,9 +579,10 @@ document.body.classList.add("chat-iniciado");
 }
 
 async function enviar() {
-  const textoEscrito = userInput.value.trim();
-  const textoGuardado = textosLargos
-  .map(item => item.texto)
+  const tarjetasTextoLargo = textosLargos.map(item => item.texto);
+
+const textoEscrito = userInput.value.trim();
+const textoGuardado = tarjetasTextoLargo
   .join("\n\n")
   .trim();
 
@@ -622,7 +623,7 @@ actualizarVistaTextoLargo();
   ? await tomarAdjuntos()
   : [];
 
-await sendMessage(text, false, adj);
+await sendMessage(text, false, adj, tarjetasTextoLargo);
 }
 
 // Menú de planetas: coordinación con los demás paneles
@@ -741,10 +742,69 @@ function addMessage(text, who) {
     wrap.className = "msg-user-wrap";
     wrap.dataset.idx = messages.length; // posición en el historial (antes del push)
 
-    const div = document.createElement("div");
-    div.className = "msg-user";
-    div.textContent = text;
+   const div = document.createElement("div");
+div.className = "msg-user";
 
+const tarjetas = Array.isArray(tarjetasTextoLargo)
+  ? tarjetasTextoLargo.slice(0, 5)
+  : [];
+
+if (who === "user" && tarjetas.length) {
+  div.classList.add("msg-user-con-adjuntos");
+
+  crearVistaTextoLargo();
+
+  tarjetas.forEach((contenido, indice) => {
+    if (typeof contenido !== "string" || !contenido.trim()) return;
+
+    const tarjeta = document.createElement("div");
+    tarjeta.className = "texto-largo-card texto-largo-enviado";
+    tarjeta.setAttribute("role", "button");
+    tarjeta.setAttribute("tabindex", "0");
+
+    const icono = document.createElement("span");
+    icono.className = "texto-largo-icono";
+    icono.textContent = "▤";
+
+    const titulo = document.createElement("strong");
+    titulo.textContent = obtenerTituloTextoLargo(contenido);
+
+    const contador = document.createElement("small");
+    contador.textContent =
+      contenido.length.toLocaleString("es-ES") + " caracteres";
+
+    const abrir = document.createElement("span");
+    abrir.className = "texto-largo-abrir";
+    abrir.textContent = "Ver contenido completo →";
+
+    tarjeta.append(icono, titulo, contador, abrir);
+
+    const mostrarContenido = () => {
+      textoLargoOverlay.querySelector("#textoLargoTitulo")
+        .textContent = obtenerTituloTextoLargo(contenido);
+
+      textoLargoOverlay.querySelector("#textoLargoPanelContador")
+        .textContent =
+          contenido.length.toLocaleString("es-ES") + " caracteres";
+
+      textoLargoContenido.textContent = contenido;
+      textoLargoOverlay.classList.add("visible");
+    };
+
+    tarjeta.addEventListener("click", mostrarContenido);
+
+    tarjeta.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        mostrarContenido();
+      }
+    });
+
+    div.appendChild(tarjeta);
+  });
+} else {
+  div.textContent = text;
+}
     const lapiz = document.createElement("button");
     lapiz.className = "editar-msg";
     lapiz.title = "Editar mensaje";
@@ -899,7 +959,12 @@ function barraAcciones(aiDiv, idx) {
       messages.length = idx;   // fuera el assistant viejo
       barra.remove();
       aiDiv.remove();
-      sendMessage(userMsg.content, true, userMsg.adjuntos || []); // ← modo reintento
+      sendMessage(
+  userMsg.content,
+  true,
+  userMsg.adjuntos || [],
+  userMsg.tarjetasTextoLargo || []
+); // ← modo reintento
     }
   });
 }
@@ -2570,23 +2635,36 @@ async function generarImagenEnChat(prompt, aiDiv) {
 }
 
 
-async function sendMessage(text, esReintento = false, adjuntos = []) {
+async function sendMessage(
+  text,
+  esReintento = false,
+  adjuntos = [],
+  tarjetasTextoLargo = []
+) {
   enviando = true;
+if (!esReintento) {
+  const burbuja = addMessage(
+    text,
+    "user",
+    tarjetasTextoLargo
+  );
 
-   if (!esReintento) {
-        const burbuja = addMessage(text, "user");
-    pintarAdjuntosEnBurbuja(burbuja, adjuntos);
-    
-        messages.push({
-      role: "user",
-      content: text,
-      adjuntos: adjuntos.map(a => ({
-        tipo: a.tipo,
-        data: a.data,
-        nombre: a.nombre
-      }))
-    });
-  }
+  pintarAdjuntosEnBurbuja(burbuja, adjuntos);
+
+  messages.push({
+    role: "user",
+    content: text,
+
+    // Conservar los textos completos para la IA y la conversación.
+    tarjetasTextoLargo: tarjetasTextoLargo.slice(0, 5),
+
+    adjuntos: adjuntos.map(a => ({
+      tipo: a.tipo,
+      data: a.data,
+      nombre: a.nombre
+    }))
+  });
+}
 
 
 const aiDiv = addMessage("...", "ai");
