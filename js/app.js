@@ -259,6 +259,9 @@ userInput.addEventListener("keydown", (e) => {
     enviar();
   }
 });
+sendBtn.addEventListener("click", () => {
+  enviar();
+});
 
 userInput.addEventListener("input", () => {
   userInput.style.height = "0px";
