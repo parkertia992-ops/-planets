@@ -2570,7 +2570,11 @@ async function cargarImagenGateway(path) {
   return URL.createObjectURL(data);
 }
 
-async function generarImagenEnChat(prompt, aiDiv) {
+async function generarImagenEnChat(
+  prompt,
+  aiDiv,
+  historial = []
+) {
   const carga = crearCargaGatewayGeneration(aiDiv);
 
   carga.actualizar("Preparando solicitud");
@@ -2594,11 +2598,12 @@ async function generarImagenEnChat(prompt, aiDiv) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        accessToken: session.access_token,
-        action: "generate",
-        prompt,
-        count: cantidad
-      })
+  accessToken: session.access_token,
+  action: "generate",
+  prompt,
+  historial,
+  count: cantidad
+})
     });
 
     carga.actualizar("Solicitud enviada");
@@ -2711,8 +2716,27 @@ if (!esReintento) {
 
 const aiDiv = addMessage("...", "ai");
 
+
 if (detectarSolicitudGeneracionImagen(text) && adjuntos.length === 0) {
-  await generarImagenEnChat(text, aiDiv);
+
+  const historialImagen = messages
+    .slice(0, -1)
+    .filter(m =>
+      ["user", "assistant"].includes(m.role) &&
+      typeof m.content === "string" &&
+      m.content.trim()
+    )
+    .slice(-8)
+    .map(m => ({
+      role: m.role,
+      content: m.content.slice(-2500)
+    }));
+
+  await generarImagenEnChat(
+    text,
+    aiDiv,
+    historialImagen
+  );
 
   enviando = false;
   controllerActual = null;
@@ -2721,6 +2745,7 @@ if (detectarSolicitudGeneracionImagen(text) && adjuntos.length === 0) {
 
   return;
 }
+
 
 
 let fuentesPersistentes = [];
