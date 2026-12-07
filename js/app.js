@@ -295,48 +295,22 @@ function obtenerTituloTextoLargo(texto) {
     ? titulo.slice(0, 52).trimEnd() + "…"
     : titulo;
 }
-// Guardar los adjuntos pendientes por cuenta.
-function claveBorradorAdjuntos() {
-  const uid = usuarioActual?.id || "invitado";
-  return "planets_borrador_adjuntos_" + uid;
-}
+// Guardar los adjuntos pendientes en Supabase.
+let colaGuardarTextosLargos = Promise.resolve();
 
-function guardarBorradorAdjuntos() {
-  try {
-    if (textosLargos.length) {
-      localStorage.setItem(
-        claveBorradorAdjuntos(),
-        JSON.stringify(textosLargos.map(item => item.texto))
-      );
-    } else {
-      localStorage.removeItem(claveBorradorAdjuntos());
-    }
-  } catch (e) {
-    console.warn("No se pudo guardar el borrador de adjuntos.");
-  }
-}
+function persistirTextosLargos() {
+  if (
+    restaurandoTextosLargos ||
+    !usuarioActual ||
+    typeof guardarBorradoresConversacion !== "function"
+  ) return;
 
-function restaurarBorradorAdjuntos() {
-  if (textosLargos.length) return;
+  const copia = textosLargos.map(item => item.texto);
+  const planeta = clavePlaneta();
 
-  try {
-    const guardado = localStorage.getItem(claveBorradorAdjuntos());
-    if (!guardado) return;
-
-    const contenidos = JSON.parse(guardado);
-
-    if (!Array.isArray(contenidos)) return;
-
-    contenidos
-      .filter(texto => typeof texto === "string" && texto.length > 4000)
-      .slice(0, 5)
-      .forEach(texto => agregarTarjetaTextoLargo(texto));
-
-    actualizarVistaTextoLargo();
-
-  } catch (e) {
-    console.warn("No se pudo recuperar el borrador de adjuntos.");
-  }
+  colaGuardarTextosLargos = colaGuardarTextosLargos
+    .then(() => guardarBorradoresConversacion(copia, planeta))
+    .catch(error => console.error("Error sincronizando adjuntos:", error));
 }
 
 // Bloquear la escritura cuando ya existen cinco adjuntos.
@@ -437,7 +411,7 @@ function agregarTarjetaTextoLargo(texto) {
     >×</button>
 
     <span class="texto-largo-icono">▤</span>
-    <strong>Adjunto ${elemento.numero}</strong>
+    <strong>${obtenerTituloTextoLargo(texto)}</strong>
     <small>${texto.length.toLocaleString("es-ES")} caracteres</small>
     <span class="texto-largo-abrir">Ver contenido completo →</span>
   `;
@@ -446,7 +420,7 @@ function agregarTarjetaTextoLargo(texto) {
     textoLargoOverlay.dataset.adjuntoId = elemento.id;
 
     textoLargoOverlay.querySelector("#textoLargoTitulo")
-      .textContent = "Adjunto " + elemento.numero;
+     .textContent = obtenerTituloTextoLargo(elemento.texto);
 
     textoLargoOverlay.querySelector("#textoLargoPanelContador")
       .textContent =
@@ -494,8 +468,8 @@ function agregarTarjetaTextoLargo(texto) {
         );
 
         if (existente) {
-          existente.querySelector("strong").textContent =
-            "Adjunto " + item.numero;
+         existente.querySelector("strong").textContent =
+  obtenerTituloTextoLargo(item.texto);
 
           existente.setAttribute(
             "aria-label",
@@ -510,7 +484,7 @@ function agregarTarjetaTextoLargo(texto) {
         }
       });
 
-      guardarBorradorAdjuntos();
+      persistirTextosLargos();
       actualizarBloqueoAdjuntos();
 
       tarjeta.classList.add("quitando");
@@ -528,6 +502,26 @@ function agregarTarjetaTextoLargo(texto) {
 
   guardarBorradorAdjuntos();
   actualizarBloqueoAdjuntos();
+}
+function r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(borradores = []) {
+  crearVistaTextoLargo();
+
+  restaurandoTextosLargos = true;
+  textosLargos = [];
+  siguienteTextoLargoId = 1;
+
+  if (textoLargoFila) {
+    textoLargoFila.innerHTML = "";
+  }
+
+  for (const texto of borradores.slice(0, 5)) {
+    if (typeof texto === "string" && texto.trim()) {
+      agregarTarjetaTextoLargo(texto);
+    }
+  }
+
+  restaurandoTextosLargos = false;
+  actualizarVistaTextoLargo();
 }
   function abrirTexto() {
     textoLargoOverlay.querySelector("#textoLargoTitulo")
@@ -953,8 +947,13 @@ function barraAcciones(aiDiv, idx) {
       msg.voto = (msg.voto === btn.dataset.voto) ? null : btn.dataset.voto;
       pintarVoto();
       if (typeof guardarConversacion === "function" && typeof usuarioActual !== "undefined" && usuarioActual) {
-        guardarConversacion(messages.filter(m => m.role !== "system"), (planetaActual.nombre || "Tierra").toLowerCase());
-      }
+  await guardarConversacion(
+    messages.filter(m => m.role !== "system"),
+    clavePlaneta()
+  );
+
+  await guardarBorradoresConversacion([], clavePlaneta());
+}
       return;
     }
 
