@@ -480,7 +480,7 @@ const historial = Array.isArray(body.historial)
     }
 
     reservaImagenId = null;
-      const caption = await redactarMensajeImagen(promptFinal);
+      const caption = "Aquí tienes la imagen.";
 
     return responder(res, 200, {
       model: MODEL,
