@@ -2831,6 +2831,7 @@ if (err.name === "AbortError") {
       messages.filter(m => m.role !== "system"),
       clavePlaneta()
     );
+        await guardarBorradoresConversacion([], clavePlaneta());
   }
 
 } else {
