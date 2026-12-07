@@ -50,16 +50,98 @@ async function extraerWord(buffer) {
 }
 
 function extraerExcel(buffer) {
-  const libro = XLSX.read(buffer, { type: "buffer" });
+  const libro = XLSX.read(buffer, {
+    type: "buffer",
+    cellFormula: true,
+    cellStyles: true
+  });
+
   const partes = [];
 
   for (const nombre of libro.SheetNames) {
     const hoja = libro.Sheets[nombre];
-    const contenido = XLSX.utils.sheet_to_csv(hoja);
+    const rango = hoja["!ref"];
 
-    partes.push(
-      `HOJA: ${nombre}\n${contenido}`
+    if (!rango) {
+      partes.push(
+        `HOJA: ${nombre}\nLa hoja está completamente vacía.`
+      );
+      continue;
+    }
+
+    const filas = XLSX.utils.sheet_to_json(hoja, {
+      header: 1,
+      defval: "",
+      raw: false,
+      blankrows: false
+    });
+
+    const rangoDecodificado = XLSX.utils.decode_range(rango);
+
+    const celdas = Object.keys(hoja)
+      .filter(clave => !clave.startsWith("!"));
+
+    const formulas = celdas
+      .filter(clave => hoja[clave]?.f)
+      .map(clave => {
+        const celda = hoja[clave];
+
+        return `${clave}: =${celda.f}` +
+          (celda.v !== undefined
+            ? ` | Resultado almacenado: ${celda.v}`
+            : "");
+      });
+
+    const filasConDatos = filas.filter(fila =>
+      fila.some(valor => String(valor).trim() !== "")
     );
+
+    const encabezados = filasConDatos[0] || [];
+
+    const contenidoFilas = filasConDatos.map((fila, indice) => {
+      const numeroFila = indice + 1;
+
+      const valores = fila
+        .map((valor, columna) => {
+          if (String(valor).trim() === "") return null;
+
+          const encabezado =
+            encabezados[columna] ||
+            `Columna ${columna + 1}`;
+
+          return `${encabezado}: ${valor}`;
+        })
+        .filter(Boolean);
+
+      return valores.length
+        ? `FILA ${numeroFila}: ${valores.join(" | ")}`
+        : null;
+    }).filter(Boolean);
+
+    partes.push([
+      `HOJA: ${nombre}`,
+      `RANGO: ${rango}`,
+      `FILAS CON DATOS: ${filasConDatos.length}`,
+      `COLUMNAS UTILIZADAS: ${rangoDecodificado.e.c - rangoDecodificado.s.c + 1}`,
+      `CELDAS CON CONTENIDO: ${celdas.length}`,
+      "",
+      "ENCABEZADOS Y ESTRUCTURA:",
+      encabezados.length
+        ? encabezados.map((v, i) =>
+            `${i + 1}. ${v || `Columna ${i + 1}`}`
+          ).join("\n")
+        : "No se encontraron encabezados.",
+      "",
+      "DATOS DE LA HOJA:",
+      contenidoFilas.length
+        ? contenidoFilas.join("\n")
+        : "No se encontraron filas con datos.",
+      "",
+      "FÓRMULAS DETECTADAS:",
+      formulas.length
+        ? formulas.join("\n")
+        : "No se encontraron fórmulas."
+    ].join("\n"));
   }
 
   return partes.join("\n\n");
@@ -108,15 +190,8 @@ async function extraerTexto(buffer, extension) {
     case "xlsx":
       return extraerExcel(buffer);
 
-    case "csv": {
-      const libro = XLSX.read(buffer, { type: "buffer" });
-      return libro.SheetNames
-        .map(nombre =>
-          `HOJA: ${nombre}\n${XLSX.utils.sheet_to_csv(libro.Sheets[nombre])}`
-        )
-        .join("\n\n");
-    }
-
+   case "csv":
+  return extraerExcel(buffer);
     case "pptx":
       return extraerPowerPoint(buffer);
 
