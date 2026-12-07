@@ -296,29 +296,14 @@ grupoDocumento.appendChild(burbujaIA);
       procesarSolicitud(prompt, tipo);
     }, true);
   }
-async function restaurarArchivosConversacion(
-  archivos,
-  mensajeIndex,
-  contenedor
-) {
+async function restaurarArchivosConversacion(archivos) {
+  
   if (!Array.isArray(archivos) || !usuarioActual) return;
 
-  const destino = contenedor instanceof Element
-    ? contenedor
-    : document.getElementById("chat");
-
+ 
   for (const archivo of archivos) {
-    // Al restaurar un mensaje, cargar solamente sus documentos.
-    if (
-      Number.isInteger(mensajeIndex) &&
-      archivo.mensajeIndex !== mensajeIndex
-    ) continue;
-
-    // Los archivos antiguos, sin índice, se conservan al final.
-    if (
-      !Number.isInteger(mensajeIndex) &&
-      Number.isInteger(archivo.mensajeIndex)
-    ) continue;
+    
+   
 
     try {
       const { data, error } = await db.storage
@@ -331,15 +316,15 @@ async function restaurarArchivosConversacion(
         nombre: archivo.nombre,
         tipo: archivo.tipo,
         blob: data,
-        contenedor: destino
+        contenedor: document.getElementById("chat")
       });
 
     } catch (error) {
-      console.error(
-        "Error restaurando documento:",
-        archivo.nombre,
-        error
-      );
+      
+      console.error("Error restaurando documento:", archivo.nombre, error);
     }
   }
 }
+window.generarArchivoPlanets = generarArchivoPlanets;
+window.restaurarArchivosConversacion = restaurarArchivosConversacion;
+})();
