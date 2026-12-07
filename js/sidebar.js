@@ -251,6 +251,9 @@ if (m.detenida) {
   }
 }
   }
+      if (typeof restaurarArchivosConversacion === "function") {
+    await restaurarArchivosConversacion(conv.archivos || []);
+  }
   pintarSidebar();
 }
 
