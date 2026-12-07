@@ -199,7 +199,8 @@ const {
   planeta,
   historial,
   adjuntos,
-  accessToken
+  accessToken,
+  soloCubito
 } = body;
 const mensaje = String(mensajeEntrada || "");
 
@@ -766,6 +767,29 @@ mensajesParaGrok[0].content =
     instrucciones: mensajesParaGrok[0].content,
     apiKey: DEEPSEEK_KEY
   });
+      if (soloCubito === true) {
+  mensajesParaGrok[0].content += `
+
+COMPORTAMIENTO ESPECIAL: EL USUARIO ENVIÓ ÚNICAMENTE UN TEXTO LARGO.
+
+El usuario ha compartido un documento o texto, pero no ha escrito
+ninguna pregunta ni ha indicado qué necesita hacer con él.
+
+NO respondas "Entendido".
+NO confirmes simplemente que recibiste el texto.
+NO resumas ni analices el contenido por iniciativa propia.
+NO inventes una solicitud que el usuario no ha hecho.
+
+Responde brevemente y de forma natural preguntando qué necesita
+que hagas con el texto.
+
+Ejemplo:
+"Ya recibí el texto. ¿Qué necesitas que haga con él?"
+
+Esta instrucción tiene prioridad sobre cualquier otra instrucción
+de estilo o comportamiento.
+`;
+}
      // ENRUTAMIENTO DE MODELOS POR PLANETA
 // Saturno conserva su proveedor y modelo actuales.
 
