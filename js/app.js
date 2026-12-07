@@ -503,7 +503,9 @@ function agregarTarjetaTextoLargo(texto) {
     persistirTextosLargos();
   actualizarBloqueoAdjuntos();
 }
-function rahJ91ZuNL8Y2px8iYciYeHN8sfSh5eXH8(borradores = []) {
+
+
+function restaurarTarjetasTextoLargo(borradores = []) {
   crearVistaTextoLargo();
 
   restaurandoTextosLargos = true;
@@ -735,7 +737,7 @@ function leerPaginas(links) {
   return cargaEnCurso;
 }
 
-function addMessage(text, who) {
+function addMessage(text, who, tarjetasTextoLargo = []) {
   if (who === "user") {
     // ═══ Wrap: burbuja + lápiz de editar ═══
     const wrap = document.createElement("div");
