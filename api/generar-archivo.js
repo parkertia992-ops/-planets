@@ -517,7 +517,7 @@ FORMATO POWERPOINT:
         "query": "Descripción concreta del recurso visual o cadena vacía",
         "alt": "Descripción accesible de la imagen",
         "caption": "Pie de imagen o cadena vacía",
-        "placement": "right | left | full"
+       "placement": "right | left"
       }
     }
   ]
