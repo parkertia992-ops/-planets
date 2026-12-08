@@ -513,7 +513,7 @@ FORMATO POWERPOINT:
         "Segunda idea desarrollada"
       ],
       "visual": {
-        "type": "photo | illustration | diagram | none",
+        "type": "photo | illustration | none",
         "query": "Descripción concreta del recurso visual o cadena vacía",
         "alt": "Descripción accesible de la imagen",
         "caption": "Pie de imagen o cadena vacía",
