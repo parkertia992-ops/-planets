@@ -9,7 +9,8 @@ import {
   Paragraph,
   TextRun,
   HeadingLevel,
-  ImageRun
+  ImageRun,
+  PageBreak
 } from "docx";
 import pptxgen from "pptxgenjs";
 
@@ -350,6 +351,15 @@ Cada hoja debe contener filas con información real y útil.
 FORMATO POWERPOINT:
 {
   "title": "Título de la presentación",
+  "cover": {
+    "style": "academic | historical | scientific | corporate | modern",
+    "eyebrow": "Categoría o contexto breve",
+    "imageQuery": "Consulta para una única imagen horizontal relacionada con el tema, o cadena vacía",
+    "background": "HEX de seis caracteres",
+    "primary": "HEX de seis caracteres",
+    "accent": "HEX de seis caracteres",
+    "text": "HEX de seis caracteres"
+  },
   "slides": [
     {
       "title": "Título de diapositiva",
@@ -358,6 +368,13 @@ FORMATO POWERPOINT:
   ]
 }
 Crea una presentación ordenada, con contenido suficiente y diapositivas legibles.
+DISEÑO DE PORTADA:
+- Crea una primera diapositiva editorial independiente.
+- Adapta la composición al propósito y tema de la presentación.
+- Selecciona una paleta coherente de cuatro colores HEX.
+- Solicita como máximo una imagen horizontal si aporta valor.
+- No incluyas texto dentro de la imagen.
+- La portada no sustituye ninguna diapositiva de contenido.
 Desarrolla cada diapositiva con información sustancial.
 No generes diapositivas que contengan solamente un título.
 Incluye explicaciones y puntos relevantes sin reducir todo a frases demasiado cortas.
@@ -775,17 +792,127 @@ async function crearExcel(datos) {
 
 async function crearWord(datos) {
   const contenido = [];
+  const cover = datos.cover || {};
 
+  const primary = String(cover.primary || "252A34").replace("#", "");
+  const accent = String(cover.accent || "B77942").replace("#", "");
+
+  // Categoría editorial
   contenido.push(new Paragraph({
-    text: datos.title || "Documento",
-    heading: HeadingLevel.TITLE
+    alignment: "center",
+    spacing: {
+      before: 1100,
+      after: 300
+    },
+    children: [
+      new TextRun({
+        text: String(cover.eyebrow || "PLANETS AI").toUpperCase(),
+        bold: true,
+        color: accent,
+        size: 22,
+        characterSpacing: 45
+      })
+    ]
   }));
 
-  if (datos.subtitle) {
+  // Imagen principal opcional
+  if (datos.portadaImagen?.bytes) {
+    const ajuste = ajustarImagenPortada(
+      datos.portadaImagen,
+      520,
+      285
+    );
+
     contenido.push(new Paragraph({
-      children: [new TextRun({ text: datos.subtitle, italics: true })]
+      alignment: "center",
+      spacing: {
+        before: 200,
+        after: 450
+      },
+      children: [
+        new ImageRun({
+          data: datos.portadaImagen.bytes,
+          transformation: {
+            width: Math.round(ajuste.width),
+            height: Math.round(ajuste.height)
+          }
+        })
+      ]
+    }));
+  } else {
+    contenido.push(new Paragraph({
+      alignment: "center",
+      spacing: {
+        before: 450,
+        after: 450
+      },
+      children: [
+        new TextRun({
+          text: "━━━━━━━━━━━━━━━━━━━━",
+          color: accent,
+          size: 30
+        })
+      ]
     }));
   }
+
+  // Título principal
+  contenido.push(new Paragraph({
+    alignment: "center",
+    spacing: {
+      before: 300,
+      after: 250
+    },
+    children: [
+      new TextRun({
+        text: String(datos.title || "Documento"),
+        bold: true,
+        color: primary,
+        size: 40
+      })
+    ]
+  }));
+
+  // Subtítulo
+  if (datos.subtitle) {
+    contenido.push(new Paragraph({
+      alignment: "center",
+      spacing: {
+        before: 150,
+        after: 600
+      },
+      children: [
+        new TextRun({
+          text: String(datos.subtitle),
+          italics: true,
+          color: "52525B",
+          size: 24
+        })
+      ]
+    }));
+  }
+
+  // Identidad editorial
+  contenido.push(new Paragraph({
+    alignment: "center",
+    spacing: {
+      before: 500
+    },
+    children: [
+      new TextRun({
+        text: "PLANETS AI",
+        bold: true,
+        color: accent,
+        size: 16,
+        characterSpacing: 30
+      })
+    ]
+  }));
+
+  // El contenido comienza en una página nueva
+  contenido.push(new Paragraph({
+    children: [new PageBreak()]
+  }));
 
   for (const seccion of (datos.sections || [])) {
     if (seccion.heading) {
@@ -828,7 +955,151 @@ async function crearPowerPoint(datos) {
     bodyFontFace: "Aptos",
     lang: "es-ES"
   };
+  // PORTADA EDITORIAL
+  const cover = datos.cover || {};
 
+  const bg = String(cover.background || "F4F1EA").replace("#", "");
+  const primary = String(cover.primary || "252A34").replace("#", "");
+  const accent = String(cover.accent || "B77942").replace("#", "");
+
+  const portada = pptx.addSlide();
+
+  portada.background = {
+    color: bg
+  };
+
+  // Franja lateral de identidad
+  portada.addShape(pptx.ShapeType.rect, {
+    x: 0,
+    y: 0,
+    w: 0.18,
+    h: 7.5,
+    line: {
+      color: accent,
+      transparency: 100
+    },
+    fill: {
+      color: accent
+    }
+  });
+
+  // Imagen principal o composición gráfica alternativa
+  if (datos.portadaImagen?.bytes) {
+    const ajuste = ajustarImagenPortada(
+      datos.portadaImagen,
+      5.8,
+      5.1
+    );
+
+    portada.addImage({
+      data:
+        "data:" +
+        datos.portadaImagen.mime +
+        ";base64," +
+        datos.portadaImagen.bytes.toString("base64"),
+      x: 7.1 + (5.8 - ajuste.width) / 2,
+      y: 1.0 + (5.1 - ajuste.height) / 2,
+      w: ajuste.width,
+      h: ajuste.height
+    });
+
+  } else {
+    portada.addShape(pptx.ShapeType.rect, {
+      x: 7.2,
+      y: 1.0,
+      w: 5.25,
+      h: 5.1,
+      line: {
+        color: primary,
+        transparency: 100
+      },
+      fill: {
+        color: primary
+      }
+    });
+
+    portada.addShape(pptx.ShapeType.rect, {
+      x: 10.8,
+      y: 1.0,
+      w: 1.65,
+      h: 1.65,
+      line: {
+        color: accent,
+        transparency: 100
+      },
+      fill: {
+        color: accent
+      }
+    });
+  }
+
+  // Categoría
+  portada.addText(
+    String(cover.eyebrow || "PLANETS AI").toUpperCase(),
+    {
+      x: 0.85,
+      y: 1.1,
+      w: 5.7,
+      h: 0.4,
+      fontFace: "Aptos",
+      fontSize: 11,
+      bold: true,
+      charSpacing: 2,
+      color: accent,
+      margin: 0
+    }
+  );
+
+  // Título
+  portada.addText(
+    String(datos.title || "Presentación"),
+    {
+      x: 0.85,
+      y: 1.8,
+      w: 5.8,
+      h: 2.2,
+      fontFace: "Aptos Display",
+      fontSize: 31,
+      bold: true,
+      color: primary,
+      valign: "mid",
+      margin: 0.02,
+      fit: "shrink"
+    }
+  );
+
+  // Subtítulo
+  if (datos.subtitle) {
+    portada.addText(
+      String(datos.subtitle),
+      {
+        x: 0.88,
+        y: 4.25,
+        w: 5.5,
+        h: 1.0,
+        fontFace: "Aptos",
+        fontSize: 16,
+        color: "52525B",
+        valign: "top",
+        margin: 0.02,
+        fit: "shrink"
+      }
+    );
+  }
+
+  // Firma editorial
+  portada.addText("PLANETS AI", {
+    x: 0.88,
+    y: 6.85,
+    w: 3.0,
+    h: 0.25,
+    fontFace: "Aptos",
+    fontSize: 8,
+    bold: true,
+    color: primary,
+    transparency: 25,
+    margin: 0
+  });
   for (const [indice, contenido] of (datos.slides || []).entries()) {
     const diapositiva = pptx.addSlide();
 
