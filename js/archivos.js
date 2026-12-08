@@ -301,21 +301,29 @@
   }
 
   cerrar.addEventListener("click", cerrarVisor);
+   function volverAlInicioRespuesta() {
+  const respuesta = tarjeta.previousElementSibling;
 
-  anterior.addEventListener("click", () => {
-    if (paginaActual > 1) {
-      paginaActual--;
-      dibujarPagina();
-    }
+  (respuesta || tarjeta).scrollIntoView({
+    block: "start",
+    behavior: "smooth"
   });
+}
 
-  siguiente.addEventListener("click", () => {
-    if (documento && paginaActual < documento.numPages) {
-      paginaActual++;
-      dibujarPagina();
-    }
-  });
-
+ anterior.addEventListener("click", () => {
+  if (paginaActual > 1) {
+    paginaActual--;
+    volverAlInicioRespuesta();
+    dibujarPagina();
+  }
+});
+ siguiente.addEventListener("click", () => {
+  if (documento && paginaActual < documento.numPages) {
+    paginaActual++;
+    volverAlInicioRespuesta();
+    dibujarPagina();
+  }
+});
   async function dibujarPagina() {
     if (!documento || cerrado || dibujando) return;
 
