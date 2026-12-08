@@ -370,7 +370,7 @@ async function prepararImagenesWord(secciones) {
       !["photo", "illustration"].includes(tipo) ||
       !consulta ||
       consultasVistas.has(clave) ||
-      tareas.length >= 3
+      tareas.length >= 6
     ) {
       continue;
     }
@@ -609,9 +609,27 @@ FORMATO DOCUMENTO:
  "sections": [
   {
     "heading": "Título de sección",
-    "paragraphs": ["Párrafo completo."],
-    "bullets": ["Elemento uno", "Elemento dos"],
-    "visual": {
+    "paragraphs": [
+  "Explicación completa con contexto, conceptos, ejemplos y aplicaciones."
+],
+"bullets": [
+  "Elemento desarrollado y explicado"
+],
+"callout": {
+  "title": "Concepto clave",
+  "text": "Explicación complementaria importante"
+},
+"tables": [
+  {
+    "title": "Título de la tabla",
+    "headers": ["Columna 1", "Columna 2"],
+    "rows": [
+      ["Dato 1", "Dato 2"],
+      ["Dato 3", "Dato 4"]
+    ]
+  }
+],
+"visual": {
       "type": "photo | illustration | none",
       "query": "Descripción concreta de la imagen o cadena vacía",
       "alt": "Descripción accesible",
@@ -630,11 +648,19 @@ DISEÑO EDITORIAL DE PORTADA:
 - No incluyas texto dentro de la imagen.
 - La portada nunca debe reducir el contenido solicitado.
 Para PDF y Word:
+- Desarrolla todas las partes solicitadas por el usuario.
+- No omitas apartados importantes.
 - Desarrolla al menos 5 secciones cuando la solicitud lo permita.
-- Cada sección debe contener párrafos explicativos completos.
-- Evita resumir excesivamente el contenido.
-- Incluye listas únicamente cuando aporten claridad.
-- No sustituyas los párrafos por títulos o viñetas vacías.
+- En documentos educativos y profesionales, utiliza entre 2 y 4 párrafos sustanciales por sección cuando el tema lo permita.
+- Explica conceptos, causas, consecuencias, aplicaciones y ejemplos.
+- No repitas ideas para aumentar artificialmente la extensión.
+- Utiliza tablas para comparaciones, planificaciones, rúbricas y cronogramas.
+- Incluye recuadros explicativos para conceptos importantes.
+- Solicita imágenes diferentes y pertinentes para distintas secciones.
+- Las imágenes deben complementar el contenido, nunca sustituirlo.
+- No dejes encabezados sin desarrollo.
+- No generes párrafos vacíos.
+- No fuerces saltos de página innecesarios.
 `;
 }
 
@@ -1202,8 +1228,8 @@ async function crearWord(datos) {
     if (imagenVisual?.bytes) {
       const ajuste = ajustarImagenPortada(
         imagenVisual,
-        460,
-        260
+       390,
+215
       );
 
       contenido.push(new Paragraph({
