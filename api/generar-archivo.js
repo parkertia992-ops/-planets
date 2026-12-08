@@ -1348,8 +1348,8 @@ async function crearExcel(datos) {
 
 async function crearWord(datos) {
   const contenido = [];
+  let totalGraficosWord = 0;
   const cover = datos.cover || {};
-
   const primary = String(cover.primary || "252A34").replace("#", "");
   const accent = String(cover.accent || "B77942").replace("#", "");
 
@@ -1557,7 +1557,7 @@ async function crearWord(datos) {
       const categorias = normalizado.categories;
       const seriesValidas = normalizado.seriesValidas;
 
-      contenido.push(
+           contenido.push(
         new Paragraph({
           alignment: "center",
           spacing: {
@@ -1577,6 +1577,8 @@ async function crearWord(datos) {
           ]
         })
       );
+
+      totalGraficosWord++;
     }
   }
 
@@ -1587,7 +1589,31 @@ async function crearWord(datos) {
     sections: [{ children: contenido }]
   });
 
-  return Packer.toBuffer(documento);
+   const archivo = Buffer.from(
+    await Packer.toBuffer(documento)
+  );
+
+  // VALIDACIÓN DE GRÁFICOS NATIVOS DE WORD
+  if (totalGraficosWord > 0) {
+    const paquete = await JSZip.loadAsync(archivo);
+
+    const graficosEncontrados = Object.keys(paquete.files).filter(ruta =>
+      /^word\/charts\/chart\d+\.xml$/.test(ruta)
+    );
+
+    if (graficosEncontrados.length < totalGraficosWord) {
+      console.error("VALIDACIÓN DOCX:", {
+        esperados: totalGraficosWord,
+        encontrados: graficosEncontrados.length
+      });
+
+      throw new Error(
+        "El documento no superó la validación de sus gráficos."
+      );
+    }
+  }
+
+  return archivo;
 }
 
 async function crearPowerPoint(datos) {
