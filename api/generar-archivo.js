@@ -661,8 +661,23 @@ CAPACIDAD DE GRÁFICOS:
 - Utiliza gráficos de líneas para mostrar evolución temporal.
 - Si los datos no justifican un gráfico, no generes uno.
 - Prioriza la claridad y legibilidad.
-`;
 
+REGLAS DE GENERACIÓN DE GRÁFICOS:
+- Si el usuario solicita expresamente un gráfico, debes incluirlo en el JSON del documento.
+- Si solicita varios gráficos, incluye todos los que estén respaldados por datos.
+- No reemplaces un gráfico solicitado por una explicación textual o una imagen.
+- Para Excel, coloca los gráficos en el array "charts" de la hoja correspondiente.
+- Para Word, coloca los gráficos en el array "charts" de la sección correspondiente.
+- Para PowerPoint, coloca los gráficos en el array "charts" de la diapositiva correspondiente.
+- Si el tema necesita comparar categorías, utiliza bar.
+- Si necesita mostrar proporciones, utiliza pie.
+- Si necesita mostrar cambios a través del tiempo, utiliza line.
+- Utiliza primero los datos proporcionados por el usuario.
+- Si faltan datos, utiliza información numérica verificable de la investigación disponible.
+- Nunca inventes cifras, porcentajes, fechas ni resultados.
+- Si no existen datos suficientes y verificables, no fabriques un gráfico.
+
+`;
   if (tipo === "xlsx") {
     return base + `
 FORMATO EXCEL:
