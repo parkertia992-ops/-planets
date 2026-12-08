@@ -360,10 +360,20 @@ FORMATO POWERPOINT:
     "accent": "HEX de seis caracteres",
     "text": "HEX de seis caracteres"
   },
-  "slides": [
+    "slides": [
     {
       "title": "Título de diapositiva",
-      "bullets": ["Idea principal", "Segunda idea"]
+      "bullets": [
+        "Idea principal desarrollada",
+        "Segunda idea desarrollada"
+      ],
+      "visual": {
+        "type": "photo | illustration | diagram | none",
+        "query": "Descripción concreta del recurso visual o cadena vacía",
+        "alt": "Descripción accesible de la imagen",
+        "caption": "Pie de imagen o cadena vacía",
+        "placement": "right | left | full"
+      }
     }
   ]
 }
@@ -378,6 +388,21 @@ DISEÑO DE PORTADA:
 Desarrolla cada diapositiva con información sustancial.
 No generes diapositivas que contengan solamente un título.
 Incluye explicaciones y puntos relevantes sin reducir todo a frases demasiado cortas.
+RECURSOS VISUALES POR DIAPOSITIVA:
+- Evalúa individualmente si cada diapositiva necesita una imagen.
+- No fuerces imágenes en todas las diapositivas.
+- Prioriza fotografías reales para acontecimientos, lugares,
+  personas históricas, ciencia y empresas.
+- Utiliza ilustraciones cuando permitan explicar mejor un concepto.
+- Utiliza diagramas cuando existan procesos, relaciones o estructuras.
+- No utilices imágenes decorativas que no aporten información.
+- La consulta visual debe describir exactamente lo que necesita la diapositiva.
+- Nunca solicites texto incrustado dentro de las imágenes.
+- Cada recurso debe tener una descripción accesible.
+- Incluye un pie de imagen cuando aporte contexto.
+- No repitas el mismo recurso visual en varias diapositivas.
+- Si no existe un recurso pertinente, utiliza type "none".
+- Las imágenes nunca deben reemplazar explicaciones importantes.
 `;
   }
 
