@@ -1283,18 +1283,80 @@ async function crearPowerPoint(datos) {
       }
     });
 
+const visual = contenido.visual || {};
+const imagenVisual = visual.imagen;
+const mostrarImagen = Boolean(imagenVisual?.bytes);
+const ubicacionImagen = visual.placement === "left"
+  ? "left"
+  : "right";
+
+if (mostrarImagen) {
+  const cajaImagen = {
+    x: ubicacionImagen === "left" ? 0.8 : 7.85,
+    y: 1.85,
+    w: 4.65,
+    h: 4.65
+  };
+
+  const ajuste = ajustarImagenPortada(
+    imagenVisual,
+    cajaImagen.w,
+    cajaImagen.h
+  );
+
+  diapositiva.addImage({
+    data:
+      "data:" +
+      imagenVisual.mime +
+      ";base64," +
+      imagenVisual.bytes.toString("base64"),
+    x: cajaImagen.x + (cajaImagen.w - ajuste.width) / 2,
+    y: cajaImagen.y + (cajaImagen.h - ajuste.height) / 2,
+    w: ajuste.width,
+    h: ajuste.height,
+    altText: String(visual.alt || visual.query || "Imagen ilustrativa")
+  });
+
+  if (visual.caption) {
+    diapositiva.addText(String(visual.caption), {
+      x: cajaImagen.x,
+      y: 6.58,
+      w: cajaImagen.w,
+      h: 0.35,
+      fontFace: "Aptos",
+      fontSize: 9,
+      color: "71717A",
+      italic: true,
+      align: "center",
+      margin: 0,
+      fit: "shrink"
+    });
+  }
+}
+
     const puntos = (contenido.bullets || [])
       .filter(texto => String(texto || "").trim());
 
-    const cantidad = puntos.length;
-    const columnas = cantidad > 1 ? 2 : 1;
-    const filas = Math.ceil(cantidad / columnas);
+   const cantidad = puntos.length;
 
-    const inicioX = 0.8;
-    const inicioY = 1.85;
-    const espacioX = 0.35;
-    const espacioY = 0.3;
-    const anchoTarjeta = (11.7 - espacioX) / columnas;
+const columnas = mostrarImagen
+  ? 1
+  : cantidad > 1 ? 2 : 1;
+
+const filas = Math.ceil(cantidad / columnas);
+
+const inicioX = mostrarImagen
+  ? ubicacionImagen === "left" ? 5.75 : 0.8
+  : 0.8;
+
+const inicioY = 1.85;
+const espacioX = 0.35;
+const espacioY = 0.3;
+
+const anchoDisponible = mostrarImagen ? 6.7 : 11.7;
+
+const anchoTarjeta =
+  (anchoDisponible - espacioX * (columnas - 1)) / columnas;
     const altoTarjeta = Math.min(
       2.35,
       (5.05 - espacioY * Math.max(0, filas - 1)) /
@@ -1436,12 +1498,12 @@ if (["pdf", "docx", "pptx"].includes(tipo)) {
     datos.portadaImagen = await buscarImagenPortada(
       consultaImagen
     );
-    if (tipo === "pptx") {
-  await prepararImagenesDiapositivas(datos.slides);
-}
+  }
+
+  if (tipo === "pptx") {
+    await prepararImagenesDiapositivas(datos.slides);
   }
 }
-
 
     let archivo;
 
