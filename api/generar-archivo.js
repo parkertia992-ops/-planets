@@ -96,7 +96,7 @@ async function buscarTextoSerper(consulta) {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        q: consulta,
+        q: consultaReducida,
         gl: "ec",
         hl: "es",
         num: 10
