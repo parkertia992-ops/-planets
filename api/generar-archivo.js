@@ -3,6 +3,7 @@ import { obtenerUsuario, reservarTurno, finalizarReserva, liberarReserva } from 
 
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import ExcelJS from "exceljs";
+import { addCharts } from "chartsheet";
 import {
   Document,
   Packer,
@@ -416,6 +417,115 @@ async function prepararImagenesExcel(hojas) {
       visual.imagen = imagen;
     }
   }));
+}
+function prepararGraficosExcel(hoja, hojaDatos, nombreHoja) {
+  const graficos = [];
+
+  for (const [indice, grafico] of (hojaDatos.charts || []).entries()) {
+    const tipo = String(grafico?.type || "").toLowerCase();
+
+    if (!["bar", "pie", "line"].includes(tipo)) continue;
+
+    const categorias = Array.isArray(grafico.categories)
+      ? grafico.categories
+      : [];
+
+    const series = Array.isArray(grafico.series)
+      ? grafico.series
+      : [];
+
+    const seriesValidas = series.filter(serie =>
+      Array.isArray(serie.values) &&
+      serie.values.length === categorias.length &&
+      serie.values.every(valor =>
+        typeof valor === "number" && Number.isFinite(valor)
+      )
+    );
+
+    if (
+      categorias.length < 2 ||
+      !seriesValidas.length ||
+      (tipo === "pie" && seriesValidas.length !== 1)
+    ) {
+      continue;
+    }
+
+    const columnaInicial = hoja.columnCount + 2;
+    const filaInicial = 1;
+
+    const columnaCategorias = columnaInicial;
+
+    hoja.getCell(filaInicial, columnaCategorias).value =
+      "Categoría";
+
+    categorias.forEach((categoria, i) => {
+      hoja.getCell(filaInicial + i + 1, columnaCategorias).value =
+        String(categoria);
+    });
+
+    const referenciasSeries = [];
+
+    for (const [serieIndice, serie] of seriesValidas.entries()) {
+      const columna = columnaInicial + serieIndice + 1;
+
+      hoja.getCell(filaInicial, columna).value =
+        String(serie.name || `Serie ${serieIndice + 1}`);
+
+      serie.values.forEach((valor, i) => {
+        hoja.getCell(filaInicial + i + 1, columna).value = valor;
+      });
+
+      referenciasSeries.push({
+        nameRef:
+          `'${nombreHoja.replace(/'/g, "''")}'!$${hoja.getColumn(columna).letter}$${filaInicial}`,
+        ref:
+          `'${nombreHoja.replace(/'/g, "''")}'!$${hoja.getColumn(columna).letter}$${filaInicial + 1}:$${hoja.getColumn(columna).letter}$${filaInicial + categorias.length}`
+      });
+
+      hoja.getColumn(columna).hidden = true;
+    }
+
+    hoja.getColumn(columnaCategorias).hidden = true;
+
+    const referenciaCategorias =
+      `'${nombreHoja.replace(/'/g, "''")}'!$${hoja.getColumn(columnaCategorias).letter}$${filaInicial + 1}:$${hoja.getColumn(columnaCategorias).letter}$${filaInicial + categorias.length}`;
+
+    const posicion = String(grafico.position || "").toUpperCase().trim();
+    const coincidencia = /^([A-Z]+)([1-9]\d*)$/.exec(posicion);
+
+    let columnaAncla = 7;
+    let filaAncla = 1 + indice * 18;
+
+    if (coincidencia) {
+      columnaAncla = 0;
+
+      for (const letra of coincidencia[1]) {
+        columnaAncla =
+          columnaAncla * 26 + letra.charCodeAt(0) - 64;
+      }
+
+      columnaAncla -= 1;
+      filaAncla = Number(coincidencia[2]) - 1;
+    }
+
+    graficos.push({
+      sheet: nombreHoja,
+      type: tipo,
+      title: String(grafico.title || "Gráfico"),
+      xTitle: String(grafico.xAxisTitle || ""),
+      yTitle: String(grafico.yAxisTitle || ""),
+      categories: referenciaCategorias,
+      series: referenciasSeries,
+      anchor: {
+        col: columnaAncla,
+        row: filaAncla
+      },
+      dataLabels: tipo === "pie",
+      legend: "b"
+    });
+  }
+
+  return graficos;
 }
 function obtenerDimensionesPortada(imagen) {
   if (!imagen?.bytes) return { width: 16, height: 9 };
@@ -1053,6 +1163,7 @@ async function crearExcel(datos) {
   const libro = new ExcelJS.Workbook();
   libro.creator = "Planets AI";
   libro.created = new Date();
+    const graficosPendientes = [];
 
   for (const [indice, hojaDatos] of (datos.sheets || []).entries()) {
     const nombre = String(hojaDatos.name || `Hoja ${indice + 1}`)
@@ -1158,12 +1269,32 @@ async function crearExcel(datos) {
       }
     }
   }
+  for (const [indice, hojaDatos] of (datos.sheets || []).entries()) {
+    const hoja = libro.worksheets[indice];
 
+    if (!hoja) continue;
+
+    const graficos = prepararGraficosExcel(
+      hoja,
+      hojaDatos,
+      hoja.name
+    );
+
+    graficosPendientes.push(...graficos);
+  }
   
   if (!libro.worksheets.length) {
     throw new Error("No se pudo construir la tabla de Excel.");
   }
-  return Buffer.from(await libro.xlsx.writeBuffer());
+    let archivo = Buffer.from(await libro.xlsx.writeBuffer());
+
+  if (graficosPendientes.length) {
+    archivo = Buffer.from(
+      await addCharts(archivo, graficosPendientes)
+    );
+  }
+
+  return archivo;
 }
 
 async function crearWord(datos) {
