@@ -499,6 +499,10 @@ REGLAS IMPORTANTES DE CONTENIDO:
 - La extensión debe ser suficiente y proporcional a la solicitud.
 - Si el usuario pide un documento extenso, desarrolla ampliamente cada sección.
 - No dejes párrafos vacíos ni secciones sin contenido.
+- Está terminantemente prohibido dejar espacios en blanco, secciones vacías o apartados sin desarrollar: si un apartado existe, debe tener contenido real.
+- Aplica siempre las normas APA vigentes en citas, referencias, títulos y formato cuando el tipo de documento lo requiera. Estas normas no se pueden omitir, saltar ni reemplazar por otro estilo.
+- El texto debe estar libre de errores ortográficos y tipográficos. Revisa cada palabra, tilde y signo de puntuación antes de entregar el resultado final.
+
 `;
 
   if (tipo === "xlsx") {
