@@ -3,7 +3,14 @@ import { obtenerUsuario, reservarTurno, finalizarReserva, liberarReserva } from 
 
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import ExcelJS from "exceljs";
-import { Document, Packer, Paragraph, TextRun, HeadingLevel } from "docx";
+import {
+  Document,
+  Packer,
+  Paragraph,
+  TextRun,
+  HeadingLevel,
+  ImageRun
+} from "docx";
 import pptxgen from "pptxgenjs";
 
 const GROQ_KEY = process.env.GROQ_API_KEY;
@@ -157,7 +164,143 @@ async function buscarTextoSerper(consulta) {
   }
 }
 
+async function buscarImagenPortada(consulta) {
+  if (!SERPER_KEY || !consulta) return null;
 
+  try {
+    const respuesta = await fetch("https://google.serper.dev/images", {
+      method: "POST",
+      headers: {
+        "X-API-KEY": SERPER_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        q: String(consulta).slice(0, 220) + " fotografía horizontal",
+        gl: "ec",
+        hl: "es",
+        num: 8
+      }),
+      signal: AbortSignal.timeout(12000)
+    });
+
+    if (!respuesta.ok) return null;
+
+    const datos = await respuesta.json();
+
+    for (const item of (datos.images || [])) {
+      let url;
+
+      try {
+        url = new URL(item.imageUrl);
+      } catch {
+        continue;
+      }
+
+      if (url.protocol !== "https:") continue;
+
+      try {
+        const descarga = await fetch(url.toString(), {
+          redirect: "error",
+          signal: AbortSignal.timeout(12000)
+        });
+
+        if (!descarga.ok) continue;
+
+        const mime = (descarga.headers.get("content-type") || "")
+          .split(";")[0]
+          .toLowerCase();
+
+        if (!["image/jpeg", "image/png"].includes(mime)) continue;
+
+        const bytes = Buffer.from(await descarga.arrayBuffer());
+
+        if (!bytes.length || bytes.length > 8 * 1024 * 1024) {
+          continue;
+        }
+
+        return {
+          bytes,
+          mime,
+          titulo: String(item.title || "").slice(0, 180),
+          fuente: String(item.link || "").slice(0, 1000)
+        };
+
+      } catch {
+        continue;
+      }
+    }
+
+    return null;
+
+  } catch (error) {
+    console.warn("No se pudo recuperar la imagen de portada:", error);
+    return null;
+  }
+}
+
+function obtenerDimensionesPortada(imagen) {
+  if (!imagen?.bytes) return { width: 16, height: 9 };
+
+  const bytes = imagen.bytes;
+
+  if (imagen.mime === "image/png" && bytes.length >= 24) {
+    return {
+      width: bytes.readUInt32BE(16) || 16,
+      height: bytes.readUInt32BE(20) || 9
+    };
+  }
+
+  if (imagen.mime === "image/jpeg") {
+    let offset = 2;
+
+    while (offset < bytes.length - 9) {
+      if (bytes[offset] !== 0xFF) break;
+
+      const marker = bytes[offset + 1];
+      const length = bytes.readUInt16BE(offset + 2);
+
+      if ([0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7,
+           0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF].includes(marker)) {
+        return {
+          height: bytes.readUInt16BE(offset + 5),
+          width: bytes.readUInt16BE(offset + 7)
+        };
+      }
+
+      if (!length) break;
+      offset += 2 + length;
+    }
+  }
+
+  return { width: 16, height: 9 };
+}
+
+function ajustarImagenPortada(imagen, maxWidth, maxHeight) {
+  const dimensiones = obtenerDimensionesPortada(imagen);
+
+  const escala = Math.min(
+    maxWidth / dimensiones.width,
+    maxHeight / dimensiones.height
+  );
+
+  return {
+    width: Math.max(1, dimensiones.width * escala),
+    height: Math.max(1, dimensiones.height * escala)
+  };
+}
+
+function colorPortada(hex, respaldo) {
+  const valor = String(hex || "").replace("#", "");
+  const seguro = /^[0-9a-f]{6}$/i.test(valor)
+    ? valor
+    : respaldo;
+
+  return {
+    r: parseInt(seguro.slice(0, 2), 16) / 255,
+    g: parseInt(seguro.slice(2, 4), 16) / 255,
+    b: parseInt(seguro.slice(4, 6), 16) / 255
+  };
+}
 function instruccionesFormato(tipo) {
    const base = `
 Devuelve exclusivamente un JSON válido.
@@ -226,6 +369,15 @@ FORMATO DOCUMENTO:
 {
   "title": "Título del documento",
   "subtitle": "Subtítulo opcional",
+    "cover": {
+    "style": "academic | historical | scientific | corporate | modern",
+    "eyebrow": "Categoría o contexto breve",
+    "imageQuery": "Consulta para una única imagen horizontal relacionada con el tema, o cadena vacía",
+    "background": "HEX de seis caracteres",
+    "primary": "HEX de seis caracteres",
+    "accent": "HEX de seis caracteres",
+    "text": "HEX de seis caracteres"
+  },
   "sections": [
     {
       "heading": "Título de sección",
@@ -234,6 +386,14 @@ FORMATO DOCUMENTO:
     }
   ]
 }
+DISEÑO EDITORIAL DE PORTADA:
+- Diseña una portada completa, no una página blanca con un título.
+- Elige una dirección visual coherente con el tema: académica, histórica, científica, corporativa o moderna.
+- Selecciona cuatro colores HEX coherentes y legibles.
+- Solicita una sola imagen horizontal si realmente mejora la portada.
+- imageQuery debe ser una consulta concreta relacionada con el contenido.
+- No incluyas texto dentro de la imagen.
+- La portada nunca debe reducir el contenido solicitado.
 Para PDF y Word:
 - Desarrolla al menos 5 secciones cuando la solicitud lo permita.
 - Cada sección debe contener párrafos explicativos completos.
@@ -424,10 +584,111 @@ async function crearPDF(datos) {
     }
   }
 
-  escribir(datos.title || "Documento", { bold: true, size: 22 });
-  if (datos.subtitle) escribir(datos.subtitle, { size: 12 });
+ const cover = datos.cover || {};
 
-  y -= 12;
+const bg = colorPortada(cover.background, "F4F1EA");
+const primary = colorPortada(cover.primary, "252A34");
+const accent = colorPortada(cover.accent, "B77942");
+const textColor = colorPortada(cover.text, "252A34");
+
+pagina.drawRectangle({
+  x: 0,
+  y: 0,
+  width: ancho,
+  height: alto,
+  color: rgb(bg.r, bg.g, bg.b)
+});
+
+pagina.drawRectangle({
+  x: 0,
+  y: alto - 14,
+  width: ancho,
+  height: 14,
+  color: rgb(accent.r, accent.g, accent.b)
+});
+
+if (datos.portadaImagen?.bytes) {
+  const imagen = datos.portadaImagen.mime === "image/png"
+    ? await pdf.embedPng(datos.portadaImagen.bytes)
+    : await pdf.embedJpg(datos.portadaImagen.bytes);
+
+  const ajuste = ajustarImagenPortada(
+    datos.portadaImagen,
+    ancho - margen * 2,
+    330
+  );
+
+  pagina.drawImage(imagen, {
+    x: (ancho - ajuste.width) / 2,
+    y: alto - margen - ajuste.height - 28,
+    width: ajuste.width,
+    height: ajuste.height
+  });
+
+} else {
+  pagina.drawRectangle({
+    x: margen,
+    y: alto - 350,
+    width: ancho - margen * 2,
+    height: 235,
+    color: rgb(primary.r, primary.g, primary.b)
+  });
+
+  pagina.drawRectangle({
+    x: margen + 24,
+    y: alto - 326,
+    width: 72,
+    height: 5,
+    color: rgb(accent.r, accent.g, accent.b)
+  });
+
+  pagina.drawRectangle({
+    x: ancho - margen - 105,
+    y: alto - 350,
+    width: 105,
+    height: 105,
+    color: rgb(accent.r, accent.g, accent.b)
+  });
+}
+
+pagina.drawText(
+  normalizarTextoPDF(
+    String(cover.eyebrow || cover.style || "PLANETS AI").toUpperCase()
+  ),
+  {
+    x: margen,
+    y: 390,
+    size: 9,
+    font: negrita,
+    color: rgb(accent.r, accent.g, accent.b)
+  }
+);
+
+y = 350;
+
+escribir(datos.title || "Documento", {
+  bold: true,
+  size: 29,
+  x: margen
+});
+
+if (datos.subtitle) {
+  y -= 8;
+  escribir(datos.subtitle, {
+    size: 14,
+    x: margen
+  });
+}
+
+pagina.drawText("PLANETS AI", {
+  x: margen,
+  y: 48,
+  size: 8,
+  font: negrita,
+  color: rgb(textColor.r, textColor.g, textColor.b)
+});
+
+nuevaPagina();
 
     for (const seccion of (datos.sections || [])) {
     espacio(45);
@@ -666,7 +927,17 @@ const datos = await generarContenido(
   tipo,
   investigacion
 );
+if (["pdf", "docx", "pptx"].includes(tipo)) {
+  const consultaImagen = String(
+    datos.cover?.imageQuery || ""
+  ).trim();
 
+  if (consultaImagen) {
+    datos.portadaImagen = await buscarImagenPortada(
+      consultaImagen
+    );
+  }
+}
 
 
     let archivo;
