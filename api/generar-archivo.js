@@ -109,68 +109,138 @@ function validarContenidoGenerado(datos, tipo) {
 
   return datos;
 }
+async function ejecutarConcurrenciaLimitada(elementos, limite, trabajador) {
+  const lista = Array.isArray(elementos) ? elementos : [];
+  let siguiente = 0;
+
+  const cantidadTrabajadores = Math.min(
+    Math.max(1, Number(limite) || 1),
+    lista.length
+  );
+
+  await Promise.all(
+    Array.from({ length: cantidadTrabajadores }, async () => {
+      while (siguiente < lista.length) {
+        const indice = siguiente++;
+
+        try {
+          await trabajador(lista[indice], indice);
+        } catch (error) {
+          console.warn(
+            "Tarea documental omitida:",
+            error?.message || error
+          );
+        }
+      }
+    })
+  );
+}
+
 async function buscarTextoSerper(consulta) {
   if (!SERPER_KEY) {
     throw new Error("La búsqueda documental no está configurada. Revisa SERPER_API_KEY.");
   }
-  const consultaReducida = String(consulta || "")
+
+  const consultaBase = String(consulta || "")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, 500);
+    .slice(0, 420);
+
+  const consultas = [
+    consultaBase,
+    `${consultaBase} datos estadísticas estudios cifras`,
+    `${consultaBase} contexto causas consecuencias aplicaciones`
+  ].filter(Boolean);
+
   try {
-    const respuesta = await fetch("https://google.serper.dev/search", {
-      method: "POST",
-      headers: {
-        "X-API-KEY": SERPER_KEY,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        q: consultaReducida,
-        gl: "ec",
-        hl: "es",
-        num: 10
-      }),
-      signal: AbortSignal.timeout(15000)
-    });
+    const respuestas = await Promise.all(
+      consultas.map(async q => {
+        const respuesta = await fetch("https://google.serper.dev/search", {
+          method: "POST",
+          headers: {
+            "X-API-KEY": SERPER_KEY,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            q: q.slice(0, 500),
+            gl: "ec",
+            hl: "es",
+            num: 10
+          }),
+          signal: AbortSignal.timeout(15000)
+        });
 
-    if (!respuesta.ok) {
-      const detalle = await respuesta.text();
-      console.error("SERPER DOCUMENTOS:", respuesta.status, detalle);
-      throw new Error("Serper no pudo completar la investigación.");
+        if (!respuesta.ok) {
+          console.warn("SERPER DOCUMENTOS:", respuesta.status);
+          return [];
+        }
+
+        const datos = await respuesta.json();
+        return Array.isArray(datos.organic) ? datos.organic : [];
+      })
+    );
+
+    const vistos = new Set();
+    const resultados = [];
+
+    for (const item of respuestas.flat()) {
+      if (!item?.title || !item?.link) continue;
+
+      let urlNormalizada;
+
+      try {
+        const url = new URL(item.link);
+
+        if (!["http:", "https:"].includes(url.protocol)) continue;
+
+        url.hash = "";
+        urlNormalizada = url.toString();
+      } catch {
+        continue;
+      }
+
+      if (vistos.has(urlNormalizada)) continue;
+
+      vistos.add(urlNormalizada);
+      resultados.push({
+        ...item,
+        link: urlNormalizada
+      });
+
+      if (resultados.length >= 24) break;
     }
-
-    const datos = await respuesta.json();
-    const resultados = (datos.organic || [])
-      .filter(item => item.title && item.link)
-      .slice(0, 10);
 
     if (!resultados.length) {
       return {
-        contexto: "Serper no encontró resultados para esta consulta.",
+        contexto: "No se encontraron resultados web relevantes para esta consulta.",
         fuentes: []
       };
     }
 
-    const paginas = await Promise.all(
-      resultados.slice(0, 6).map(async item => {
+    const paginas = new Array(resultados.length).fill("");
+
+    await ejecutarConcurrenciaLimitada(
+      resultados.slice(0, 14),
+      4,
+      async (item, indice) => {
         try {
           const lectura = await fetch(
             "https://r.jina.ai/" + item.link,
             {
               headers: { Accept: "text/plain" },
-              signal: AbortSignal.timeout(12000)
+              signal: AbortSignal.timeout(16000)
             }
           );
 
-          if (!lectura.ok) return "";
+          if (!lectura.ok) return;
 
-          return (await lectura.text())
+          paginas[indice] = (await lectura.text())
             .replace(/\n{3,}/g, "\n\n")
-            .slice(0, 5000);
+            .slice(0, 7000);
         } catch {
-          return "";
+          paginas[indice] = "";
         }
-      })
+      }
     );
 
     const fuentes = resultados.map((item, i) => ({
@@ -180,16 +250,32 @@ async function buscarTextoSerper(consulta) {
       contenido: paginas[i] || ""
     }));
 
-    const contexto = fuentes.map((fuente, i) => [
-      `[FUENTE ${i + 1}]`,
-      `Título: ${fuente.titulo}`,
-      `URL: ${fuente.url}`,
-      `Fecha: ${fuente.fecha}`,
-      `Fragmento: ${String(resultados[i].snippet || "").slice(0, 1000)}`,
-      `Contenido recuperado: ${fuente.contenido || "No disponible"}`
-    ].join("\n")).join("\n\n--------------------\n\n");
+    const partes = [];
+    let caracteres = 0;
+    const maximoContexto = 52000;
 
-    return { contexto, fuentes };
+    for (let i = 0; i < fuentes.length; i++) {
+      const fuente = fuentes[i];
+
+      const bloque = [
+        `[FUENTE ${i + 1}]`,
+        `Título: ${fuente.titulo}`,
+        `URL: ${fuente.url}`,
+        `Fecha: ${fuente.fecha}`,
+        `Fragmento: ${String(resultados[i].snippet || "").slice(0, 1200)}`,
+        `Contenido recuperado: ${fuente.contenido || "No disponible"}`
+      ].join("\n");
+
+      if (caracteres + bloque.length > maximoContexto) break;
+
+      partes.push(bloque);
+      caracteres += bloque.length;
+    }
+
+    return {
+      contexto: partes.join("\n\n--------------------\n\n"),
+      fuentes
+    };
 
   } catch (error) {
     console.error("INVESTIGACIÓN DOCUMENTAL:", error);
@@ -285,7 +371,7 @@ async function buscarImagenDiapositiva(consulta) {
         q: String(consulta).slice(0, 220),
         gl: "ec",
         hl: "es",
-        num: 8
+        num: 12
       }),
       signal: AbortSignal.timeout(12000)
     });
@@ -354,6 +440,7 @@ async function buscarImagenDiapositiva(consulta) {
   }
 }
 
+
 async function prepararImagenesDiapositivas(slides) {
   const consultasVistas = new Set();
   const tareas = [];
@@ -367,24 +454,26 @@ async function prepararImagenesDiapositivas(slides) {
     if (
       !["photo", "illustration"].includes(tipo) ||
       !consulta ||
-      consultasVistas.has(clave) ||
-      tareas.length >= 3
-    ) {
-      continue;
-    }
+      consultasVistas.has(clave)
+    ) continue;
 
     consultasVistas.add(clave);
     tareas.push({ diapositiva, consulta });
   }
 
-  await Promise.all(tareas.map(async ({ diapositiva, consulta }) => {
-    const imagen = await buscarImagenDiapositiva(consulta);
+  await ejecutarConcurrenciaLimitada(
+    tareas,
+    3,
+    async ({ diapositiva, consulta }) => {
+      const imagen = await buscarImagenDiapositiva(consulta);
 
-    if (imagen) {
-      diapositiva.visual.imagen = imagen;
+      if (imagen) {
+        diapositiva.visual.imagen = imagen;
+      }
     }
-  }));
+  );
 }
+
 async function prepararImagenesWord(secciones) {
   const consultasVistas = new Set();
   const tareas = [];
@@ -398,24 +487,26 @@ async function prepararImagenesWord(secciones) {
     if (
       !["photo", "illustration"].includes(tipo) ||
       !consulta ||
-      consultasVistas.has(clave) ||
-      tareas.length >= 6
-    ) {
-      continue;
-    }
+      consultasVistas.has(clave)
+    ) continue;
 
     consultasVistas.add(clave);
     tareas.push({ seccion, consulta });
   }
 
-  await Promise.all(tareas.map(async ({ seccion, consulta }) => {
-    const imagen = await buscarImagenDiapositiva(consulta);
+  await ejecutarConcurrenciaLimitada(
+    tareas,
+    3,
+    async ({ seccion, consulta }) => {
+      const imagen = await buscarImagenDiapositiva(consulta);
 
-    if (imagen) {
-      seccion.visual.imagen = imagen;
+      if (imagen) {
+        seccion.visual.imagen = imagen;
+      }
     }
-  }));
+  );
 }
+
 async function prepararImagenesExcel(hojas) {
   const consultasVistas = new Set();
   const tareas = [];
@@ -425,27 +516,26 @@ async function prepararImagenesExcel(hojas) {
       const consulta = String(visual?.query || "").trim();
       const clave = consulta.toLowerCase();
 
-      if (
-        !consulta ||
-        consultasVistas.has(clave) ||
-        tareas.length >= 3
-      ) {
-        continue;
-      }
+      if (!consulta || consultasVistas.has(clave)) continue;
 
       consultasVistas.add(clave);
       tareas.push({ visual, consulta });
     }
   }
 
-  await Promise.all(tareas.map(async ({ visual, consulta }) => {
-    const imagen = await buscarImagenDiapositiva(consulta);
+  await ejecutarConcurrenciaLimitada(
+    tareas,
+    3,
+    async ({ visual, consulta }) => {
+      const imagen = await buscarImagenDiapositiva(consulta);
 
-    if (imagen) {
-      visual.imagen = imagen;
+      if (imagen) {
+        visual.imagen = imagen;
+      }
     }
-  }));
+  );
 }
+
 function normalizarGrafico(grafico) {
   const type = String(grafico?.type || "").toLowerCase();
 
@@ -748,6 +838,16 @@ No devuelvas una tabla como texto dentro de una celda.
 Crea tablas con datos suficientes para desarrollar la solicitud.
 No generes únicamente encabezados.
 Cada hoja debe contener filas con información real y útil.
+RECURSOS VISUALES EN EXCEL:
+- Evalúa si cada hoja necesita fotografías o ilustraciones que expliquen los datos.
+- Cuando aporten valor, incluye entre 1 y 4 objetos en "visuals" por hoja.
+- Cada objeto debe tener una consulta específica y distinta.
+- Coloca las imágenes en columnas reservadas a la derecha de la tabla, nunca encima de encabezados o datos.
+- Usa celdas como G2, G16, G30 según el ancho de la tabla y la cantidad de imágenes.
+- Incluye "alt" y "caption" descriptivos.
+- No solicites imágenes si no aportan información.
+- Los gráficos de datos van exclusivamente en "charts", nunca en "visuals".
+- Si el usuario solicita Excel con imágenes, incluye los objetos "visuals" necesarios.
 `;
   }
 
@@ -808,6 +908,15 @@ DISEÑO DE PORTADA:
 Desarrolla cada diapositiva con información sustancial.
 No generes diapositivas que contengan solamente un título.
 Incluye explicaciones y puntos relevantes sin reducir todo a frases demasiado cortas.
+DISTRIBUCIÓN Y LEGIBILIDAD:
+- Utiliza entre 2 y 4 bullets por diapositiva; evita más de 4.
+- Cada bullet debe expresar una idea completa en aproximadamente 20 a 35 palabras.
+- Divide los temas extensos en más diapositivas en lugar de comprimir demasiado el texto.
+- No escribas párrafos enormes dentro de un bullet.
+- No repitas el título en los bullets.
+- Si una diapositiva contiene una imagen, limita el texto a 2 o 3 bullets breves y sustanciales.
+- Reserva espacio suficiente para títulos, imágenes y gráficos.
+- Cada diapositiva debe tener un propósito informativo claro.
 RECURSOS VISUALES POR DIAPOSITIVA:
 - Evalúa individualmente si cada diapositiva necesita una imagen.
 - No fuerces imágenes en todas las diapositivas.
@@ -939,7 +1048,7 @@ async function generarContenido(prompt, tipo, investigacion) {
       body: JSON.stringify({
         model: "openai/gpt-oss-120b",
         temperature: 0.25,
-        max_completion_tokens: 8000,
+        max_completion_tokens: 12000,
         response_format: { type: "json_object" },
         messages: [
           {
@@ -1287,7 +1396,7 @@ async function crearExcel(datos) {
           to: { row: 1, column: encabezados.length }
         }
       : undefined;
-        for (const visual of (hojaDatos.visuals || [])) {
+        for (const [indiceVisual, visual] of (hojaDatos.visuals || []).entries()) {
       if (!visual?.imagen?.bytes) continue;
 
       const celda = String(visual.cell || "D2")
@@ -1303,7 +1412,31 @@ async function crearExcel(datos) {
         columna = columna * 26 + letra.charCodeAt(0) - 64;
       }
 
-      const fila = Number(coincidencia[2]);
+     const filaSolicitada = Number(coincidencia[2]);
+const columnaFinalDatos = Math.max(1, encabezados.length);
+
+if (columna <= columnaFinalDatos + 1) {
+  columna = columnaFinalDatos + 2;
+}
+
+const fila = Math.max(
+  2 + indiceVisual * 12,
+  filaSolicitada
+);
+
+for (let c = columna; c <= columna + 3; c++) {
+  hoja.getColumn(c).width = Math.max(
+    18,
+    hoja.getColumn(c).width || 0
+  );
+}
+
+for (let r = fila; r <= fila + 8; r++) {
+  hoja.getRow(r).height = Math.max(
+    22,
+    hoja.getRow(r).height || 15
+  );
+}
 
       const extension = visual.imagen.mime === "image/png"
         ? "png"
@@ -1320,8 +1453,8 @@ async function crearExcel(datos) {
           row: fila - 1
         },
         br: {
-          col: columna + 2,
-          row: fila + 9
+          col: columna + 3,
+          row: fila + 8
         },
         editAs: "oneCell"
       });
@@ -1331,7 +1464,7 @@ async function crearExcel(datos) {
         30
       );
                 if (visual.caption) {
-        const celdaPie = hoja.getCell(fila + 10, columna);
+        const celdaPie = hoja.getCell(fila + 9, columna);
         celdaPie.value = String(visual.caption);
         celdaPie.font = {
           italic: true,
@@ -1982,7 +2115,15 @@ const anchoTarjeta =
           color: accent
         }
       });
+const longitudTexto = String(texto).length;
 
+const fuenteAdaptativa = Math.max(
+  10,
+  Math.min(
+    18,
+    18 - Math.max(0, longitudTexto - 100) / 55
+  )
+);
       // Texto de la tarjeta
       diapositiva.addText(String(texto), {
         x: x + 0.28,
@@ -1990,7 +2131,7 @@ const anchoTarjeta =
         w: anchoTarjeta - 0.52,
         h: altoTarjeta - 0.4,
         fontFace: "Aptos",
-        fontSize: 19,
+        fontSize: fuenteAdaptativa,
         color: "3F3F46",
         valign: "mid",
         breakLine: false,
