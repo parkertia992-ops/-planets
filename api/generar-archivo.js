@@ -13,6 +13,7 @@ import {
   ImageRun,
   PageBreak
 } from "docx";
+import { ChartRun } from "docx/charts";
 import pptxgen from "pptxgenjs";
 
 const GROQ_KEY = process.env.GROQ_API_KEY;
@@ -1484,11 +1485,72 @@ async function crearWord(datos) {
       contenido.push(new Paragraph({ text: String(parrafo) }));
     }
 
+  
     for (const elemento of (seccion.bullets || [])) {
       contenido.push(new Paragraph({
         text: String(elemento),
         bullet: { indent: 360 }
       }));
+    }
+
+    // GRÁFICOS NATIVOS DE WORD
+    for (const grafico of (seccion.charts || [])) {
+      const tipoOriginal = String(grafico?.type || "").toLowerCase();
+
+      const tipos = {
+        bar: "column",
+        pie: "pie",
+        line: "line"
+      };
+
+      const tipo = tipos[tipoOriginal];
+
+      if (!tipo) continue;
+
+      const categorias = Array.isArray(grafico.categories)
+        ? grafico.categories.map(String)
+        : [];
+
+      const seriesOriginales = Array.isArray(grafico.series)
+        ? grafico.series
+        : [];
+
+      const seriesValidas = seriesOriginales.filter(serie =>
+        Array.isArray(serie.values) &&
+        serie.values.length === categorias.length &&
+        serie.values.every(valor =>
+          typeof valor === "number" && Number.isFinite(valor)
+        )
+      );
+
+      if (
+        categorias.length < 2 ||
+        !seriesValidas.length ||
+        (tipo === "pie" && seriesValidas.length !== 1)
+      ) {
+        continue;
+      }
+
+      contenido.push(
+        new Paragraph({
+          alignment: "center",
+          spacing: {
+            before: 300,
+            after: 180
+          },
+          children: [
+            new ChartRun({
+              type: tipo,
+              title: String(grafico.title || "Análisis de datos"),
+              categories: categorias,
+              series: seriesValidas.map(serie => ({
+                name: String(serie.name || "Serie"),
+                values: serie.values
+              }))
+            })
+          ]
+        })
+      );
     }
   }
 
