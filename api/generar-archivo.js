@@ -3,7 +3,7 @@ import { obtenerUsuario, reservarTurno, finalizarReserva, liberarReserva } from 
 
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import ExcelJS from "exceljs";
-import { addCharts } from "chartsheet";
+import { addCharts, validate } from "chartsheet";
 import {
   Document,
   Packer,
@@ -1325,6 +1325,20 @@ async function crearExcel(datos) {
   if (graficosPendientes.length) {
     archivo = Buffer.from(
       await addCharts(archivo, graficosPendientes)
+    );
+  }
+
+  // VALIDACIÓN DE INTEGRIDAD DEL EXCEL
+  const validacion = await validate(archivo);
+
+  if (!validacion.valid) {
+    console.error(
+      "VALIDACIÓN XLSX:",
+      validacion.errors
+    );
+
+    throw new Error(
+      "El archivo Excel no superó la validación interna."
     );
   }
 
