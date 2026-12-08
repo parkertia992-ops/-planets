@@ -122,22 +122,7 @@ async function buscarTextoSerper(consulta) {
   }
 }
 
-function obtenerFuentes(datos) {
-  return (Array.isArray(datos.fuentes) ? datos.fuentes : [])
-    .filter(fuente => {
-      try {
-        const url = new URL(String(fuente.url || ""));
-        return url.protocol === "https:" || url.protocol === "http:";
-      } catch {
-        return false;
-      }
-    })
-    .slice(0, 10);
-}
 
-function dividirURL(url) {
-  return String(url || "").replace(/(.{65})/g, "$1 ");
-}
 function instruccionesFormato(tipo) {
   const base = `
 Devuelve exclusivamente un JSON válido.
@@ -400,38 +385,8 @@ async function crearPDF(datos) {
     y -= 12;
   }
 
-  const fuentes = obtenerFuentes(datos);
-
-  if (fuentes.length) {
-    espacio(65);
-    y -= 15;
-
-    escribir("Fuentes consultadas", {
-      bold: true,
-      size: 17
-    });
-
-    y -= 5;
-
-    for (const [indice, fuente] of fuentes.entries()) {
-      espacio(55);
-
-      escribir(`${indice + 1}. ${fuente.titulo}`, {
-        bold: true,
-        size: 10
-      });
-
-      escribir(`Fecha: ${fuente.fecha}`, {
-        size: 9
-      });
-
-      escribir(dividirURL(fuente.url), {
-        size: 8
-      });
-
-      y -= 9;
-    }
-  }
+ 
+ 
 
   return Buffer.from(await pdf.save());
 }
@@ -489,69 +444,7 @@ async function crearExcel(datos) {
       : undefined;
   }
 
-   const fuentes = obtenerFuentes(datos);
-
-  if (fuentes.length) {
-    let nombreHoja = "Fuentes web";
-    let contador = 2;
-
-    while (libro.getWorksheet(nombreHoja)) {
-      nombreHoja = `Fuentes web ${contador++}`;
-    }
-
-    const hojaFuentes = libro.addWorksheet(nombreHoja);
-
-    hojaFuentes.addRow([
-      "N.º",
-      "Fuente consultada",
-      "Fecha",
-      "Enlace"
-    ]);
-
-    for (const [indice, fuente] of fuentes.entries()) {
-      hojaFuentes.addRow([
-        indice + 1,
-        fuente.titulo,
-        fuente.fecha,
-        fuente.url
-      ]);
-    }
-
-    const encabezado = hojaFuentes.getRow(1);
-
-    encabezado.font = {
-      bold: true,
-      color: { argb: "FFFFFFFF" }
-    };
-
-    encabezado.fill = {
-      type: "pattern",
-      pattern: "solid",
-      fgColor: { argb: "FF52525B" }
-    };
-
-    encabezado.alignment = {
-      vertical: "middle",
-      wrapText: true
-    };
-
-    hojaFuentes.columns = [
-      { width: 8 },
-      { width: 48 },
-      { width: 20 },
-      { width: 65 }
-    ];
-
-    hojaFuentes.views = [
-      { state: "frozen", ySplit: 1 }
-    ];
-
-    hojaFuentes.autoFilter = {
-      from: { row: 1, column: 1 },
-      to: { row: fuentes.length + 1, column: 4 }
-    };
-  }
-
+  
   if (!libro.worksheets.length) {
     throw new Error("No se pudo construir la tabla de Excel.");
   }
@@ -591,39 +484,8 @@ async function crearWord(datos) {
       }));
     }
   }
-  const fuentes = obtenerFuentes(datos);
 
-  if (fuentes.length) {
-    contenido.push(new Paragraph({
-      text: "Fuentes consultadas",
-      heading: HeadingLevel.HEADING_1
-    }));
 
-    for (const [indice, fuente] of fuentes.entries()) {
-      contenido.push(new Paragraph({
-        children: [
-          new TextRun({
-            text: `${indice + 1}. ${fuente.titulo}`,
-            bold: true
-          })
-        ]
-      }));
-
-      contenido.push(new Paragraph({
-        text: `Fecha: ${fuente.fecha}`
-      }));
-
-      contenido.push(new Paragraph({
-        children: [
-          new TextRun({
-            text: fuente.url,
-            color: "2563EB",
-            underline: {}
-          })
-        ]
-      }));
-    }
-  }
   const documento = new Document({
     creator: "Planets AI",
     title: datos.title || "Documento",
@@ -681,87 +543,8 @@ async function crearPowerPoint(datos) {
       });
     }
   }
-  const fuentes = obtenerFuentes(datos);
+ 
 
-  if (fuentes.length) {
-    const grupos = [];
-
-    for (let i = 0; i < fuentes.length; i += 5) {
-      grupos.push(fuentes.slice(i, i + 5));
-    }
-
-    for (const [indiceGrupo, grupo] of grupos.entries()) {
-      const diapositiva = pptx.addSlide();
-
-      diapositiva.background = {
-        color: "F5F5F5"
-      };
-
-      diapositiva.addText(
-        indiceGrupo === 0
-          ? "Fuentes consultadas"
-          : "Fuentes consultadas (continuación)",
-        {
-          x: 0.65,
-          y: 0.55,
-          w: 12,
-          h: 0.8,
-          fontFace: "Aptos Display",
-          fontSize: 25,
-          bold: true,
-          color: "27272A",
-          margin: 0
-        }
-      );
-
-      const lineas = [];
-
-      for (const [indice, fuente] of grupo.entries()) {
-        lineas.push({
-          text: `${indiceGrupo * 5 + indice + 1}. ${fuente.titulo}`,
-          options: {
-            bold: true,
-            breakLine: true
-          }
-        });
-
-        lineas.push({
-          text: `Fecha: ${fuente.fecha}`,
-          options: {
-            breakLine: true
-          }
-        });
-
-        lineas.push({
-          text: fuente.url,
-          options: {
-            color: "2563EB",
-            breakLine: true
-          }
-        });
-
-        lineas.push({
-          text: "",
-          options: {
-            breakLine: true
-          }
-        });
-      }
-
-      diapositiva.addText(lineas, {
-        x: 0.85,
-        y: 1.6,
-        w: 11.5,
-        h: 5.3,
-        fontFace: "Aptos",
-        fontSize: 12,
-        color: "3F3F46",
-        valign: "top",
-        margin: 0.08,
-        breakLine: false
-      });
-    }
-  }
   if (!datos.slides?.length) {
     throw new Error("La presentación no contiene diapositivas.");
   }
@@ -823,7 +606,7 @@ const datos = await generarContenido(
   investigacion
 );
 
-datos.fuentes = investigacion.fuentes;
+
 
     let archivo;
 
