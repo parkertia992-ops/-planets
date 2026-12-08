@@ -88,7 +88,7 @@
       height: 18px;
     }
 
-    @media (max-width: 600px) {
+   @media (max-width: 600px) {
   .planets-archivo {
     width: 100%;
     min-height: 66px;
@@ -101,76 +101,124 @@
     width: 38px;
     height: 38px;
   }
+}
 
-   .planets-pdf-preview {
-     position: fixed;
-     inset: 0;
-     z-index: 99999;
-     display: flex;
-     flex-direction: column;
-     background: #f4f4f5;
-     color: #27272a;
-   }
+.planets-pdf-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #f4f4f5;
+  color: #27272a;
+}
 
-   .planets-pdf-preview-bar {
-     display: flex;
-     align-items: center;
-     justify-content: space-between;
-     gap: 12px;
-     padding: 10px 14px;
-     background: #fff;
-     border-bottom: 1px solid #e4e4e7;
-   }
+.planets-pdf-preview-pages {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  overflow: auto;
+  padding: 20px 12px;
+  box-sizing: border-box;
+}
 
-   .planets-pdf-preview-actions {
-     display: flex;
-     align-items: center;
-     gap: 6px;
-   }
+.planets-pdf-preview-canvas {
+  display: block;
+  flex: 0 0 auto;
+  height: auto;
+  max-width: none;
+  margin: 0 auto;
+  background: #fff;
+  box-shadow: 0 2px 14px rgba(0,0,0,.12);
+}
 
-   .planets-pdf-preview-actions button {
-     padding: 8px 11px;
-     border: 1px solid #e4e4e7;
-     border-radius: 8px;
-     background: #fff;
-     color: #3f3f46;
-     cursor: pointer;
-   }
+.planets-pdf-preview-bar {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 58px;
+  padding: 9px 14px;
+  box-sizing: border-box;
+  background: #fff;
+  border-top: 1px solid #e4e4e7;
+}
 
-   .planets-pdf-preview-pages {
-     flex: 1;
-     min-height: 0;
-     overflow: auto;
-     padding: 20px 12px;
-     text-align: center;
-   }
+.planets-pdf-preview-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 
-   .planets-pdf-preview-canvas {
-     display: block;
-     height: auto;
-     margin: 0 auto;
-     background: #fff;
-     box-shadow: 0 2px 14px rgba(0,0,0,.12);
-   }
+.planets-pdf-preview-actions button {
+  padding: 8px 11px;
+  border: 1px solid #e4e4e7;
+  border-radius: 8px;
+  background: #fff;
+  color: #3f3f46;
+  cursor: pointer;
+}
 
-   @media (max-width: 600px) {
-     .planets-pdf-preview-bar {
-       padding: 8px;
-     }
+.planets-pdf-preview-actions button:disabled {
+  opacity: .4;
+  cursor: default;
+}
 
-     .planets-pdf-preview-pages {
-       padding: 10px 4px;
-     }
+.planets-pdf-preview-close {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  z-index: 3;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e4e4e7;
+  border-radius: 50%;
+  background: #fff;
+  color: #27272a;
+  font-size: 21px;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0,0,0,.08);
+}
 
-     .planets-pdf-preview-actions {
-       gap: 3px;
-     }
+@media (max-width: 600px) {
+  .planets-pdf-preview-pages {
+    padding: 12px 4px;
+  }
 
-     .planets-pdf-preview-actions button {
-       padding: 7px;
-       font-size: 11px;
-     }
-   }}
+  .planets-pdf-preview-bar {
+    gap: 5px;
+    padding: 8px 5px;
+  }
+
+  .planets-pdf-preview-actions {
+    gap: 3px;
+  }
+
+  .planets-pdf-preview-actions button {
+    padding: 7px;
+    font-size: 11px;
+  }
+
+  .planets-pdf-preview-close {
+    top: 9px;
+    right: 9px;
+  }
+}
   `;
 
   function instalarEstilos() {
@@ -251,17 +299,20 @@
     const descargar = document.createElement("button");
     descargar.textContent = "Descargar";
 
-    const cerrar = document.createElement("button");
-    cerrar.textContent = "Cerrar";
+     const cerrar = document.createElement("button");
+    cerrar.className = "planets-pdf-preview-close";
+    cerrar.type = "button";
+    cerrar.textContent = "×";
+    cerrar.title = "Cerrar documento";
+    cerrar.setAttribute("aria-label", "Cerrar documento");
 
     acciones.append(
-      anterior,
+          anterior,
       info,
       siguiente,
       zoomMenos,
       zoomMas,
-      descargar,
-      cerrar
+      descargar
     );
 
     barra.append(titulo, acciones);
@@ -272,10 +323,9 @@
     const canvas = document.createElement("canvas");
     canvas.className = "planets-pdf-preview-canvas";
 
-    paginas.appendChild(canvas);
-    visor.append(barra, paginas);
+       paginas.appendChild(canvas);
+    visor.append(paginas, barra, cerrar);
     document.body.appendChild(visor);
-
     let documento;
     let paginaActual = 1;
     let zoom = 1;
@@ -348,13 +398,19 @@
 
       const base = pagina.getViewport({ scale: 1 });
 
-      const anchoDisponible = Math.max(
-        280,
+          const anchoDisponible = Math.max(
+        200,
         paginas.clientWidth - 28
+      );
+
+      const altoDisponible = Math.max(
+        200,
+        paginas.clientHeight - 28
       );
 
       const escalaBase = Math.min(
         anchoDisponible / base.width,
+        altoDisponible / base.height,
         2.5
       );
 
