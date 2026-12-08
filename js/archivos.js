@@ -345,6 +345,10 @@
       );
 
       const viewport = pagina.getViewport({ scale: escala });
+      paginas.scrollTo({
+  top: 0,
+  behavior: "smooth"
+});
 
       const densidad = Math.min(
         window.devicePixelRatio || 1,
