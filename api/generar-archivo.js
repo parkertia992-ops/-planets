@@ -1061,13 +1061,12 @@ async function crearPowerPoint(datos) {
       fontFace: "Aptos Display",
       fontSize: 31,
       bold: true,
-      color: primary,
+      color: "FFFFFF",
       valign: "mid",
       margin: 0.02,
       fit: "shrink"
     }
   );
-
   // Subtítulo
   if (datos.subtitle) {
     portada.addText(
@@ -1104,38 +1103,127 @@ async function crearPowerPoint(datos) {
   for (const [indice, contenido] of (datos.slides || []).entries()) {
     const diapositiva = pptx.addSlide();
 
-    diapositiva.background = { color: "F5F5F5" };
+        diapositiva.background = { color: "F5F5F5" };
+
+    // Encabezado editorial
+    diapositiva.addShape(pptx.ShapeType.rect, {
+      x: 0,
+      y: 0,
+      w: 0.16,
+      h: 7.5,
+      line: { color: accent, transparency: 100 },
+      fill: { color: accent }
+    });
 
     diapositiva.addText(
       String(contenido.title || `Diapositiva ${indice + 1}`),
       {
-        x: 0.65, y: 0.55, w: 12, h: 0.8,
+        x: 0.75,
+        y: 0.48,
+        w: 11.9,
+        h: 0.85,
         fontFace: "Aptos Display",
         fontSize: 27,
         bold: true,
         color: "27272A",
-        margin: 0
+        margin: 0,
+        fit: "shrink"
       }
     );
 
-    const puntos = (contenido.bullets || [])
-      .map(texto => ({
-        text: String(texto),
-        options: { bullet: { indent: 18 }, hanging: 4, breakLine: true }
-      }));
+    // Línea de separación
+    diapositiva.addShape(pptx.ShapeType.line, {
+      x: 0.78,
+      y: 1.48,
+      w: 11.75,
+      h: 0,
+      line: {
+        color: "D4D4D8",
+        width: 1
+      }
+    });
 
-    if (puntos.length) {
-      diapositiva.addText(puntos, {
-        x: 0.85, y: 1.8, w: 11.4, h: 4.9,
+    const puntos = (contenido.bullets || [])
+      .filter(texto => String(texto || "").trim());
+
+    const cantidad = puntos.length;
+    const columnas = cantidad > 1 ? 2 : 1;
+    const filas = Math.ceil(cantidad / columnas);
+
+    const inicioX = 0.8;
+    const inicioY = 1.85;
+    const espacioX = 0.35;
+    const espacioY = 0.3;
+    const anchoTarjeta = (11.7 - espacioX) / columnas;
+    const altoTarjeta = Math.min(
+      2.35,
+      (5.05 - espacioY * Math.max(0, filas - 1)) /
+        Math.max(1, filas)
+    );
+
+    puntos.forEach((texto, i) => {
+      const columna = i % columnas;
+      const fila = Math.floor(i / columnas);
+
+      const x = inicioX + columna * (anchoTarjeta + espacioX);
+      const y = inicioY + fila * (altoTarjeta + espacioY);
+
+      // Fondo de contenido
+      diapositiva.addShape(pptx.ShapeType.roundRect, {
+        x,
+        y,
+        w: anchoTarjeta,
+        h: altoTarjeta,
+        rectRadius: 0.08,
+        line: {
+          color: "E4E4E7",
+          width: 0.8
+        },
+        fill: {
+          color: "FFFFFF"
+        },
+        radius: 0.08,
+        shadow: {
+          type: "outer",
+          color: "000000",
+          opacity: 0.05,
+          blur: 2,
+          angle: 45,
+          distance: 1
+        }
+      });
+
+      // Acento lateral
+      diapositiva.addShape(pptx.ShapeType.rect, {
+        x,
+        y: y + 0.18,
+        w: 0.055,
+        h: altoTarjeta - 0.36,
+        line: {
+          color: accent,
+          transparency: 100
+        },
+        fill: {
+          color: accent
+        }
+      });
+
+      // Texto de la tarjeta
+      diapositiva.addText(String(texto), {
+        x: x + 0.28,
+        y: y + 0.2,
+        w: anchoTarjeta - 0.52,
+        h: altoTarjeta - 0.4,
         fontFace: "Aptos",
         fontSize: 19,
         color: "3F3F46",
+        valign: "mid",
         breakLine: false,
-        paraSpaceAfterPt: 16,
-        valign: "top",
-        margin: 0.08
+        margin: 0.04,
+        fit: "shrink",
+        paraSpaceAfterPt: 8
       });
-    }
+    });
   }
  
 
