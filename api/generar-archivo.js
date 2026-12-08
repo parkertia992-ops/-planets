@@ -2382,10 +2382,17 @@ if (tipo === "xlsx") {
     reservaId = null;
 
     res.setHeader("Content-Type", TIPOS[tipo]);
-    res.setHeader(
-      "Content-Disposition",
-      `attachment; filename="${nombre}"; filename*=UTF-8''${encodeURIComponent(nombre)}`
-    );
+  const nombreSeguro = String(nombre || "documento")
+  .normalize("NFKD")
+  .replace(/[\u0300-\u036f]/g, "")
+  .replace(/[^a-zA-Z0-9._-]/g, "_")
+  .replace(/_+/g, "_")
+  .slice(0, 100);
+
+res.setHeader(
+  "Content-Disposition",
+  `attachment; filename="${nombreSeguro}"; filename*=UTF-8''${encodeURIComponent(String(nombre || "documento").replace(/[\r\n]/g, ""))}`
+);
     res.setHeader("X-Archivo-Nombre", encodeURIComponent(nombre));
     res.setHeader("Cache-Control", "private, no-store");
     return res.status(200).send(archivo);
