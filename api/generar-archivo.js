@@ -476,11 +476,18 @@ FORMATO EXCEL:
   "sheets": [
     {
       "name": "Hoja 1",
-      "headers": ["Columna A", "Columna B"],
+          "headers": ["Columna A", "Columna B"],
       "rows": [
         ["Dato 1", "Dato 2"]
+      ],
+      "visuals": [
+        {
+          "query": "Descripción concreta de la imagen",
+          "alt": "Descripción accesible de la imagen",
+          "caption": "Pie de imagen",
+          "cell": "D2"
+        }
       ]
-    }
   ]
 }
 Crea tablas reales con encabezados y filas.
