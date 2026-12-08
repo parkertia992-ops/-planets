@@ -901,7 +901,7 @@ nuevaPagina();
     y -= 12;
   }
 
-     const visual = seccion.visual || {};
+     
    
 
   return Buffer.from(await pdf.save());
