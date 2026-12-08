@@ -902,58 +902,7 @@ nuevaPagina();
   }
 
      const visual = seccion.visual || {};
-    const imagenVisual = visual.imagen;
-
-    if (imagenVisual?.bytes) {
-      const ajuste = ajustarImagenPortada(
-        imagenVisual,
-        460,
-        260
-      );
-
-      contenido.push(new Paragraph({
-        alignment: visual.placement === "left"
-          ? "left"
-          : visual.placement === "right"
-            ? "right"
-            : "center",
-        spacing: {
-          before: 180,
-          after: 100
-        },
-        children: [
-          new ImageRun({
-            data: imagenVisual.bytes,
-            transformation: {
-              width: Math.round(ajuste.width),
-              height: Math.round(ajuste.height)
-            },
-            altText: {
-              title: "Imagen de la sección",
-              description: String(
-                visual.alt || visual.query || "Imagen ilustrativa"
-              )
-            }
-          })
-        ]
-      }));
-
-      if (visual.caption) {
-        contenido.push(new Paragraph({
-          alignment: "center",
-          spacing: { after: 180 },
-          children: [
-            new TextRun({
-              text: String(visual.caption),
-              italics: true,
-              color: "71717A",
-              size: 18
-            })
-          ]
-        }));
-      }
-    }
- 
+   
 
   return Buffer.from(await pdf.save());
 }
