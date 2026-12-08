@@ -101,7 +101,76 @@
     width: 38px;
     height: 38px;
   }
-}
+
+   .planets-pdf-preview {
+     position: fixed;
+     inset: 0;
+     z-index: 99999;
+     display: flex;
+     flex-direction: column;
+     background: #f4f4f5;
+     color: #27272a;
+   }
+
+   .planets-pdf-preview-bar {
+     display: flex;
+     align-items: center;
+     justify-content: space-between;
+     gap: 12px;
+     padding: 10px 14px;
+     background: #fff;
+     border-bottom: 1px solid #e4e4e7;
+   }
+
+   .planets-pdf-preview-actions {
+     display: flex;
+     align-items: center;
+     gap: 6px;
+   }
+
+   .planets-pdf-preview-actions button {
+     padding: 8px 11px;
+     border: 1px solid #e4e4e7;
+     border-radius: 8px;
+     background: #fff;
+     color: #3f3f46;
+     cursor: pointer;
+   }
+
+   .planets-pdf-preview-pages {
+     flex: 1;
+     min-height: 0;
+     overflow: auto;
+     padding: 20px 12px;
+     text-align: center;
+   }
+
+   .planets-pdf-preview-canvas {
+     display: block;
+     height: auto;
+     margin: 0 auto;
+     background: #fff;
+     box-shadow: 0 2px 14px rgba(0,0,0,.12);
+   }
+
+   @media (max-width: 600px) {
+     .planets-pdf-preview-bar {
+       padding: 8px;
+     }
+
+     .planets-pdf-preview-pages {
+       padding: 10px 4px;
+     }
+
+     .planets-pdf-preview-actions {
+       gap: 3px;
+     }
+
+     .planets-pdf-preview-actions button {
+       padding: 7px;
+       font-size: 11px;
+     }
+   }}
   `;
 
   function instalarEstilos() {
@@ -112,7 +181,260 @@
     style.textContent = estilos;
     document.head.appendChild(style);
   }
+  let pdfjsCarga = null;
 
+  function cargarPDFJS() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (pdfjsCarga) return pdfjsCarga;
+
+    pdfjsCarga = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+
+      script.src =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+
+      script.onload = () => {
+        if (!window.pdfjsLib) {
+          reject(new Error("No se pudo iniciar el visor PDF."));
+          return;
+        }
+
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+        resolve(window.pdfjsLib);
+      };
+
+      script.onerror = () => {
+        reject(new Error("No se pudo cargar el visor PDF."));
+      };
+
+      document.head.appendChild(script);
+    }).catch(error => {
+      pdfjsCarga = null;
+      throw error;
+    });
+
+    return pdfjsCarga;
+  }
+
+  async function abrirPrevisualizacionPDF(url, nombre) {
+    const visor = document.createElement("section");
+    visor.className = "planets-pdf-preview";
+    visor.setAttribute("role", "dialog");
+    visor.setAttribute("aria-modal", "true");
+
+    const barra = document.createElement("header");
+    barra.className = "planets-pdf-preview-bar";
+
+    const titulo = document.createElement("strong");
+    titulo.textContent = nombre;
+
+    const acciones = document.createElement("div");
+    acciones.className = "planets-pdf-preview-actions";
+
+    const anterior = document.createElement("button");
+    anterior.textContent = "Anterior";
+
+    const info = document.createElement("span");
+    info.textContent = "Cargando...";
+
+    const siguiente = document.createElement("button");
+    siguiente.textContent = "Siguiente";
+
+    const zoomMenos = document.createElement("button");
+    zoomMenos.textContent = "−";
+
+    const zoomMas = document.createElement("button");
+    zoomMas.textContent = "+";
+
+    const descargar = document.createElement("button");
+    descargar.textContent = "Descargar";
+
+    const cerrar = document.createElement("button");
+    cerrar.textContent = "Cerrar";
+
+    acciones.append(
+      anterior,
+      info,
+      siguiente,
+      zoomMenos,
+      zoomMas,
+      descargar,
+      cerrar
+    );
+
+    barra.append(titulo, acciones);
+
+    const paginas = document.createElement("div");
+    paginas.className = "planets-pdf-preview-pages";
+
+    const canvas = document.createElement("canvas");
+    canvas.className = "planets-pdf-preview-canvas";
+
+    paginas.appendChild(canvas);
+    visor.append(barra, paginas);
+    document.body.appendChild(visor);
+
+    let documento;
+    let paginaActual = 1;
+    let zoom = 1;
+    let renderActual = null;
+    let cerrado = false;
+
+    function cerrarVisor() {
+      cerrado = true;
+
+      if (renderActual) {
+        try {
+          renderActual.cancel();
+        } catch (_) {}
+      }
+
+      document.removeEventListener("keydown", teclaEscape);
+      visor.remove();
+    }
+
+    function teclaEscape(evento) {
+      if (evento.key === "Escape") cerrarVisor();
+    }
+
+    cerrar.addEventListener("click", cerrarVisor);
+
+    descargar.addEventListener("click", () => {
+      const enlace = document.createElement("a");
+      enlace.href = url;
+      enlace.download = nombre;
+      enlace.click();
+    });
+
+    anterior.addEventListener("click", () => {
+      if (paginaActual > 1) {
+        paginaActual--;
+        dibujarPagina();
+      }
+    });
+
+    siguiente.addEventListener("click", () => {
+      if (documento && paginaActual < documento.numPages) {
+        paginaActual++;
+        dibujarPagina();
+      }
+    });
+
+    zoomMenos.addEventListener("click", () => {
+      zoom = Math.max(0.5, zoom - 0.2);
+      dibujarPagina();
+    });
+
+    zoomMas.addEventListener("click", () => {
+      zoom = Math.min(3, zoom + 0.2);
+      dibujarPagina();
+    });
+
+    document.addEventListener("keydown", teclaEscape);
+
+    async function dibujarPagina() {
+      if (!documento || cerrado) return;
+
+      if (renderActual) {
+        try {
+          renderActual.cancel();
+        } catch (_) {}
+      }
+
+      const pagina = await documento.getPage(paginaActual);
+      if (cerrado) return;
+
+      const base = pagina.getViewport({ scale: 1 });
+
+      const anchoDisponible = Math.max(
+        280,
+        paginas.clientWidth - 28
+      );
+
+      const escalaBase = Math.min(
+        anchoDisponible / base.width,
+        2.5
+      );
+
+      const viewport = pagina.getViewport({
+        scale: escalaBase * zoom
+      });
+
+      // Renderizado físico de alta densidad, independiente
+      // del tamaño CSS visible en la pantalla.
+      const densidad = Math.min(
+        window.devicePixelRatio || 1,
+        3
+      );
+
+      canvas.width = Math.ceil(viewport.width * densidad);
+      canvas.height = Math.ceil(viewport.height * densidad);
+
+      canvas.style.width = Math.ceil(viewport.width) + "px";
+      canvas.style.height = Math.ceil(viewport.height) + "px";
+
+      const contexto = canvas.getContext("2d", {
+        alpha: false
+      });
+
+      contexto.setTransform(
+        densidad,
+        0,
+        0,
+        densidad,
+        0,
+        0
+      );
+
+      contexto.fillStyle = "#ffffff";
+      contexto.fillRect(
+        0,
+        0,
+        viewport.width,
+        viewport.height
+      );
+
+      renderActual = pagina.render({
+        canvasContext: contexto,
+        viewport
+      });
+
+      try {
+        await renderActual.promise;
+      } catch (error) {
+        if (error.name !== "RenderingCancelledException") {
+          throw error;
+        }
+        return;
+      }
+
+      if (cerrado) return;
+
+      info.textContent =
+        paginaActual + " / " + documento.numPages;
+
+      anterior.disabled = paginaActual <= 1;
+      siguiente.disabled =
+        paginaActual >= documento.numPages;
+    }
+
+    try {
+      const pdfjs = await cargarPDFJS();
+
+      documento = await pdfjs.getDocument(url).promise;
+
+      if (!cerrado) {
+        await dibujarPagina();
+      }
+    } catch (error) {
+      console.error("Error en visor PDF:", error);
+
+      cerrarVisor();
+      window.open(url, "_blank", "noopener");
+    }
+  }
   function mostrar({ nombre, tipo, blob, contenedor } = {}) {
     if (!(blob instanceof Blob)) {
       throw new TypeError("El archivo debe recibirse como Blob.");
@@ -147,6 +469,12 @@
     titulo.target = "_blank";
     titulo.rel = "noopener";
     titulo.textContent = nombreFinal;
+        if (extension === "pdf") {
+      titulo.addEventListener("click", evento => {
+        evento.preventDefault();
+        abrirPrevisualizacionPDF(url, nombreFinal);
+      });
+    }
 
    
     const descargar = document.createElement("button");
