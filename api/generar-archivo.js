@@ -239,6 +239,121 @@ async function buscarImagenPortada(consulta) {
   }
 }
 
+async function buscarImagenDiapositiva(consulta) {
+  if (!SERPER_KEY || !consulta) return null;
+
+  try {
+    const respuesta = await fetch("https://google.serper.dev/images", {
+      method: "POST",
+      headers: {
+        "X-API-KEY": SERPER_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        q: String(consulta).slice(0, 220),
+        gl: "ec",
+        hl: "es",
+        num: 8
+      }),
+      signal: AbortSignal.timeout(12000)
+    });
+
+    if (!respuesta.ok) return null;
+
+    const datos = await respuesta.json();
+
+    for (const item of (datos.images || [])) {
+      let urlImagen;
+
+      try {
+        urlImagen = new URL(item.imageUrl);
+      } catch {
+        continue;
+      }
+
+      if (urlImagen.protocol !== "https:") continue;
+
+      try {
+        const descarga = await fetch(urlImagen.toString(), {
+          redirect: "error",
+          signal: AbortSignal.timeout(12000)
+        });
+
+        if (!descarga.ok) continue;
+
+        const mime = (descarga.headers.get("content-type") || "")
+          .split(";")[0]
+          .toLowerCase();
+
+        if (!["image/jpeg", "image/png"].includes(mime)) continue;
+
+        const bytes = Buffer.from(await descarga.arrayBuffer());
+
+        if (!bytes.length || bytes.length > 8 * 1024 * 1024) continue;
+
+        const imagen = { bytes, mime };
+        const dimensiones = obtenerDimensionesPortada(imagen);
+        const proporcion = dimensiones.width / Math.max(1, dimensiones.height);
+
+        if (
+          dimensiones.width < 500 ||
+          dimensiones.height < 300 ||
+          proporcion < 1.1 ||
+          proporcion > 2.5
+        ) {
+          continue;
+        }
+
+        return {
+          ...imagen,
+          titulo: String(item.title || "").slice(0, 180),
+          fuente: String(item.link || "").slice(0, 1000),
+          urlImagen: urlImagen.toString().slice(0, 1500)
+        };
+      } catch {
+        continue;
+      }
+    }
+
+    return null;
+  } catch (error) {
+    console.warn("No se pudo recuperar la imagen de la diapositiva:", error);
+    return null;
+  }
+}
+
+async function prepararImagenesDiapositivas(slides) {
+  const consultasVistas = new Set();
+  const tareas = [];
+
+  for (const diapositiva of (slides || [])) {
+    const visual = diapositiva?.visual;
+    const tipo = String(visual?.type || "none").toLowerCase();
+    const consulta = String(visual?.query || "").trim();
+    const clave = consulta.toLowerCase();
+
+    if (
+      !["photo", "illustration"].includes(tipo) ||
+      !consulta ||
+      consultasVistas.has(clave) ||
+      tareas.length >= 3
+    ) {
+      continue;
+    }
+
+    consultasVistas.add(clave);
+    tareas.push({ diapositiva, consulta });
+  }
+
+  await Promise.all(tareas.map(async ({ diapositiva, consulta }) => {
+    const imagen = await buscarImagenDiapositiva(consulta);
+
+    if (imagen) {
+      diapositiva.visual.imagen = imagen;
+    }
+  }));
+}
+
 function obtenerDimensionesPortada(imagen) {
   if (!imagen?.bytes) return { width: 16, height: 9 };
 
@@ -1321,6 +1436,9 @@ if (["pdf", "docx", "pptx"].includes(tipo)) {
     datos.portadaImagen = await buscarImagenPortada(
       consultaImagen
     );
+    if (tipo === "pptx") {
+  await prepararImagenesDiapositivas(datos.slides);
+}
   }
 }
 
