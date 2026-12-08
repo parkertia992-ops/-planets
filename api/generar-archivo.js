@@ -84,7 +84,10 @@ async function buscarTextoSerper(consulta) {
   if (!SERPER_KEY) {
     throw new Error("La búsqueda documental no está configurada. Revisa SERPER_API_KEY.");
   }
-
+  const consultaReducida = String(consulta || "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 500);
   try {
     const respuesta = await fetch("https://google.serper.dev/search", {
       method: "POST",
