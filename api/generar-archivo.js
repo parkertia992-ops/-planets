@@ -276,13 +276,80 @@ async function crearPDF(datos) {
   function espacio(necesario = 24) {
     if (y - necesario < margen) nuevaPagina();
   }
+  // Convierte caracteres Unicode que Helvetica/WinAnsi no admite.
+  // Se aplica a TODO el contenido del PDF desde un único punto.
+  function normalizarTextoPDF(valor) {
+    const reemplazos = {
+      "\u2011": "-",
+      "\u2010": "-",
+      "\u2012": "-",
+      "\u2013": "-",
+      "\u2014": "-",
+      "\u2212": "-",
+      "\u00A0": " ",
+      "\u202F": " ",
+      "\u2018": "'",
+      "\u2019": "'",
+      "\u201C": '"',
+      "\u201D": '"',
+      "\u2026": "...",
+      "\u2022": "-",
+      "\u00D7": "x",
+      "\u2192": "->",
+      "\u2190": "<-",
+      "\u2264": "<=",
+      "\u2265": ">=",
+      "\u2248": "~"
+    };
 
+    const caracteresWinAnsi = new Set([
+      0x20AC, 0x201A, 0x0192, 0x201E, 0x2026,
+      0x2020, 0x2021, 0x02C6, 0x2030, 0x0160,
+      0x2039, 0x0152, 0x017D, 0x2018, 0x2019,
+      0x201C, 0x201D, 0x2022, 0x2013, 0x2014,
+      0x02DC, 0x2122, 0x0161, 0x203A, 0x0153,
+      0x017E, 0x0178
+    ]);
+
+    return Array.from(String(valor ?? "")).map(caracter => {
+      if (Object.hasOwn(reemplazos, caracter)) {
+        return reemplazos[caracter];
+      }
+
+      const codigo = caracter.codePointAt(0);
+
+      if (
+        (codigo >= 0x20 && codigo <= 0x7E) ||
+        (codigo >= 0xA0 && codigo <= 0xFF) ||
+        caracteresWinAnsi.has(codigo)
+      ) {
+        return caracter;
+      }
+
+      const convertido = caracter
+        .normalize("NFKD")
+        .replace(/\p{M}/gu, "");
+
+      const compatible = Array.from(convertido).filter(letra => {
+        const cp = letra.codePointAt(0);
+
+        return (
+          (cp >= 0x20 && cp <= 0x7E) ||
+          (cp >= 0xA0 && cp <= 0xFF) ||
+          caracteresWinAnsi.has(cp)
+        );
+      }).join("");
+
+      return compatible || "?";
+    }).join("");
+  }
   function escribir(texto, opciones = {}) {
     const fuente = opciones.bold ? negrita : normal;
     const size = opciones.size || tamano;
     const x = opciones.x || margen;
     const maxWidth = ancho - margen * 2;
-    const palabras = String(texto || "").split(/\s+/);
+        texto = normalizarTextoPDF(texto);
+    const palabras = texto.split(/\s+/);
     let linea = "";
 
     for (const palabra of palabras) {
