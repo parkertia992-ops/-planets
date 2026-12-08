@@ -488,6 +488,7 @@ FORMATO EXCEL:
           "cell": "D2"
         }
       ]
+      }
   ]
 }
 Crea tablas reales con encabezados y filas.
