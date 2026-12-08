@@ -419,38 +419,71 @@ async function prepararImagenesExcel(hojas) {
     }
   }));
 }
+function normalizarGrafico(grafico) {
+  const type = String(grafico?.type || "").toLowerCase();
+
+  if (!["bar", "pie", "line"].includes(type)) {
+    return null;
+  }
+
+  const categories = Array.isArray(grafico.categories)
+    ? grafico.categories.map(valor => String(valor ?? "").trim())
+    : [];
+
+  if (
+    categories.length < 2 ||
+    categories.length > 40 ||
+    categories.some(categoria => !categoria)
+  ) {
+    return null;
+  }
+
+  const seriesOriginales = Array.isArray(grafico.series)
+    ? grafico.series
+    : [];
+
+  if (
+    !seriesOriginales.length ||
+    seriesOriginales.length > 8 ||
+    (type === "pie" && seriesOriginales.length !== 1)
+  ) {
+    return null;
+  }
+
+  const seriesValidas = [];
+
+  for (const [indice, serie] of seriesOriginales.entries()) {
+    if (
+      !Array.isArray(serie?.values) ||
+      serie.values.length !== categories.length ||
+      !serie.values.every(valor =>
+        typeof valor === "number" && Number.isFinite(valor)
+      )
+    ) {
+      return null;
+    }
+
+    seriesValidas.push({
+      name: String(serie.name || `Serie ${indice + 1}`).trim(),
+      values: serie.values
+    });
+  }
+
+  return {
+    type,
+    categories,
+    seriesValidas
+  };
+}
 function prepararGraficosExcel(hoja, hojaDatos, nombreHoja) {
   const graficos = [];
 
   for (const [indice, grafico] of (hojaDatos.charts || []).entries()) {
-    const tipo = String(grafico?.type || "").toLowerCase();
+    const normalizado = normalizarGrafico(grafico);
 
-    if (!["bar", "pie", "line"].includes(tipo)) continue;
+    if (!normalizado) continue;
 
-    const categorias = Array.isArray(grafico.categories)
-      ? grafico.categories
-      : [];
-
-    const series = Array.isArray(grafico.series)
-      ? grafico.series
-      : [];
-
-    const seriesValidas = series.filter(serie =>
-      Array.isArray(serie.values) &&
-      serie.values.length === categorias.length &&
-      serie.values.every(valor =>
-        typeof valor === "number" && Number.isFinite(valor)
-      )
-    );
-
-    if (
-      categorias.length < 2 ||
-      !seriesValidas.length ||
-      (tipo === "pie" && seriesValidas.length !== 1)
-    ) {
-      continue;
-    }
-
+    const { type: tipo, categories: categorias, seriesValidas } = normalizado;
     const columnaInicial = hoja.columnCount + 2;
     const filaInicial = 1;
 
@@ -1495,7 +1528,9 @@ async function crearWord(datos) {
 
     // GRÁFICOS NATIVOS DE WORD
     for (const grafico of (seccion.charts || [])) {
-      const tipoOriginal = String(grafico?.type || "").toLowerCase();
+          const normalizado = normalizarGrafico(grafico);
+
+      if (!normalizado) continue;
 
       const tipos = {
         bar: "column",
@@ -1503,33 +1538,9 @@ async function crearWord(datos) {
         line: "line"
       };
 
-      const tipo = tipos[tipoOriginal];
-
-      if (!tipo) continue;
-
-      const categorias = Array.isArray(grafico.categories)
-        ? grafico.categories.map(String)
-        : [];
-
-      const seriesOriginales = Array.isArray(grafico.series)
-        ? grafico.series
-        : [];
-
-      const seriesValidas = seriesOriginales.filter(serie =>
-        Array.isArray(serie.values) &&
-        serie.values.length === categorias.length &&
-        serie.values.every(valor =>
-          typeof valor === "number" && Number.isFinite(valor)
-        )
-      );
-
-      if (
-        categorias.length < 2 ||
-        !seriesValidas.length ||
-        (tipo === "pie" && seriesValidas.length !== 1)
-      ) {
-        continue;
-      }
+      const tipo = tipos[normalizado.type];
+      const categorias = normalizado.categories;
+      const seriesValidas = normalizado.seriesValidas;
 
       contenido.push(
         new Paragraph({
@@ -1911,34 +1922,13 @@ const anchoTarjeta =
   // GRÁFICOS NATIVOS Y EDITABLES
   for (const [indiceDiapositiva, contenido] of (datos.slides || []).entries()) {
     for (const grafico of (contenido.charts || [])) {
-      const tipo = String(grafico?.type || "").toLowerCase();
+           const normalizado = normalizarGrafico(grafico);
 
-      if (!["bar", "pie", "line"].includes(tipo)) continue;
+      if (!normalizado) continue;
 
-      const categorias = Array.isArray(grafico.categories)
-        ? grafico.categories
-        : [];
-
-      const seriesOriginales = Array.isArray(grafico.series)
-        ? grafico.series
-        : [];
-
-      const seriesValidas = seriesOriginales.filter(serie =>
-        Array.isArray(serie.values) &&
-        serie.values.length === categorias.length &&
-        serie.values.every(valor =>
-          typeof valor === "number" && Number.isFinite(valor)
-        )
-      );
-
-      if (
-        categorias.length < 2 ||
-        !seriesValidas.length ||
-        (tipo === "pie" && seriesValidas.length !== 1)
-      ) {
-        continue;
-      }
-
+      const tipo = normalizado.type;
+      const categorias = normalizado.categories;
+      const seriesValidas = normalizado.seriesValidas;
       const tiposGrafico = {
         bar: pptx.ChartType.bar,
         pie: pptx.ChartType.pie,
