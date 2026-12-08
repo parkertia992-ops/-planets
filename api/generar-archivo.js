@@ -525,6 +525,22 @@ FORMATO EXCEL:
           "cell": "D2"
         }
       ]
+            "charts": [
+        {
+          "type": "bar | pie | line",
+          "title": "Título del gráfico",
+          "categories": ["Enero", "Febrero", "Marzo"],
+          "series": [
+            {
+              "name": "Ventas",
+              "values": [120, 180, 150]
+            }
+          ],
+          "xAxisTitle": "Periodo",
+          "yAxisTitle": "Cantidad",
+          "position": "H2"
+        }
+      ]
       }
   ]
 }
@@ -556,6 +572,21 @@ FORMATO POWERPOINT:
       "bullets": [
         "Idea principal desarrollada",
         "Segunda idea desarrollada"
+      ],
+            "charts": [
+        {
+          "type": "bar | pie | line",
+          "title": "Título del gráfico",
+          "categories": ["2024", "2025", "2026"],
+          "series": [
+            {
+              "name": "Ingresos",
+              "values": [120, 180, 240]
+            }
+          ],
+          "xAxisTitle": "Año",
+          "yAxisTitle": "Ingresos"
+        }
       ],
       "visual": {
         "type": "photo | illustration | none",
@@ -631,6 +662,21 @@ FORMATO DOCUMENTO:
       ["Dato 1", "Dato 2"],
       ["Dato 3", "Dato 4"]
     ]
+  }
+],
+"charts": [
+  {
+    "type": "bar | pie | line",
+    "title": "Título del gráfico",
+    "categories": ["Primero", "Segundo", "Tercero"],
+    "series": [
+      {
+        "name": "Resultados",
+        "values": [35, 50, 75]
+      }
+    ],
+    "xAxisTitle": "Categoría",
+    "yAxisTitle": "Valor"
   }
 ],
 "visual": {
