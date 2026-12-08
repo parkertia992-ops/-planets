@@ -502,7 +502,20 @@ REGLAS IMPORTANTES DE CONTENIDO:
 - Está terminantemente prohibido dejar espacios en blanco, secciones vacías o apartados sin desarrollar: si un apartado existe, debe tener contenido real.
 - Aplica siempre las normas APA vigentes en citas, referencias, títulos y formato cuando el tipo de documento lo requiera. Estas normas no se pueden omitir, saltar ni reemplazar por otro estilo.
 - El texto debe estar libre de errores ortográficos y tipográficos. Revisa cada palabra, tilde y signo de puntuación antes de entregar el resultado final.
-
+CAPACIDAD DE GRÁFICOS:
+- Los gráficos son elementos de datos, no imágenes decorativas.
+- Utiliza exclusivamente los tipos bar, pie y line.
+- Cada gráfico debe tener un título descriptivo.
+- Cada categoría debe corresponder a un valor de datos.
+- Las series deben contener valores numéricos reales.
+- No inventes cifras para completar un gráfico.
+- Los gráficos deben representar información desarrollada en el documento.
+- No generes gráficos vacíos, sin categorías o sin series.
+- Utiliza gráficos circulares para proporciones y distribuciones.
+- Utiliza gráficos de barras para comparar categorías.
+- Utiliza gráficos de líneas para mostrar evolución temporal.
+- Si los datos no justifican un gráfico, no generes uno.
+- Prioriza la claridad y legibilidad.
 `;
 
   if (tipo === "xlsx") {
