@@ -996,6 +996,50 @@ async function crearExcel(datos) {
           to: { row: 1, column: encabezados.length }
         }
       : undefined;
+        for (const visual of (hojaDatos.visuals || [])) {
+      if (!visual?.imagen?.bytes) continue;
+
+      const celda = String(visual.cell || "D2")
+        .toUpperCase()
+        .trim();
+
+      const coincidencia = /^([A-Z]+)([1-9]\d*)$/.exec(celda);
+      if (!coincidencia) continue;
+
+      let columna = 0;
+
+      for (const letra of coincidencia[1]) {
+        columna = columna * 26 + letra.charCodeAt(0) - 64;
+      }
+
+      const fila = Number(coincidencia[2]);
+
+      const extension = visual.imagen.mime === "image/png"
+        ? "png"
+        : "jpeg";
+
+      const imagenId = libro.addImage({
+        buffer: visual.imagen.bytes,
+        extension
+      });
+
+      hoja.addImage(imagenId, {
+        tl: {
+          col: columna - 1,
+          row: fila - 1
+        },
+        br: {
+          col: columna + 2,
+          row: fila + 9
+        },
+        editAs: "oneCell"
+      });
+
+      hoja.getRow(fila).height = Math.max(
+        hoja.getRow(fila).height || 15,
+        30
+      );
+    }
   }
 
   
