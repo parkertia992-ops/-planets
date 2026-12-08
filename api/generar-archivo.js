@@ -1039,6 +1039,19 @@ async function crearExcel(datos) {
         hoja.getRow(fila).height || 15,
         30
       );
+                if (visual.caption) {
+        const celdaPie = hoja.getCell(fila + 10, columna);
+        celdaPie.value = String(visual.caption);
+        celdaPie.font = {
+          italic: true,
+          color: { argb: "FF71717A" },
+          size: 9
+        };
+        celdaPie.alignment = {
+          wrapText: true,
+          vertical: "top"
+        };
+      }
     }
   }
 
