@@ -81,6 +81,32 @@ function validarContenidoGenerado(datos, tipo) {
     );
   }
 
+  // VALIDACIÓN OBLIGATORIA DE GRÁFICOS
+  let graficos = [];
+
+  if (tipo === "xlsx") {
+    graficos = (datos.sheets || [])
+      .flatMap(hoja => hoja.charts || []);
+  }
+
+  if (tipo === "docx") {
+    graficos = (datos.sections || [])
+      .flatMap(seccion => seccion.charts || []);
+  }
+
+  if (tipo === "pptx") {
+    graficos = (datos.slides || [])
+      .flatMap(diapositiva => diapositiva.charts || []);
+  }
+
+  for (const grafico of graficos) {
+    if (!normalizarGrafico(grafico)) {
+      throw new Error(
+        "No se pudo generar el documento porque uno de los gráficos contiene datos incompletos o inválidos. Revisa sus categorías y valores."
+      );
+    }
+  }
+
   return datos;
 }
 async function buscarTextoSerper(consulta) {
