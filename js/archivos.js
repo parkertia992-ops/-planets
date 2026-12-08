@@ -103,102 +103,72 @@
   }
 }
 
-.planets-pdf-preview {
-  position: fixed;
-  inset: 0;
-  z-index: 999999;
-  width: 100vw;
-  height: 100vh;
-  height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: #f4f4f5;
+.planets-pdf-inline {
+  position: relative;
+  width: 100%;
+  max-width: 760px;
+  margin: 8px 0 14px;
+  padding: 8px 0;
+  background: transparent;
   color: #27272a;
 }
 
-.planets-pdf-preview-pages {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
+.planets-pdf-inline-pages {
+  width: 100%;
+  max-height: 75vh;
+  overflow: auto;
   display: flex;
   justify-content: center;
-  align-items: flex-start;
-  overflow: auto;
-  padding: 20px 12px;
+  padding: 8px 0;
   box-sizing: border-box;
 }
 
-.planets-pdf-preview-canvas {
+.planets-pdf-inline-canvas {
   display: block;
-  flex: 0 0 auto;
+  max-width: 100%;
   height: auto;
-  max-width: none;
   margin: 0 auto;
   background: #fff;
-  box-shadow: 0 2px 14px rgba(0,0,0,.12);
+  box-shadow: 0 1px 8px rgba(0,0,0,.09);
 }
 
-.planets-pdf-preview-bar {
-  position: relative;
+.planets-pdf-inline-close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
   z-index: 2;
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 58px;
-  padding: 9px 14px;
-  box-sizing: border-box;
-  background: #fff;
-  border-top: 1px solid #e4e4e7;
-}
-
-.planets-pdf-preview-actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.planets-pdf-preview-actions button {
-  padding: 8px 11px;
-  border: 1px solid #e4e4e7;
-  border-radius: 8px;
-  background: #fff;
-  color: #3f3f46;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: #f4f4f5;
+  color: #52525b;
+  font-size: 19px;
   cursor: pointer;
 }
 
-.planets-pdf-preview-actions button:disabled {
-  opacity: .4;
+.planets-pdf-inline-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 22px;
+  padding: 8px 0 2px;
+}
+
+.planets-pdf-inline-controls button {
+  width: 36px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: #52525b;
+  font-size: 25px;
+  cursor: pointer;
+}
+
+.planets-pdf-inline-controls button:disabled {
+  opacity: .25;
   cursor: default;
 }
-
-.planets-pdf-preview-close {
-  position: absolute;
-  top: 14px;
-  right: 16px;
-  z-index: 3;
-  width: 38px;
-  height: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid #e4e4e7;
-  border-radius: 50%;
-  background: #fff;
-  color: #27272a;
-  font-size: 21px;
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0,0,0,.08);
-}
-
-@media (max-width: 600px) {
-  .planets-pdf-preview-pages {
-    padding: 12px 4px;
-  }
 
   .planets-pdf-preview-bar {
     gap: 5px;
@@ -266,160 +236,116 @@
     return pdfjsCarga;
   }
 
-  async function abrirPrevisualizacionPDF(url, nombre) {
-    const visor = document.createElement("section");
-    visor.className = "planets-pdf-preview";
-    visor.setAttribute("role", "dialog");
-    visor.setAttribute("aria-modal", "true");
+ async function abrirPrevisualizacionPDF(url, nombre, tarjeta) {
+  const existente = tarjeta.nextElementSibling;
 
-    const barra = document.createElement("header");
-    barra.className = "planets-pdf-preview-bar";
+  if (
+    existente &&
+    existente.classList.contains("planets-pdf-inline")
+  ) {
+    existente.remove();
+    return;
+  }
 
-    const titulo = document.createElement("strong");
-    titulo.textContent = nombre;
+  const visor = document.createElement("section");
+  visor.className = "planets-pdf-inline";
 
-    const acciones = document.createElement("div");
-    acciones.className = "planets-pdf-preview-actions";
+  const paginas = document.createElement("div");
+  paginas.className = "planets-pdf-inline-pages";
 
-    const anterior = document.createElement("button");
-    anterior.textContent = "Anterior";
+  const canvas = document.createElement("canvas");
+  canvas.className = "planets-pdf-inline-canvas";
 
-    const info = document.createElement("span");
-    info.textContent = "Cargando...";
+  const cerrar = document.createElement("button");
+  cerrar.className = "planets-pdf-inline-close";
+  cerrar.type = "button";
+  cerrar.textContent = "×";
+  cerrar.title = "Cerrar documento";
+  cerrar.setAttribute("aria-label", "Cerrar documento");
 
-    const siguiente = document.createElement("button");
-    siguiente.textContent = "Siguiente";
+  const controles = document.createElement("div");
+  controles.className = "planets-pdf-inline-controls";
 
-    const zoomMenos = document.createElement("button");
-    zoomMenos.textContent = "−";
+  const anterior = document.createElement("button");
+  anterior.type = "button";
+  anterior.textContent = "‹";
+  anterior.title = "Página anterior";
 
-    const zoomMas = document.createElement("button");
-    zoomMas.textContent = "+";
+  const siguiente = document.createElement("button");
+  siguiente.type = "button";
+  siguiente.textContent = "›";
+  siguiente.title = "Página siguiente";
 
-    const descargar = document.createElement("button");
-    descargar.textContent = "Descargar";
+  controles.append(anterior, siguiente);
+  paginas.appendChild(canvas);
+  visor.append(paginas, cerrar, controles);
 
-     const cerrar = document.createElement("button");
-    cerrar.className = "planets-pdf-preview-close";
-    cerrar.type = "button";
-    cerrar.textContent = "×";
-    cerrar.title = "Cerrar documento";
-    cerrar.setAttribute("aria-label", "Cerrar documento");
+  tarjeta.after(visor);
 
-    acciones.append(
-          anterior,
-      info,
-      siguiente,
-      zoomMenos,
-      zoomMas,
-      descargar
-    );
+  let documento = null;
+  let paginaActual = 1;
+  let renderActual = null;
+  let cerrado = false;
+  let dibujando = false;
 
-    barra.append(titulo, acciones);
+  function cerrarVisor() {
+    cerrado = true;
 
-    const paginas = document.createElement("div");
-    paginas.className = "planets-pdf-preview-pages";
-
-    const canvas = document.createElement("canvas");
-    canvas.className = "planets-pdf-preview-canvas";
-
-       paginas.appendChild(canvas);
-    visor.append(paginas, barra, cerrar);
-    document.body.appendChild(visor);
-    let documento;
-    let paginaActual = 1;
-    let zoom = 1;
-    let renderActual = null;
-    let cerrado = false;
-
-    function cerrarVisor() {
-      cerrado = true;
-
-      if (renderActual) {
-        try {
-          renderActual.cancel();
-        } catch (_) {}
-      }
-
-      document.removeEventListener("keydown", teclaEscape);
-      visor.remove();
+    if (renderActual) {
+      try {
+        renderActual.cancel();
+      } catch (_) {}
     }
 
-    function teclaEscape(evento) {
-      if (evento.key === "Escape") cerrarVisor();
+    visor.remove();
+  }
+
+  cerrar.addEventListener("click", cerrarVisor);
+
+  anterior.addEventListener("click", () => {
+    if (paginaActual > 1) {
+      paginaActual--;
+      dibujarPagina();
+    }
+  });
+
+  siguiente.addEventListener("click", () => {
+    if (documento && paginaActual < documento.numPages) {
+      paginaActual++;
+      dibujarPagina();
+    }
+  });
+
+  async function dibujarPagina() {
+    if (!documento || cerrado || dibujando) return;
+
+    dibujando = true;
+
+    if (renderActual) {
+      try {
+        renderActual.cancel();
+      } catch (_) {}
     }
 
-    cerrar.addEventListener("click", cerrarVisor);
-
-    descargar.addEventListener("click", () => {
-      const enlace = document.createElement("a");
-      enlace.href = url;
-      enlace.download = nombre;
-      enlace.click();
-    });
-
-    anterior.addEventListener("click", () => {
-      if (paginaActual > 1) {
-        paginaActual--;
-        dibujarPagina();
-      }
-    });
-
-    siguiente.addEventListener("click", () => {
-      if (documento && paginaActual < documento.numPages) {
-        paginaActual++;
-        dibujarPagina();
-      }
-    });
-
-    zoomMenos.addEventListener("click", () => {
-      zoom = Math.max(0.5, zoom - 0.2);
-      dibujarPagina();
-    });
-
-    zoomMas.addEventListener("click", () => {
-      zoom = Math.min(3, zoom + 0.2);
-      dibujarPagina();
-    });
-
-    document.addEventListener("keydown", teclaEscape);
-
-    async function dibujarPagina() {
-      if (!documento || cerrado) return;
-
-      if (renderActual) {
-        try {
-          renderActual.cancel();
-        } catch (_) {}
-      }
-
+    try {
       const pagina = await documento.getPage(paginaActual);
+
       if (cerrado) return;
 
       const base = pagina.getViewport({ scale: 1 });
 
-          const anchoDisponible = Math.max(
+      const anchoDisponible = Math.max(
         200,
-        paginas.clientWidth - 28
+        paginas.clientWidth - 24
       );
 
-      const altoDisponible = Math.max(
-        200,
-        paginas.clientHeight - 28
-      );
-
-      const escalaBase = Math.min(
+      const escala = Math.min(
         anchoDisponible / base.width,
-        altoDisponible / base.height,
-        2.5
+        1.5
       );
 
-      const viewport = pagina.getViewport({
-        scale: escalaBase * zoom
-      });
+      const viewport = pagina.getViewport({ scale: escala });
 
-      // Renderizado físico de alta densidad, independiente
-      // del tamaño CSS visible en la pantalla.
       const densidad = Math.min(
         window.devicePixelRatio || 1,
         3
@@ -457,40 +383,36 @@
         viewport
       });
 
-      try {
-        await renderActual.promise;
-      } catch (error) {
-        if (error.name !== "RenderingCancelledException") {
-          throw error;
-        }
-        return;
-      }
+      await renderActual.promise;
 
       if (cerrado) return;
 
-      info.textContent =
-        paginaActual + " / " + documento.numPages;
-
       anterior.disabled = paginaActual <= 1;
-      siguiente.disabled =
-        paginaActual >= documento.numPages;
-    }
+      siguiente.disabled = paginaActual >= documento.numPages;
 
-    try {
-      const pdfjs = await cargarPDFJS();
-
-      documento = await pdfjs.getDocument(url).promise;
-
-      if (!cerrado) {
-        await dibujarPagina();
-      }
     } catch (error) {
-      console.error("Error en visor PDF:", error);
-
-      cerrarVisor();
-      window.open(url, "_blank", "noopener");
+      if (error.name !== "RenderingCancelledException") {
+        console.error("Error mostrando página PDF:", error);
+      }
+    } finally {
+      dibujando = false;
     }
   }
+
+  try {
+    const pdfjs = await cargarPDFJS();
+
+    documento = await pdfjs.getDocument(url).promise;
+
+    if (!cerrado) {
+      await dibujarPagina();
+    }
+
+  } catch (error) {
+    console.error("Error cargando PDF:", error);
+    cerrarVisor();
+  }
+}
   function mostrar({ nombre, tipo, blob, contenedor } = {}) {
     if (!(blob instanceof Blob)) {
       throw new TypeError("El archivo debe recibirse como Blob.");
@@ -528,7 +450,7 @@
         if (extension === "pdf") {
       titulo.addEventListener("click", evento => {
         evento.preventDefault();
-        abrirPrevisualizacionPDF(url, nombreFinal);
+        abrirPrevisualizacionPDF(url, nombreFinal, barra);
       });
     }
 
