@@ -353,7 +353,37 @@ async function prepararImagenesDiapositivas(slides) {
     }
   }));
 }
+async function prepararImagenesWord(secciones) {
+  const consultasVistas = new Set();
+  const tareas = [];
 
+  for (const seccion of (secciones || [])) {
+    const visual = seccion?.visual;
+    const tipo = String(visual?.type || "none").toLowerCase();
+    const consulta = String(visual?.query || "").trim();
+    const clave = consulta.toLowerCase();
+
+    if (
+      !["photo", "illustration"].includes(tipo) ||
+      !consulta ||
+      consultasVistas.has(clave) ||
+      tareas.length >= 3
+    ) {
+      continue;
+    }
+
+    consultasVistas.add(clave);
+    tareas.push({ seccion, consulta });
+  }
+
+  await Promise.all(tareas.map(async ({ seccion, consulta }) => {
+    const imagen = await buscarImagenDiapositiva(consulta);
+
+    if (imagen) {
+      seccion.visual.imagen = imagen;
+    }
+  }));
+}
 function obtenerDimensionesPortada(imagen) {
   if (!imagen?.bytes) return { width: 16, height: 9 };
 
@@ -535,13 +565,20 @@ FORMATO DOCUMENTO:
     "accent": "HEX de seis caracteres",
     "text": "HEX de seis caracteres"
   },
-  "sections": [
-    {
-      "heading": "Título de sección",
-      "paragraphs": ["Párrafo completo."],
-      "bullets": ["Elemento uno", "Elemento dos"]
+ "sections": [
+  {
+    "heading": "Título de sección",
+    "paragraphs": ["Párrafo completo."],
+    "bullets": ["Elemento uno", "Elemento dos"],
+    "visual": {
+      "type": "photo | illustration | none",
+      "query": "Descripción concreta de la imagen o cadena vacía",
+      "alt": "Descripción accesible",
+      "caption": "Pie de imagen o cadena vacía",
+      "placement": "center | left | right"
     }
-  ]
+  }
+]
 }
 DISEÑO EDITORIAL DE PORTADA:
 - Diseña una portada completa, no una página blanca con un título.
@@ -864,7 +901,58 @@ nuevaPagina();
     y -= 12;
   }
 
- 
+     const visual = seccion.visual || {};
+    const imagenVisual = visual.imagen;
+
+    if (imagenVisual?.bytes) {
+      const ajuste = ajustarImagenPortada(
+        imagenVisual,
+        460,
+        260
+      );
+
+      contenido.push(new Paragraph({
+        alignment: visual.placement === "left"
+          ? "left"
+          : visual.placement === "right"
+            ? "right"
+            : "center",
+        spacing: {
+          before: 180,
+          after: 100
+        },
+        children: [
+          new ImageRun({
+            data: imagenVisual.bytes,
+            transformation: {
+              width: Math.round(ajuste.width),
+              height: Math.round(ajuste.height)
+            },
+            altText: {
+              title: "Imagen de la sección",
+              description: String(
+                visual.alt || visual.query || "Imagen ilustrativa"
+              )
+            }
+          })
+        ]
+      }));
+
+      if (visual.caption) {
+        contenido.push(new Paragraph({
+          alignment: "center",
+          spacing: { after: 180 },
+          children: [
+            new TextRun({
+              text: String(visual.caption),
+              italics: true,
+              color: "71717A",
+              size: 18
+            })
+          ]
+        }));
+      }
+    }
  
 
   return Buffer.from(await pdf.save());
@@ -1503,6 +1591,9 @@ if (["pdf", "docx", "pptx"].includes(tipo)) {
   if (tipo === "pptx") {
     await prepararImagenesDiapositivas(datos.slides);
   }
+  if (tipo === "docx") {
+  await prepararImagenesWord(datos.sections);
+}
 }
 
     let archivo;
