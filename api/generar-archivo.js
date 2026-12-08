@@ -384,6 +384,36 @@ async function prepararImagenesWord(secciones) {
     }
   }));
 }
+async function prepararImagenesExcel(hojas) {
+  const consultasVistas = new Set();
+  const tareas = [];
+
+  for (const hoja of (hojas || [])) {
+    for (const visual of (hoja.visuals || [])) {
+      const consulta = String(visual?.query || "").trim();
+      const clave = consulta.toLowerCase();
+
+      if (
+        !consulta ||
+        consultasVistas.has(clave) ||
+        tareas.length >= 3
+      ) {
+        continue;
+      }
+
+      consultasVistas.add(clave);
+      tareas.push({ visual, consulta });
+    }
+  }
+
+  await Promise.all(tareas.map(async ({ visual, consulta }) => {
+    const imagen = await buscarImagenDiapositiva(consulta);
+
+    if (imagen) {
+      visual.imagen = imagen;
+    }
+  }));
+}
 function obtenerDimensionesPortada(imagen) {
   if (!imagen?.bytes) return { width: 16, height: 9 };
 
@@ -1603,7 +1633,9 @@ if (["pdf", "docx", "pptx"].includes(tipo)) {
   await prepararImagenesWord(datos.sections);
 }
 }
-
+if (tipo === "xlsx") {
+  await prepararImagenesExcel(datos.sheets);
+}
     let archivo;
 
     if (tipo === "pdf") archivo = await crearPDF(datos);
