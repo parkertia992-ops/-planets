@@ -15,6 +15,7 @@ import {
 } from "docx";
 import { ChartRun } from "docx/charts";
 import pptxgen from "pptxgenjs";
+import JSZip from "jszip";
 
 const GROQ_KEY = process.env.GROQ_API_KEY;
 const SERPER_KEY = process.env.SERPER_API_KEY || process.env.SERPER_KEY;
@@ -1934,6 +1935,7 @@ const anchoTarjeta =
   }
  
   // GRÁFICOS NATIVOS Y EDITABLES
+  let totalGraficosNativos = 0;
   for (const [indiceDiapositiva, contenido] of (datos.slides || []).entries()) {
     for (const grafico of (contenido.charts || [])) {
            const normalizado = normalizarGrafico(grafico);
@@ -2037,10 +2039,12 @@ const anchoTarjeta =
       }
 
       diapositivaGrafico.addChart(
-        tiposGrafico[tipo],
-        datosGrafico,
-        opciones
-      );
+  tiposGrafico[tipo],
+  datosGrafico,
+  opciones
+);
+
+totalGraficosNativos++;
     }
   }
 
@@ -2049,7 +2053,31 @@ const anchoTarjeta =
     throw new Error("La presentación no contiene diapositivas.");
   }
 
-  return Buffer.from(await pptx.write({ outputType: "nodebuffer" }));
+  const archivo = Buffer.from(
+  await pptx.write({ outputType: "nodebuffer" })
+);
+
+// VALIDACIÓN DE GRÁFICOS NATIVOS EN POWERPOINT
+if (totalGraficosNativos > 0) {
+  const paquete = await JSZip.loadAsync(archivo);
+
+  const graficosEncontrados = Object.keys(paquete.files).filter(ruta =>
+    /^ppt\/charts\/chart\d+\.xml$/.test(ruta)
+  );
+
+  if (graficosEncontrados.length < totalGraficosNativos) {
+    console.error("VALIDACIÓN PPTX:", {
+      esperados: totalGraficosNativos,
+      encontrados: graficosEncontrados.length
+    });
+
+    throw new Error(
+      "La presentación no superó la validación de sus gráficos."
+    );
+  }
+}
+
+return archivo;
 }
 
 export default async function handler(req, res) {
