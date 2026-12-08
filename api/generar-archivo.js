@@ -647,7 +647,7 @@ FORMATO EXCEL:
           "caption": "Pie de imagen",
           "cell": "D2"
         }
-      ]
+      ],
             "charts": [
         {
           "type": "bar | pie | line",
@@ -1846,6 +1846,138 @@ const anchoTarjeta =
     });
   }
  
+  // GRÁFICOS NATIVOS Y EDITABLES
+  for (const [indiceDiapositiva, contenido] of (datos.slides || []).entries()) {
+    for (const grafico of (contenido.charts || [])) {
+      const tipo = String(grafico?.type || "").toLowerCase();
+
+      if (!["bar", "pie", "line"].includes(tipo)) continue;
+
+      const categorias = Array.isArray(grafico.categories)
+        ? grafico.categories
+        : [];
+
+      const seriesOriginales = Array.isArray(grafico.series)
+        ? grafico.series
+        : [];
+
+      const seriesValidas = seriesOriginales.filter(serie =>
+        Array.isArray(serie.values) &&
+        serie.values.length === categorias.length &&
+        serie.values.every(valor =>
+          typeof valor === "number" && Number.isFinite(valor)
+        )
+      );
+
+      if (
+        categorias.length < 2 ||
+        !seriesValidas.length ||
+        (tipo === "pie" && seriesValidas.length !== 1)
+      ) {
+        continue;
+      }
+
+      const tiposGrafico = {
+        bar: pptx.ChartType.bar,
+        pie: pptx.ChartType.pie,
+        line: pptx.ChartType.line
+      };
+
+      const datosGrafico = seriesValidas.map(serie => ({
+        name: String(serie.name || "Serie"),
+        labels: categorias.map(String),
+        values: serie.values
+      }));
+
+      const diapositivaGrafico = pptx.addSlide();
+
+      diapositivaGrafico.background = {
+        color: "F5F5F5"
+      };
+
+      diapositivaGrafico.addShape(pptx.ShapeType.rect, {
+        x: 0,
+        y: 0,
+        w: 0.16,
+        h: 7.5,
+        line: { color: accent, transparency: 100 },
+        fill: { color: accent }
+      });
+
+      diapositivaGrafico.addText(
+        String(grafico.title || contenido.title || "Análisis de datos"),
+        {
+          x: 0.8,
+          y: 0.45,
+          w: 11.7,
+          h: 0.65,
+          fontFace: "Aptos Display",
+          fontSize: 25,
+          bold: true,
+          color: "27272A",
+          margin: 0,
+          fit: "shrink"
+        }
+      );
+
+      diapositivaGrafico.addShape(pptx.ShapeType.line, {
+        x: 0.8,
+        y: 1.25,
+        w: 11.7,
+        h: 0,
+        line: {
+          color: "D4D4D8",
+          width: 1
+        }
+      });
+
+      const opciones = {
+        x: 1.0,
+        y: 1.65,
+        w: 11.2,
+        h: 5.25,
+        showTitle: false,
+        showLegend: true,
+        showValue: tipo === "pie",
+        showCategoryName: false,
+        chartColors: ["52525B", "A1A1AA", "71717A", "D4D4D8", "3F3F46"],
+        showBorder: false,
+        showCatName: false,
+        showPercent: tipo === "pie",
+        showLeaderLines: tipo === "pie",
+        showValAxisTitle: tipo !== "pie" && Boolean(grafico.yAxisTitle),
+        valAxisTitle: String(grafico.yAxisTitle || ""),
+        showCatAxisTitle: tipo !== "pie" && Boolean(grafico.xAxisTitle),
+        catAxisTitle: String(grafico.xAxisTitle || ""),
+        catAxisLabelFontFace: "Aptos",
+        valAxisLabelFontFace: "Aptos",
+        catAxisLabelColor: "52525B",
+        valAxisLabelColor: "52525B",
+        showCatName: false,
+        showValAxis: tipo !== "pie",
+        showCatAxis: tipo !== "pie"
+      };
+
+      if (tipo === "bar") {
+        opciones.catAxisLabelPos = "low";
+        opciones.barDir = "col";
+        opciones.grouping = "clustered";
+      }
+
+      if (tipo === "line") {
+        opciones.lineSize = 2;
+        opciones.lineDataSymbol = "circle";
+        opciones.lineDataSymbolSize = 6;
+      }
+
+      diapositivaGrafico.addChart(
+        tiposGrafico[tipo],
+        datosGrafico,
+        opciones
+      );
+    }
+  }
+
 
   if (!datos.slides?.length) {
     throw new Error("La presentación no contiene diapositivas.");
