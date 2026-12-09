@@ -1301,7 +1301,9 @@ async function crearPDF(datos) {
     const altoZona = radio * 2 + 20;
     const filasLeyenda = categorias.length;
     const altoLeyenda = filasLeyenda * 15 + 6;
-    const altoTotal = 40 + altoZona + altoLeyenda + (n.context ? 30 : 0) + (n.source ? 16 : 0);
+    // La leyenda va al lado del círculo: solo suma si es más alta que el círculo
+    const altoCuerpo = Math.max(altoZona, altoLeyenda);
+    const altoTotal = 40 + altoCuerpo + (n.context ? 30 : 0) + (n.source ? 16 : 0);
 
     espacio(altoTotal + 10);
     y -= 14;
@@ -1434,10 +1436,16 @@ async function crearPDF(datos) {
     ];
 
     const anchoUtil = ancho - margen * 2;
-    const altoGrafico = horizontal
+    let altoGrafico = horizontal
       ? Math.min(430, 70 + categorias.length * Math.max(20, series.length * 14 + 8))
       : 300;
-    const altoTotal = 66 + altoGrafico + (n.context ? 30 : 0) + (n.source ? 16 : 0);
+    let altoTotal = 66 + altoGrafico + (n.context ? 30 : 0) + (n.source ? 16 : 0);
+
+    // Si no cabe completo pero cabe compacto, comprimir en vez de dejar hueco
+    if (!horizontal && y - (altoTotal + 10) < margen && y - (66 + 210 + (n.context ? 30 : 0) + (n.source ? 16 : 0) + 10) >= margen) {
+      altoGrafico = 210;
+      altoTotal = 66 + altoGrafico + (n.context ? 30 : 0) + (n.source ? 16 : 0);
+    }
 
     espacio(altoTotal + 10);
     y -= 14;
@@ -1830,13 +1838,16 @@ pagina.drawText("PLANETS AI", {
 nuevaPagina();
 
     for (const seccion of (datos.sections || [])) {
-    espacio(45);
+    // Reservar título + al menos 3 líneas de contenido: evita headings huérfanos
+    espacio(45 + 3 * (tamano + 7));
     escribir(seccion.heading || "", { bold: true, size: 15 });
     y -= 3;
 
-    for (const parrafo of (seccion.paragraphs || [])) {
+      for (const parrafo of (seccion.paragraphs || [])) {
       escribir(parrafo);
-      y -= 5;
+      // Aire elástico: más separación cuando hay holgura, menos cuando la página se llena
+      const holgura = y - margen;
+      y -= holgura > 400 ? 9 : holgura > 200 ? 6 : 4;
     }
 
       for (const elemento of (seccion.bullets || [])) {
