@@ -288,7 +288,11 @@ function nuevaConversacion() {
   borrarConvActiva(); // al dar "+ Nueva", olvidar la anterior
   messages.length = 0;
   messages.push({ role: "system", content: planetaActual.instrucciones });
-  chat.innerHTML = "";
+  Array.from(chat.children).forEach(elemento => {
+  if (elemento.id !== "planetsExperience") {
+    elemento.remove();
+  }
+});
   if (typeof restaurarTarjetasTextoLargo === "function") {
   restaurarTarjetasTextoLargo([]);
 }
