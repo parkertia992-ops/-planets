@@ -335,7 +335,7 @@ let textoLargoContenido = null;
 let textosLargos = [];
 let siguienteTextoLargoId = 1;
 let avisoLimiteTextoLargoMostrado = false;
-let restaurandoTextosLargos = false;
+var restaurandoTextosLargos = false;
 
 function obtenerTituloTextoLargo(texto) {
   const limpio = String(texto || "").replace(/\s+/g, " ").trim();
