@@ -147,19 +147,27 @@ async function restaurarImagenesGeneradas(div, imagenes = []) {
 // ── Abrir una conversación guardada ──
 
 function mostrarSkeletonConversacion() {
-  chat.innerHTML = `
-    <div class="skeleton-user">
-      <span></span>
-      <span></span>
-      <span></span>
-    </div>
-    <div class="skeleton-ai">
-      <span></span>
-      <span></span>
-      <span></span>
-      <span></span>
-    </div>
-  `;
+  Array.from(chat.children).forEach(elemento => {
+    if (elemento.id !== "planetsExperience") {
+      elemento.remove();
+    }
+  });
+
+  const skeletonUser = document.createElement("div");
+  skeletonUser.className = "skeleton-user";
+
+  for (let i = 0; i < 3; i++) {
+    skeletonUser.appendChild(document.createElement("span"));
+  }
+
+  const skeletonAI = document.createElement("div");
+  skeletonAI.className = "skeleton-ai";
+
+  for (let i = 0; i < 4; i++) {
+    skeletonAI.appendChild(document.createElement("span"));
+  }
+
+  chat.append(skeletonUser, skeletonAI);
 }
   async function abrirConversacion(id) {
   mostrarSkeletonConversacion();
