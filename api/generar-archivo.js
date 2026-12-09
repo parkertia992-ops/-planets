@@ -585,14 +585,18 @@ function normalizarGrafico(grafico) {
       values: serie.values
     });
   }
-
   return {
     type,
     categories,
-    seriesValidas
+    seriesValidas,
+    orientation: String(grafico.orientation || "vertical").toLowerCase() === "horizontal" ? "horizontal" : "vertical",
+    unit: String(grafico.unit || "").trim(),
+    source: String(grafico.source || "").trim(),
+    context: String(grafico.context || "").trim()
   };
 }
-function prepararGraficosExcel(hoja, hojaDatos, nombreHoja) {
+
+  function prepararGraficosExcel(hoja, hojaDatos, nombreHoja) {
   const graficos = [];
 
   for (const [indice, grafico] of (hojaDatos.charts || []).entries()) {
@@ -659,20 +663,29 @@ function prepararGraficosExcel(hoja, hojaDatos, nombreHoja) {
       filaAncla = Number(coincidencia[2]) - 1;
     }
 
+        const paletaExcel = ["52525B", "B77942", "738CA6", "8CA673", "A6738C", "669999", "BF9959", "808099"];
+
     graficos.push({
       sheet: nombreHoja,
       type: tipo,
-      title: String(grafico.title || "Gráfico"),
+      title: String(grafico.title || "Gráfico") + (normalizado.unit ? " (" + normalizado.unit + ")" : ""),
       xTitle: String(grafico.xAxisTitle || ""),
       yTitle: String(grafico.yAxisTitle || ""),
       categories: referenciaCategorias,
-      series: referenciasSeries,
+      series: referenciasSeries.map((ref, s) => ({
+        ...ref,
+        colour: "#" + paletaExcel[s % paletaExcel.length]
+      })),
       anchor: {
         col: columnaAncla,
         row: filaAncla
       },
-      dataLabels: tipo === "pie",
-      legend: "b"
+      horizontal: tipo === "bar" && normalizado.orientation === "horizontal",
+      dataLabels: tipo === "pie" || tipo === "bar",
+      numberFormat: "#,##0.##",
+      width: 640,
+      height: 380,
+      legend: seriesValidas.length > 1 ? "b" : false
     });
   }
 
@@ -766,6 +779,8 @@ REGLAS IMPORTANTES DE CONTENIDO:
 CAPACIDAD DE GRÁFICOS:
 - Los gráficos son elementos de datos, no imágenes decorativas.
 - Utiliza exclusivamente los tipos bar, pie y line.
+- Todo gráfico debe incluir "unit" (unidad de medida: %, USD, millones de personas, etc.), "source" (fuente real de los datos tomada de la investigación, o "Elaboración propia con datos del usuario") y "context" (una frase que explique qué demuestra el gráfico).
+- Si el gráfico presenta estadísticas, los valores deben provenir de la información de apoyo o del usuario; prohibido inventarlos.
 - Cada gráfico debe tener un título descriptivo.
 - Cada categoría debe corresponder a un valor de datos.
 - Las series deben contener valores numéricos reales.
@@ -786,6 +801,10 @@ REGLAS DE GENERACIÓN DE GRÁFICOS:
 - Para Word, coloca los gráficos en el array "charts" de la sección correspondiente.
 - Para PowerPoint, coloca los gráficos en el array "charts" de la diapositiva correspondiente.
 - Si el tema necesita comparar categorías, utiliza bar.
+- En gráficos bar usa "orientation": "horizontal" cuando las etiquetas sean palabras largas o haya más de 6 categorías; usa "vertical" para periodos de tiempo o pocas categorías cortas.
+- En gráficos bar ordena las categorías de mayor a menor cuando no exista un orden natural (como meses o años).
+- Usa como máximo 12 categorías por gráfico de barras; si hay más, agrupa las menores en "Otros".
+- Cada serie de un gráfico bar debe tener un nombre claro que incluya la unidad si aplica, por ejemplo "Población (millones)".
 - Si necesita mostrar proporciones, utiliza pie.
 - Si necesita mostrar cambios a través del tiempo, utiliza line.
 - Utiliza primero los datos proporcionados por el usuario.
@@ -814,10 +833,14 @@ FORMATO EXCEL:
           "cell": "D2"
         }
       ],
-            "charts": [
+                      "charts": [
         {
           "type": "bar | pie | line",
-          "title": "Título del gráfico",
+          "title": "Título descriptivo del gráfico",
+          "orientation": "vertical | horizontal",
+          "unit": "Unidad de medida",
+          "source": "Fuente real de los datos",
+          "context": "Frase que explica qué demuestra el gráfico",
           "categories": ["Enero", "Febrero", "Marzo"],
           "series": [
             {
@@ -825,6 +848,11 @@ FORMATO EXCEL:
               "values": [120, 180, 150]
             }
           ],
+          "xAxisTitle": "Periodo",
+          "yAxisTitle": "Cantidad (unidad)",
+          "position": "H2"
+        }
+      ],
           "xAxisTitle": "Periodo",
           "yAxisTitle": "Cantidad",
           "position": "H2"
@@ -872,10 +900,14 @@ FORMATO POWERPOINT:
         "Idea principal desarrollada",
         "Segunda idea desarrollada"
       ],
-            "charts": [
+                        "charts": [
         {
           "type": "bar | pie | line",
-          "title": "Título del gráfico",
+          "title": "Título descriptivo del gráfico",
+          "orientation": "vertical | horizontal",
+          "unit": "Unidad de medida",
+          "source": "Fuente real de los datos",
+          "context": "Frase que explica qué demuestra el gráfico",
           "categories": ["2024", "2025", "2026"],
           "series": [
             {
@@ -883,6 +915,10 @@ FORMATO POWERPOINT:
               "values": [120, 180, 240]
             }
           ],
+          "xAxisTitle": "Año",
+          "yAxisTitle": "Ingresos (unidad)"
+        }
+      ],
           "xAxisTitle": "Año",
           "yAxisTitle": "Ingresos"
         }
@@ -975,7 +1011,11 @@ FORMATO DOCUMENTO:
 "charts": [
   {
     "type": "bar | pie | line",
-    "title": "Título del gráfico",
+    "title": "Título descriptivo del gráfico",
+    "orientation": "vertical | horizontal",
+    "unit": "Unidad de medida",
+    "source": "Fuente real de los datos",
+    "context": "Frase que explica qué demuestra el gráfico",
     "categories": ["Primero", "Segundo", "Tercero"],
     "series": [
       {
@@ -984,7 +1024,7 @@ FORMATO DOCUMENTO:
       }
     ],
     "xAxisTitle": "Categoría",
-    "yAxisTitle": "Valor"
+    "yAxisTitle": "Valor (unidad)"
   }
 ],
 "visual": {
@@ -1214,7 +1254,226 @@ async function crearPDF(datos) {
       y -= size + 7;
     }
   }
+  // ===== GRÁFICOS DE BARRAS VECTORIALES (PARTE 1) =====
+  function dibujarGraficoBarrasPDF(grafico) {
+    const n = normalizarGrafico(grafico);
+    if (!n || n.type !== "bar") return;
 
+    const categorias = n.categories;
+    const series = n.seriesValidas;
+    const horizontal = n.orientation === "horizontal";
+    const paleta = [
+      rgb(0.32, 0.32, 0.36), rgb(0.72, 0.47, 0.26),
+      rgb(0.45, 0.55, 0.65), rgb(0.55, 0.65, 0.45),
+      rgb(0.65, 0.45, 0.55), rgb(0.40, 0.60, 0.60),
+      rgb(0.75, 0.60, 0.35), rgb(0.50, 0.50, 0.60)
+    ];
+
+    const anchoUtil = ancho - margen * 2;
+    const altoGrafico = horizontal
+      ? Math.min(430, 70 + categorias.length * Math.max(20, series.length * 14 + 8))
+      : 300;
+    const altoTotal = 66 + altoGrafico + (n.context ? 30 : 0) + (n.source ? 16 : 0);
+
+    espacio(altoTotal + 10);
+    y -= 14;
+
+    // Título
+    pagina.drawText(normalizarTextoPDF(String(grafico.title || "Gráfico")), {
+      x: margen, y, size: 12, font: negrita, color: rgb(0.15, 0.16, 0.2)
+    });
+    y -= 15;
+
+    // Subtítulo: unidad + eje
+    const subtitulo = [n.unit ? "Unidad: " + n.unit : "", String(grafico.yAxisTitle || "")]
+      .filter(Boolean).join(" · ");
+    if (subtitulo) {
+      pagina.drawText(normalizarTextoPDF(subtitulo), {
+        x: margen, y, size: 8.5, font: normal, color: rgb(0.45, 0.45, 0.48)
+      });
+    }
+    y -= 14;
+
+    const todosValores = series.flatMap(s => s.values);
+    const maximo = Math.max(...todosValores, 0);
+    const minimo = Math.min(...todosValores, 0);
+    const rango = maximo - minimo || 1;
+
+    // Escala "bonita": paso redondo
+    const pasoCrudo = rango / 5;
+    const magnitud = Math.pow(10, Math.floor(Math.log10(pasoCrudo || 1)));
+    const paso = [1, 2, 2.5, 5, 10].map(m => m * magnitud)
+      .find(p => p >= pasoCrudo) || magnitud * 10;
+    const techo = Math.ceil(maximo / paso) * paso;
+    const piso = minimo < 0 ? Math.floor(minimo / paso) * paso : 0;
+    const rangoFinal = techo - piso || 1;
+
+    const fmt = v => {
+      const abs = Math.abs(v);
+      if (abs >= 1e9) return (v / 1e9).toFixed(1).replace(/\.0$/, "") + " mil M";
+      if (abs >= 1e6) return (v / 1e6).toFixed(1).replace(/\.0$/, "") + " M";
+      if (abs >= 1e4) return (v / 1e3).toFixed(1).replace(/\.0$/, "") + " k";
+      return Number.isInteger(v) ? String(v) : v.toFixed(1);
+    };
+
+    const topZona = y;
+
+    if (horizontal) {
+      // ===== BARRAS HORIZONTALES =====
+      const etiquetaMax = Math.min(150, Math.max(...categorias.map(c =>
+        normal.widthOfTextAtSize(normalizarTextoPDF(c), 8.5))) + 8);
+      const x0 = margen + etiquetaMax;
+      const anchoBarras = anchoUtil - etiquetaMax - 46;
+      const altoFila = (altoGrafico - 24) / categorias.length;
+      const altoBarra = Math.min(14, (altoFila - 6) / series.length);
+
+      // Líneas de guía verticales + etiquetas de escala
+      for (let v = piso; v <= techo + paso / 2; v += paso) {
+        const gx = x0 + ((v - piso) / rangoFinal) * anchoBarras;
+        pagina.drawLine({
+          start: { x: gx, y: topZona - altoGrafico + 22 },
+          end: { x: gx, y: topZona },
+          thickness: 0.5, color: rgb(0.88, 0.88, 0.9)
+        });
+        const et = fmt(v);
+        pagina.drawText(et, {
+          x: gx - normal.widthOfTextAtSize(et, 7.5) / 2,
+          y: topZona - altoGrafico + 8,
+          size: 7.5, font: normal, color: rgb(0.45, 0.45, 0.48)
+        });
+      }
+
+      categorias.forEach((cat, i) => {
+        const centroFila = topZona - (i + 0.5) * altoFila;
+        const etiqueta = normalizarTextoPDF(cat);
+        pagina.drawText(etiqueta, {
+          x: margen,
+          y: centroFila - 3,
+          size: 8.5, font: normal, color: rgb(0.25, 0.25, 0.28)
+        });
+
+        series.forEach((serie, s) => {
+          const valor = serie.values[i];
+          const largo = Math.max(1, ((valor - piso) / rangoFinal) * anchoBarras);
+          const by = centroFila + (series.length * altoBarra) / 2 - (s + 1) * altoBarra;
+          pagina.drawRectangle({
+            x: x0, y: by,
+            width: largo, height: altoBarra - 2,
+            color: paleta[s % paleta.length]
+          });
+          pagina.drawText(fmt(valor), {
+            x: x0 + largo + 4, y: by + 1,
+            size: 7.5, font: negrita, color: rgb(0.3, 0.3, 0.33)
+          });
+        });
+      });
+
+      // Eje base
+      pagina.drawLine({
+        start: { x: x0, y: topZona - altoGrafico + 22 },
+        end: { x: x0, y: topZona },
+        thickness: 1, color: rgb(0.6, 0.6, 0.63)
+      });
+
+    } else {
+      // ===== BARRAS VERTICALES =====
+      const x0 = margen + 40;
+      const anchoBarras = anchoUtil - 40 - 10;
+      const altoZona = altoGrafico - 46;
+      const anchoGrupo = anchoBarras / categorias.length;
+      const anchoBarra = Math.min(38, (anchoGrupo * 0.68) / series.length);
+      const yBase = topZona - altoZona;
+      const yCero = yBase + ((0 - piso) / rangoFinal) * altoZona;
+
+      // Guías horizontales + escala
+      for (let v = piso; v <= techo + paso / 2; v += paso) {
+        const gy = yBase + ((v - piso) / rangoFinal) * altoZona;
+        pagina.drawLine({
+          start: { x: x0, y: gy }, end: { x: x0 + anchoBarras, y: gy },
+          thickness: 0.5, color: rgb(0.88, 0.88, 0.9)
+        });
+        const et = fmt(v);
+        pagina.drawText(et, {
+          x: x0 - normal.widthOfTextAtSize(et, 7.5) - 6, y: gy - 2.5,
+          size: 7.5, font: normal, color: rgb(0.45, 0.45, 0.48)
+        });
+      }
+
+      categorias.forEach((cat, i) => {
+        const centroGrupo = x0 + (i + 0.5) * anchoGrupo;
+
+        series.forEach((serie, s) => {
+          const valor = serie.values[i];
+          const altura = Math.max(1, (Math.abs(valor) / rangoFinal) * altoZona);
+          const bx = centroGrupo - (series.length * anchoBarra) / 2 + s * anchoBarra;
+          const by = valor >= 0 ? yCero : yCero - altura;
+          pagina.drawRectangle({
+            x: bx + 1, y: by,
+            width: anchoBarra - 2, height: altura,
+            color: paleta[s % paleta.length]
+          });
+          const et = fmt(valor);
+          pagina.drawText(et, {
+            x: bx + anchoBarra / 2 - negrita.widthOfTextAtSize(et, 7) / 2,
+            y: valor >= 0 ? by + altura + 3 : by - 9,
+            size: 7, font: negrita, color: rgb(0.3, 0.3, 0.33)
+          });
+        });
+
+        // Etiqueta de categoría (recortada si no cabe)
+        let etiqueta = normalizarTextoPDF(cat);
+        while (etiqueta.length > 3 && normal.widthOfTextAtSize(etiqueta, 7.5) > anchoGrupo - 4) {
+          etiqueta = etiqueta.slice(0, -2);
+        }
+        if (etiqueta !== normalizarTextoPDF(cat)) etiqueta += "…";
+        pagina.drawText(etiqueta, {
+          x: centroGrupo - normal.widthOfTextAtSize(etiqueta, 7.5) / 2,
+          y: yBase - 14,
+          size: 7.5, font: normal, color: rgb(0.25, 0.25, 0.28)
+        });
+      });
+
+      // Eje cero
+      pagina.drawLine({
+        start: { x: x0, y: yCero }, end: { x: x0 + anchoBarras, y: yCero },
+        thickness: 1, color: rgb(0.6, 0.6, 0.63)
+      });
+    }
+
+    y = topZona - altoGrafico - 6;
+
+    // Leyenda (solo si hay varias series)
+    if (series.length > 1) {
+      let lx = margen;
+      series.forEach((serie, s) => {
+        pagina.drawRectangle({
+          x: lx, y: y - 1, width: 8, height: 8,
+          color: paleta[s % paleta.length]
+        });
+        const nombre = normalizarTextoPDF(serie.name);
+        pagina.drawText(nombre, {
+          x: lx + 12, y, size: 8, font: normal, color: rgb(0.3, 0.3, 0.33)
+        });
+        lx += 12 + normal.widthOfTextAtSize(nombre, 8) + 18;
+      });
+      y -= 16;
+    }
+
+    // Contexto
+    if (n.context) {
+      escribir(n.context, { size: 9 });
+    }
+
+    // Fuente
+    if (n.source) {
+      pagina.drawText(normalizarTextoPDF("Fuente: " + n.source).slice(0, 130), {
+        x: margen, y: y - 4, size: 7.5, font: normal, color: rgb(0.5, 0.5, 0.53)
+      });
+      y -= 14;
+    }
+
+    y -= 10;
+  }
  const cover = datos.cover || {};
 
 const bg = colorPortada(cover.background, "F4F1EA");
@@ -1331,8 +1590,12 @@ nuevaPagina();
       y -= 5;
     }
 
-    for (const elemento of (seccion.bullets || [])) {
+      for (const elemento of (seccion.bullets || [])) {
       escribir("- " + elemento, { x: margen + 10 });
+    }
+
+    for (const grafico of (seccion.charts || [])) {
+      dibujarGraficoBarrasPDF(grafico);
     }
 
     y -= 12;
@@ -2196,9 +2459,22 @@ const fuenteAdaptativa = Math.max(
         }
       );
 
+      const metaGrafico = [
+        normalizado.unit ? "Unidad: " + normalizado.unit : "",
+        normalizado.context
+      ].filter(Boolean).join("  ·  ");
+
+      if (metaGrafico) {
+        diapositivaGrafico.addText(metaGrafico, {
+          x: 0.8, y: 1.08, w: 11.7, h: 0.3,
+          fontFace: "Aptos", fontSize: 11,
+          color: "71717A", margin: 0, fit: "shrink"
+        });
+      }
+
       diapositivaGrafico.addShape(pptx.ShapeType.line, {
         x: 0.8,
-        y: 1.25,
+        y: 1.45,
         w: 11.7,
         h: 0,
         line: {
@@ -2207,13 +2483,22 @@ const fuenteAdaptativa = Math.max(
         }
       });
 
+      if (normalizado.source) {
+        diapositivaGrafico.addText("Fuente: " + normalizado.source, {
+          x: 0.8, y: 7.08, w: 11.7, h: 0.28,
+          fontFace: "Aptos", fontSize: 8,
+          color: "A1A1AA", margin: 0, fit: "shrink"
+        });
+      }
       const opciones = {
         x: 1.0,
         y: 1.65,
         w: 11.2,
         h: 5.25,
         showTitle: false,
-        showLegend: true,
+               showLegend: seriesValidas.length > 1,
+        legendPos: "b",
+        legendFontSize: 10,
         showValue: tipo === "pie",
         showCategoryName: false,
         chartColors: ["52525B", "A1A1AA", "71717A", "D4D4D8", "3F3F46"],
@@ -2234,10 +2519,17 @@ const fuenteAdaptativa = Math.max(
         showCatAxis: tipo !== "pie"
       };
 
-      if (tipo === "bar") {
+         if (tipo === "bar") {
         opciones.catAxisLabelPos = "low";
-        opciones.barDir = "col";
+        opciones.barDir = normalizado.orientation === "horizontal" ? "bar" : "col";
         opciones.grouping = "clustered";
+        opciones.showValue = true;
+        opciones.dataLabelPosition = "outEnd";
+        opciones.dataLabelFontSize = 9;
+        opciones.dataLabelColor = "3F3F46";
+        opciones.valAxisLabelFontSize = 9;
+        opciones.catAxisLabelFontSize = 10;
+        opciones.barGapWidthPct = 60;
       }
 
       if (tipo === "line") {
