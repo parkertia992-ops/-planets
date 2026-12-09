@@ -25,12 +25,9 @@
       const originalSendButton = document.getElementById("sendBtn");
 
       const moverElementos = () => {
-        const elementos = [
-          document.getElementById("sugerenciasBar"),
-          document.getElementById("quickBar"),
-          document.getElementById("chipsAdjuntos")
-        ];
-
+      const elementos = [
+  document.getElementById("chipsAdjuntos")
+];
         elementos.forEach(elemento => {
           if (elemento && elemento.parentElement !== composer) {
             composer.insertBefore(elemento, input);
