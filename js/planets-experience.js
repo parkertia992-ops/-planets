@@ -31,11 +31,7 @@
           return;
         }
 
-        if (typeof window.sendMessage !== "function") {
-          console.error("El envío original no está disponible.");
-          return;
-        }
-
+      
         // Ocultar inmediatamente la experiencia inicial.
 root.hidden = true;
 document.body.classList.remove("planets-experience-active");
