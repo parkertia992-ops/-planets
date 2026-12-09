@@ -45,11 +45,11 @@
         childList: true,
         subtree: true
       });
-
-      attachButton.addEventListener("click", () => {
-        document.getElementById("plusBtn")?.click();
-      });
-
+attachButton.addEventListener("click", event => {
+  event.stopPropagation();
+  document.getElementById("plusBtn")?.click();
+});
+    
       planetsButton.addEventListener("click", () => {
         document.getElementById("menuBtn")?.click();
       });
@@ -85,7 +85,8 @@
 
       input.addEventListener("input", () => {
         input.style.height = "auto";
-        input.style.height = `${Math.min(input.scrollHeight, 220)}px`;
+     input.style.height = `${Math.min(input.scrollHeight, 100)}px`;
+input.style.overflowY = input.scrollHeight > 100 ? "auto" : "hidden";
       });
 
       this.initialized = true;
