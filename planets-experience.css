@@ -108,3 +108,11 @@
     border-radius: 16px;
   }
 }
+
+body.planets-experience-active .input-bar {
+  display: none !important;
+}
+
+#planetsExperience[hidden] {
+  display: none !important;
+}
