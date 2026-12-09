@@ -311,3 +311,142 @@ body.planets-experience-active #sugerenciasBar,
 body.planets-experience-active #quickBar {
   display: none !important;
 }
+#bienvenida {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 54px;
+  width: 100%;
+  min-height: 60vh;
+  padding: 30px 20px;
+}
+
+.sistema-solar {
+  position: relative;
+  width: 230px;
+  height: 230px;
+  flex: 0 0 230px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sistema-solar__sol {
+  position: absolute;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: #181818;
+  box-shadow: 0 0 0 7px rgba(0, 0, 0, .045);
+}
+
+.sistema-solar__orbita {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border: 1px solid rgba(0, 0, 0, .13);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: sistema-solar-girar linear infinite;
+}
+
+.sistema-solar__orbita--1 { width: 48px; height: 48px; animation-duration: 4s; }
+.sistema-solar__orbita--2 { width: 72px; height: 72px; animation-duration: 6s; }
+.sistema-solar__orbita--3 { width: 98px; height: 98px; animation-duration: 8s; }
+.sistema-solar__orbita--4 { width: 124px; height: 124px; animation-duration: 11s; }
+.sistema-solar__orbita--5 { width: 154px; height: 154px; animation-duration: 15s; }
+.sistema-solar__orbita--6 { width: 184px; height: 184px; animation-duration: 19s; }
+.sistema-solar__orbita--7 { width: 210px; height: 210px; animation-duration: 23s; }
+.sistema-solar__orbita--8 { width: 230px; height: 230px; animation-duration: 27s; }
+
+.sistema-solar__planeta {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  display: block;
+  border-radius: 50%;
+  background: #333;
+  transform: translate(-50%, -50%);
+}
+
+.sistema-solar__mercurio { width: 5px; height: 5px; background: #777; }
+.sistema-solar__venus { width: 7px; height: 7px; background: #aaa; }
+.sistema-solar__tierra { width: 8px; height: 8px; background: #222; }
+.sistema-solar__marte { width: 6px; height: 6px; background: #999; }
+.sistema-solar__jupiter { width: 13px; height: 13px; background: #444; }
+.sistema-solar__saturno {
+  width: 10px;
+  height: 10px;
+  background: #777;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, .13);
+}
+.sistema-solar__urano { width: 8px; height: 8px; background: #aaa; }
+.sistema-solar__neptuno { width: 8px; height: 8px; background: #333; }
+
+@keyframes sistema-solar-girar {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+.bienvenida-texto {
+  max-width: 360px;
+  text-align: left;
+}
+
+.bienvenida-etiqueta {
+  display: block;
+  margin-bottom: 13px;
+  color: #999;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 3px;
+}
+
+.bienvenida-titulo {
+  margin: 0;
+  color: #181818;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: clamp(27px, 3.2vw, 39px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -1.5px;
+}
+
+#saludoSubtexto {
+  margin: 12px 0 0;
+  color: #888;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+@media (max-width: 650px) {
+  #bienvenida {
+    flex-direction: column;
+    gap: 25px;
+    min-height: 48vh;
+    padding: 20px 12px;
+  }
+
+  .sistema-solar {
+    width: 190px;
+    height: 190px;
+    flex-basis: 190px;
+    transform: scale(.83);
+    margin: -15px 0;
+  }
+
+  .bienvenida-texto {
+    text-align: center;
+  }
+
+  .bienvenida-titulo {
+    font-size: 29px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sistema-solar__orbita {
+    animation: none;
+  }
+}
