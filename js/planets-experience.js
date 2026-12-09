@@ -16,9 +16,10 @@
       const sendButton = root.querySelector("#planetsExperienceSend");
       const attachButton = root.querySelector("#planetsExperienceAttach");
       const planetsButton = root.querySelector("#planetsExperiencePlanets");
+      const micButton = root.querySelector("#planetsExperienceMic");
       document.body.classList.add("planets-experience-active");
 
-if (!input || !sendButton || !attachButton || !planetsButton) return;
+if (!input || !sendButton || !attachButton || !planetsButton || !micButton) return;
 
       sendButton.addEventListener("click", () => {
         attachButton.addEventListener("click", () => {
@@ -33,6 +34,13 @@ if (!input || !sendButton || !attachButton || !planetsButton) return;
 
   if (originalPlanetsButton) {
     originalPlanetsButton.click();
+  }
+});
+        micButton.addEventListener("click", () => {
+  const originalMicButton = document.getElementById("micBtn");
+
+  if (originalMicButton) {
+    originalMicButton.click();
   }
 });
         const message = input.value.trim();
