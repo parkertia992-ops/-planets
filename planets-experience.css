@@ -307,3 +307,7 @@ body.sidebar-colapsado .input-bar {
     max-height: 100px;
   }
 }
+body.planets-experience-active #sugerenciasBar,
+body.planets-experience-active #quickBar {
+  display: none !important;
+}
