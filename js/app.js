@@ -27,17 +27,39 @@ function actualizarColorBarra() {
 }
 
 // ═══════ BIENVENIDA ROTATIVA POR HORA (SIN EMOJIS) ═══════
+function obtenerNombreUsuario() {
+  const usuario = usuarioActual;
+
+  if (!usuario) return "";
+
+  const metadatos = usuario.user_metadata || {};
+
+  const nombre =
+    metadatos.username ||
+    metadatos.full_name ||
+    metadatos.name ||
+    metadatos.display_name ||
+    usuario.email?.split("@")[0] ||
+    "";
+
+  return String(nombre)
+    .trim()
+    .replace(/\s+/g, " ")
+    .slice(0, 35);
+}
+
 function actualizarBienvenida() {
-  const h = new Date().getHours();
-  let saludo, sub;
-  
-  if (h >= 5 && h < 12)       { saludo = "Buenos días";        sub = "Empecemos el día con algo interesante."; }
-  else if (h >= 12 && h < 19) { saludo = "Buenas tardes";      sub = "¿Qué curiosidad tienes ahora?"; }
-  else if (h >= 19 && h < 23) { saludo = "Buenas noches";      sub = "La noche es buena para aprender."; }
-  else                        { saludo = "Madrugada";          sub = "¿Insomnio? Yo también proceso de madrugada."; }
-  
-  const el = document.getElementById("saludoHora");
-  if (el) el.textContent = saludo;
+  const nombre = obtenerNombreUsuario();
+  const titulo = document.getElementById("saludoHora");
+  const subtitulo = document.getElementById("saludoSubtexto");
+
+  if (!titulo || !subtitulo) return;
+
+  titulo.textContent = nombre
+    ? `¿Qué hacemos hoy, ${nombre}?`
+    : "¿Qué hacemos hoy?";
+
+  subtitulo.textContent = "Tu próximo proyecto comienza aquí.";
 }
 actualizarBienvenida();
 setInterval(actualizarBienvenida, 60000); // refresca cada minuto por si cruza la franja horaria
@@ -56,7 +78,26 @@ document.body.classList.remove("chat-con-sugerencias");
   else                        saludo = "Madrugada";
   const div = document.createElement("div");
   div.id = "bienvenida";
-  div.innerHTML = `<span class="bienvenida-orbita"><span></span><span></span><span></span><span></span><span></span></span><h1 id="saludoHora">${saludo}</h1>`;
+  div.innerHTML = `
+  <div class="sistema-solar" aria-label="Sistema solar animado">
+    <div class="sistema-solar__sol"></div>
+    <div class="sistema-solar__orbita sistema-solar__orbita--1"><span class="sistema-solar__planeta sistema-solar__mercurio"></span></div>
+    <div class="sistema-solar__orbita sistema-solar__orbita--2"><span class="sistema-solar__planeta sistema-solar__venus"></span></div>
+    <div class="sistema-solar__orbita sistema-solar__orbita--3"><span class="sistema-solar__planeta sistema-solar__tierra"></span></div>
+    <div class="sistema-solar__orbita sistema-solar__orbita--4"><span class="sistema-solar__planeta sistema-solar__marte"></span></div>
+    <div class="sistema-solar__orbita sistema-solar__orbita--5"><span class="sistema-solar__planeta sistema-solar__jupiter"></span></div>
+    <div class="sistema-solar__orbita sistema-solar__orbita--6"><span class="sistema-solar__planeta sistema-solar__saturno"></span></div>
+    <div class="sistema-solar__orbita sistema-solar__orbita--7"><span class="sistema-solar__planeta sistema-solar__urano"></span></div>
+    <div class="sistema-solar__orbita sistema-solar__orbita--8"><span class="sistema-solar__planeta sistema-solar__neptuno"></span></div>
+  </div>
+  <div class="bienvenida-texto">
+    <span class="bienvenida-etiqueta">PLANETS AI</span>
+    <h1 id="saludoHora" class="bienvenida-titulo"></h1>
+    <p id="saludoSubtexto">Tu próximo proyecto comienza aquí.</p>
+  </div>
+`;
+
+actualizarBienvenida();
   chat.prepend(div);
 }
 
