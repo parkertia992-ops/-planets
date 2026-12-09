@@ -184,7 +184,14 @@ function mostrarSkeletonConversacion() {
   messages.push({ role: "system", content: planetaActual.instrucciones });
   for (const m of conv.mensajes) messages.push(m);
 
-    chat.innerHTML = "";
+   Array.from(chat.children).forEach(elemento => {
+  if (
+    elemento.id !== "bienvenida" &&
+    elemento.id !== "planetsExperience"
+  ) {
+    elemento.remove();
+  }
+});
 if (typeof restaurarTarjetasTextoLargo === "function") {
   restaurarTarjetasTextoLargo(
     Array.isArray(conv.borradores) ? conv.borradores : []
@@ -387,7 +394,14 @@ db.auth.onAuthStateChange((evento, session) => {
     conversacionActualId = null;
     authOverlay.classList.remove("oculto");
     if (listaConv) listaConv.innerHTML = "";
-    chat.innerHTML = "";
+   Array.from(chat.children).forEach(elemento => {
+  if (
+    elemento.id !== "bienvenida" &&
+    elemento.id !== "planetsExperience"
+  ) {
+    elemento.remove();
+  }
+});
     messages.length = 0;
     messages.push({ role: "system", content: planetaActual.instrucciones });
     if (typeof mostrarBienvenida === "function") mostrarBienvenida();
