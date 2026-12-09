@@ -689,7 +689,7 @@ function normalizarGrafico(grafico) {
           : "#,##0.##",
       width: 640,
       height: 380,
-      legend: seriesValidas.length > 1 ? "b" : false
+      legend: tipo === "pie" ? "r" : (seriesValidas.length > 1 ? "b" : false)
     });
   }
 
@@ -786,7 +786,11 @@ CAPACIDAD DE GRÁFICOS:
 - Todo gráfico debe incluir "unit" (unidad de medida: %, USD, millones de personas, etc.), "source" (fuente real de los datos tomada de la investigación, o "Elaboración propia con datos del usuario") y "context" (una frase que explique qué demuestra el gráfico).
 - Si el gráfico presenta estadísticas, los valores deben provenir de la información de apoyo o del usuario; prohibido inventarlos.
 - Prefiere siempre la fuente más reciente disponible en la investigación; descarta estudios con más de 5 años si existe uno más nuevo.
-- Verifica que la escala de los datos coincida con el título del gráfico: si el gráfico dice "mundial" o "global", prohibido usar datos de una sola empresa, país o muestra local como si fueran totales.
+- Utiliza gráficos circulares para proporciones y distribuciones de un total.
+- En gráficos pie todos los valores deben ser positivos y representar partes de un mismo total.
+- Usa entre 3 y 8 categorías en un pie; si hay más, agrupa las menores en "Otros".
+- Nunca uses pie para evolución temporal ni para comparar valores negativos: usa bar o line.
+- Si los valores no suman 100 pero representan partes de un total real, entrégalos tal cual; el gráfico calculará los porcentajes.
 - Si solo encuentras datos de una muestra o empresa, el título y el contexto del gráfico deben decirlo explícitamente (por ejemplo "Capacidad instalada de ACCIONA", no "mundial").
 - Cada gráfico debe tener un título descriptivo.
 - Cada categoría debe corresponder a un valor de datos.
@@ -812,7 +816,8 @@ REGLAS DE GENERACIÓN DE GRÁFICOS:
 - En gráficos bar ordena las categorías de mayor a menor cuando no exista un orden natural (como meses o años).
 - Usa como máximo 12 categorías por gráfico de barras; si hay más, agrupa las menores en "Otros".
 - Cada serie de un gráfico bar debe tener un nombre claro que incluya la unidad si aplica, por ejemplo "Población (millones)".
-- Si necesita mostrar proporciones, utiliza pie.
+- Si necesita mostrar proporciones de un total, utiliza pie con categorías claras y una sola serie.
+- En gráficos pie el título debe nombrar el total que se distribuye, por ejemplo "Distribución del gasto público 2024".
 - Si necesita mostrar cambios a través del tiempo, utiliza line.
 - Utiliza primero los datos proporcionados por el usuario.
 - Si faltan datos, utiliza información numérica verificable de la investigación disponible.
@@ -1261,6 +1266,147 @@ async function crearPDF(datos) {
       y -= size + 7;
     }
   }
+    // ===== GRÁFICOS CIRCULARES VECTORIALES (PARTE 2) =====
+  function dibujarGraficoCircularPDF(grafico) {
+    const n = normalizarGrafico(grafico);
+    if (!n || n.type !== "pie") return;
+
+    const categorias = n.categories;
+    const valores = n.seriesValidas[0].values;
+
+    // Un circular solo es válido con valores positivos
+    if (valores.some(v => v < 0)) return;
+    const total = valores.reduce((a, b) => a + b, 0);
+    if (total <= 0) return;
+
+    const paleta = [
+      rgb(0.32, 0.32, 0.36), rgb(0.72, 0.47, 0.26),
+      rgb(0.45, 0.55, 0.65), rgb(0.55, 0.65, 0.45),
+      rgb(0.65, 0.45, 0.55), rgb(0.40, 0.60, 0.60),
+      rgb(0.75, 0.60, 0.35), rgb(0.50, 0.50, 0.60)
+    ];
+
+    const radio = 95;
+    const altoZona = radio * 2 + 20;
+    const filasLeyenda = categorias.length;
+    const altoLeyenda = filasLeyenda * 15 + 6;
+    const altoTotal = 40 + altoZona + altoLeyenda + (n.context ? 30 : 0) + (n.source ? 16 : 0);
+
+    espacio(altoTotal + 10);
+    y -= 14;
+
+    // Título
+    pagina.drawText(normalizarTextoPDF(String(grafico.title || "Distribución")), {
+      x: margen, y, size: 12, font: negrita, color: rgb(0.15, 0.16, 0.2)
+    });
+    y -= 15;
+
+    // Subtítulo: unidad
+    if (n.unit) {
+      pagina.drawText(normalizarTextoPDF("Unidad: " + n.unit), {
+        x: margen, y, size: 8.5, font: normal, color: rgb(0.45, 0.45, 0.48)
+      });
+    }
+    y -= 14;
+
+    // Centro del círculo: a la izquierda; leyenda a la derecha
+    const cx = margen + radio + 10;
+    const cy = y - radio - 8;
+
+    // Sectores con arcos SVG (drawSvgPath invierte Y internamente)
+    let angulo = 0;
+    const fmtPct = p => (p >= 9.95 ? Math.round(p) : p.toFixed(1)) + "%";
+
+    valores.forEach((valor, i) => {
+      const fraccion = valor / total;
+      const barrido = fraccion * 360;
+      const inicio = angulo;
+      const fin = angulo + barrido;
+      angulo = fin;
+
+      const rad = g => (g * Math.PI) / 180;
+      // Ángulos desde las 12 en punto, sentido horario visual
+      const x1 = radio * Math.sin(rad(inicio));
+      const y1 = -radio * Math.cos(rad(inicio));
+      const x2 = radio * Math.sin(rad(fin));
+      const y2 = -radio * Math.cos(rad(fin));
+      const arcoGrande = barrido > 180 ? 1 : 0;
+
+      if (fraccion >= 0.999) {
+        // Una sola porción = círculo completo (drawEllipse no existe en page; uso 2 arcos)
+        pagina.drawSvgPath(
+          `M 0 ${-radio} A ${radio} ${radio} 0 1 1 0 ${radio} A ${radio} ${radio} 0 1 1 0 ${-radio} Z`,
+          { x: cx, y: cy, color: paleta[i % paleta.length], borderColor: rgb(1, 1, 1), borderWidth: 1 }
+        );
+      } else {
+        pagina.drawSvgPath(
+          `M 0 0 L ${x1.toFixed(3)} ${y1.toFixed(3)} A ${radio} ${radio} 0 ${arcoGrande} 1 ${x2.toFixed(3)} ${y2.toFixed(3)} Z`,
+          { x: cx, y: cy, color: paleta[i % paleta.length], borderColor: rgb(1, 1, 1), borderWidth: 1 }
+        );
+      }
+
+      // Etiqueta de porcentaje dentro de la porción (solo si cabe)
+      const pct = fraccion * 100;
+      if (pct >= 5) {
+        const medio = rad(inicio + barrido / 2);
+        const rEtiqueta = radio * 0.62;
+        const ex = cx + rEtiqueta * Math.sin(medio);
+        const ey = cy + rEtiqueta * Math.cos(medio);
+        const texto = fmtPct(pct);
+        pagina.drawText(texto, {
+          x: ex - negrita.widthOfTextAtSize(texto, 8.5) / 2,
+          y: ey - 3,
+          size: 8.5, font: negrita, color: rgb(1, 1, 1)
+        });
+      }
+    });
+
+    // Leyenda a la derecha: cuadro + categoría + valor + %
+    const xLeyenda = cx + radio + 28;
+    let yLeyenda = y - 12;
+
+    categorias.forEach((cat, i) => {
+      pagina.drawRectangle({
+        x: xLeyenda, y: yLeyenda - 1, width: 8, height: 8,
+        color: paleta[i % paleta.length]
+      });
+
+      const pct = fmtPct((valores[i] / total) * 100);
+      let etiqueta = normalizarTextoPDF(cat);
+      const anchoMax = ancho - margen - xLeyenda - 60;
+      while (etiqueta.length > 3 && normal.widthOfTextAtSize(etiqueta, 8.5) > anchoMax) {
+        etiqueta = etiqueta.slice(0, -2);
+      }
+      if (etiqueta !== normalizarTextoPDF(cat)) etiqueta += "…";
+
+      pagina.drawText(etiqueta, {
+        x: xLeyenda + 13, y: yLeyenda,
+        size: 8.5, font: normal, color: rgb(0.25, 0.25, 0.28)
+      });
+      pagina.drawText(pct, {
+        x: ancho - margen - normal.widthOfTextAtSize(pct, 8.5), y: yLeyenda,
+        size: 8.5, font: negrita, color: rgb(0.3, 0.3, 0.33)
+      });
+      yLeyenda -= 15;
+    });
+
+    y = cy - radio - 14;
+
+    // Contexto
+    if (n.context) {
+      escribir(n.context, { size: 9 });
+    }
+
+    // Fuente
+    if (n.source) {
+      pagina.drawText(normalizarTextoPDF("Fuente: " + n.source).slice(0, 130), {
+        x: margen, y: y - 4, size: 7.5, font: normal, color: rgb(0.5, 0.5, 0.53)
+      });
+      y -= 14;
+    }
+
+    y -= 10;
+  }
   // ===== GRÁFICOS DE BARRAS VECTORIALES (PARTE 1) =====
   function dibujarGraficoBarrasPDF(grafico) {
     const n = normalizarGrafico(grafico);
@@ -1604,8 +1750,9 @@ nuevaPagina();
       escribir("- " + elemento, { x: margen + 10 });
     }
 
-    for (const grafico of (seccion.charts || [])) {
+      for (const grafico of (seccion.charts || [])) {
       dibujarGraficoBarrasPDF(grafico);
+      dibujarGraficoCircularPDF(grafico);
     }
 
     y -= 12;
@@ -2509,7 +2656,7 @@ const fuenteAdaptativa = Math.max(
                showLegend: seriesValidas.length > 1,
         legendPos: "b",
         legendFontSize: 10,
-        showValue: tipo === "pie",
+        showValue: false,
         showCategoryName: false,
         chartColors: ["52525B", "A1A1AA", "71717A", "D4D4D8", "3F3F46"],
         showBorder: false,
@@ -2550,12 +2697,25 @@ const fuenteAdaptativa = Math.max(
         }
       }
 
-      if (tipo === "line") {
+            if (tipo === "line") {
         opciones.lineSize = 2;
         opciones.lineDataSymbol = "circle";
         opciones.lineDataSymbolSize = 6;
       }
 
+      if (tipo === "pie") {
+        opciones.showLegend = true;
+        opciones.legendPos = "r";
+        opciones.legendFontSize = 11;
+        opciones.dataLabelPosition = "bestFit";
+        opciones.dataLabelFontSize = 11;
+        opciones.dataLabelFontBold = true;
+        opciones.dataLabelColor = "FFFFFF";
+        opciones.dataLabelFormatCode = "0.0%";
+        opciones.chartColors = ["52525B", "B77942", "738CA6", "8CA673", "A6738C", "669999", "BF9959", "808099"];
+        opciones.holeSize = 0;
+        opciones.firstSliceAng = 0;
+      }
       diapositivaGrafico.addChart(
   tiposGrafico[tipo],
   datosGrafico,
