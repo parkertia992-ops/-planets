@@ -45,7 +45,7 @@
   grid-template-columns: 150px minmax(190px, 1fr) minmax(240px, 1.2fr);
   align-items: center;
   justify-items: center;
-  gap: clamp(18px, 4vw, 58px);
+  gap: 0;
   transform: translateY(12px);
   opacity: 0;
   transition: opacity 700ms ease, transform 700ms ease;
