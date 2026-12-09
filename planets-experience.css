@@ -120,3 +120,6 @@ body.planets-experience-active .input-bar {
 #planetsExperience[hidden] {
   display: none !important;
 }
+body.planets-experience-active #bienvenida {
+  display: none !important;
+}
