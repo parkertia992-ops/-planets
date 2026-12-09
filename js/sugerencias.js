@@ -48,25 +48,14 @@
     chequearVisibilidad();
   }
 
-  // Escritorio: mostrar chips solamente cuando la barra haya bajado.
-  // Móvil: conservar la visibilidad anterior.
-function chequearVisibilidad() {
-    if (!barraSug) return;
+  function chequearVisibilidad() {
+  if (!barraSug) return;
 
-    const esEscritorio = window.matchMedia("(min-width: 769px)").matches;
-    const hayBienvenida = !!document.getElementById("bienvenida");
-    const chatIniciado = document.body.classList.contains("chat-iniciado");
+  const chatIniciado = document.body.classList.contains("chat-iniciado");
+  const experienciaInicial = document.body.classList.contains("planets-experience-active");
 
-    if (esEscritorio) {
-      // Las sugerencias solo existen durante la bienvenida.
-      barraSug.style.display =
-        (hayBienvenida && !chatIniciado) ? "flex" : "none";
-
-      return;
-    }
-
-    // Móvil: conservar el comportamiento original.
-    barraSug.style.display = hayBienvenida ? "" : "none";
+  barraSug.style.display =
+    (!experienciaInicial && chatIniciado) ? "flex" : "none";
 }
   async function cargar(planetaClave) {
     const clave = "sug_" + planetaClave;
