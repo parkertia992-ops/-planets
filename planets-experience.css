@@ -47,6 +47,10 @@
   resize: vertical;
   border: 0;
   outline: none;
+   resize: none;
+overflow-y: auto;
+min-height: 48px;
+max-height: 220px;
   background: transparent;
   color: #18181b;
   font: inherit;
