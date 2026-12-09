@@ -99,11 +99,52 @@
 </div>
 
   <!-- Mensajes -->
- <main id="chat">
+<main id="chat">
+
   <div id="bienvenida" class="bienvenida no-seleccionar">
     <img src="img/logo.png" alt="" class="bienvenida-logo no-seleccionar" draggable="false" oncontextmenu="return false;" ondragstart="return false;">
     <h1 id="saludoHora" class="bienvenida-titulo no-seleccionar">Bienvenido</h1>
   </div>
+
+  <!-- NUEVA EXPERIENCIA INICIAL -->
+  <section class="planets-experience" id="planetsExperience">
+
+    <div class="planets-experience__content">
+
+      <div class="planets-experience__composer">
+
+        <textarea
+          class="planets-experience__input"
+          id="planetsExperienceInput"
+          placeholder="¿Qué quieres hacer hoy?"
+          rows="2"
+        ></textarea>
+
+        <div class="planets-experience__actions">
+
+          <div class="planets-experience__tools">
+            <button
+              class="planets-experience__button"
+              id="planetsExperienceAttach"
+              type="button"
+              aria-label="Adjuntar archivo"
+            >+</button>
+          </div>
+
+          <button
+            class="planets-experience__button planets-experience__send"
+            id="planetsExperienceSend"
+            type="button"
+          >Enviar</button>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </section>
+
 </main>
 
   <!-- Barra abajo -->
