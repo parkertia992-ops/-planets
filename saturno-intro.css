@@ -80,49 +80,36 @@
 
 .saturno-intro-planeta {
   position: relative;
-
-  width: 62px;
-  height: 62px;
-
+  width: 78px;
+  height: 78px;
   justify-self: center;
   border-radius: 50%;
-
   opacity: 0;
   transform: scale(.24);
 
   background:
-    radial-gradient(
-      ellipse at 32% 24%,
-      rgba(255,250,225,.96) 0 3%,
-      transparent 18%
+    repeating-linear-gradient(
+      0deg,
+      rgba(119,83,48,.19) 0 3px,
+      rgba(255,235,198,.15) 3px 7px,
+      transparent 7px 11px
     ),
     radial-gradient(
-      ellipse at 67% 67%,
-      rgba(112,78,47,.34) 0 5%,
-      transparent 19%
-    ),
-    radial-gradient(
-      ellipse at 36% 72%,
-      rgba(133,96,59,.26) 0 4%,
-      transparent 15%
-    ),
-    radial-gradient(
-      circle at 34% 29%,
-      #fff0ce 0%,
-      #e4c99b 43%,
-      #c5a477 72%,
-      #8e704e 100%
+      circle at 32% 25%,
+      #fff3d6 0%,
+      #ead3aa 30%,
+      #c5a477 68%,
+      #72583c 100%
     );
 
   box-shadow:
-    inset -10px -8px 17px rgba(65,43,25,.43),
-    inset 5px 4px 12px rgba(255,249,224,.82),
-    0 0 0 rgba(235,204,157,0);
+    inset -11px -8px 16px rgba(65,43,25,.42),
+    inset 5px 4px 12px rgba(255,249,224,.65);
 
   transition:
-    opacity 650ms ease,
-    transform 1050ms cubic-bezier(.16,.82,.2,1),
-    box-shadow 950ms ease;
+    opacity 700ms ease,
+    transform 1100ms cubic-bezier(.16,.82,.2,1),
+    box-shadow 900ms ease;
 }
 
 #saturnoIntro.planeta-visible .saturno-intro-planeta {
@@ -154,7 +141,7 @@
 
   transform:
     translate(-50%,-50%)
-    rotate(-18deg)
+    rotate(0deg)
     scale(.12);
 
   border: 5px solid #ff382b;
@@ -263,6 +250,33 @@
   transform: translateX(0);
 }
 
+.saturno-intro-nombre {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.saturno-intro-nombre span {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(15px);
+  transition:
+    opacity 400ms ease,
+    transform 450ms ease;
+}
+
+#saturnoIntro.composicion .saturno-intro-nombre span {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+#saturnoIntro.composicion .saturno-intro-nombre span:nth-child(1) { transition-delay: .10s; }
+#saturnoIntro.composicion .saturno-intro-nombre span:nth-child(2) { transition-delay: .19s; }
+#saturnoIntro.composicion .saturno-intro-nombre span:nth-child(3) { transition-delay: .28s; }
+#saturnoIntro.composicion .saturno-intro-nombre span:nth-child(4) { transition-delay: .37s; }
+#saturnoIntro.composicion .saturno-intro-nombre span:nth-child(5) { transition-delay: .46s; }
+#saturnoIntro.composicion .saturno-intro-nombre span:nth-child(6) { transition-delay: .55s; }
+#saturnoIntro.composicion .saturno-intro-nombre span:nth-child(7) { transition-delay: .64s; }
 /* SATURNO SE RETIRA */
 
 #saturnoIntro.reemplazando .saturno-intro-planeta {
@@ -272,21 +286,19 @@
 
 #saturnoIntro.reemplazando .saturno-intro-nombre {
   opacity: 0;
-  transform: translateX(100px);
-
-  clip-path: inset(0 0 0 100%);
+  transform: translateX(45px);
+  clip-path: inset(0 100% 0 0);
 
   transition:
-    opacity 900ms ease,
-    transform 1050ms cubic-bezier(.65,0,.25,1),
-    clip-path 1050ms cubic-bezier(.65,0,.25,1);
+    opacity 1100ms ease,
+    transform 1100ms ease,
+    clip-path 1300ms cubic-bezier(.65,0,.25,1);
 }
-
 /* BIENVENIDA ORIGINAL DE PLANETS */
 
 .saturno-intro-bienvenida {
   position: absolute;
-
+clip-path: inset(0 0 0 100%);
   left: 50%;
   top: 50%;
 
@@ -317,6 +329,7 @@
 #saturnoIntro.saludo-visible .saturno-intro-bienvenida {
   opacity: 1;
   transform: translate(-50%, -50%);
+  clip-path: inset(0 0 0 0);
 }
 
 /* DESAPARICIÓN DE LA PANTALLA OSCURA */
