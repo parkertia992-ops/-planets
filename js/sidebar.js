@@ -194,6 +194,7 @@ if (typeof restaurarTarjetasTextoLargo === "function") {
 // pero nunca muestra las sugerencias de una bienvenida nueva.
 document.body.classList.add("chat-iniciado");
 document.body.classList.remove("chat-con-sugerencias");
+    window.PlanetsExperience?.mostrarConversacion();
 
   const bienvenida = document.getElementById("bienvenida");
   if (bienvenida) bienvenida.remove();
@@ -277,6 +278,7 @@ function nuevaConversacion() {
   restaurarTarjetasTextoLargo([]);
 }
   if (typeof mostrarBienvenida === "function") mostrarBienvenida();
+  window.PlanetsExperience?.mostrarInicio();
   pintarSidebar();
 }
 
