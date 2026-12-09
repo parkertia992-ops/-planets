@@ -1,4 +1,3 @@
-
 (function () {
   "use strict";
 
@@ -9,78 +8,87 @@
       if (this.initialized) return;
 
       const root = document.getElementById("planetsExperience");
-
       if (!root) return;
 
+      const composer = root.querySelector(".planets-experience__composer");
       const input = root.querySelector("#planetsExperienceInput");
       const sendButton = root.querySelector("#planetsExperienceSend");
       const attachButton = root.querySelector("#planetsExperienceAttach");
       const planetsButton = root.querySelector("#planetsExperiencePlanets");
       const micButton = root.querySelector("#planetsExperienceMic");
+
+      if (!composer || !input || !sendButton || !attachButton || !planetsButton || !micButton) return;
+
       document.body.classList.add("planets-experience-active");
 
-if (!input || !sendButton || !attachButton || !planetsButton || !micButton) return;
+      const originalInput = document.getElementById("userInput");
+      const originalSendButton = document.getElementById("sendBtn");
 
-      sendButton.addEventListener("click", () => {
-        attachButton.addEventListener("click", () => {
-  const originalAttachButton = document.getElementById("plusBtn");
+      const moverElementos = () => {
+        const elementos = [
+          document.getElementById("sugerenciasBar"),
+          document.getElementById("quickBar"),
+          document.getElementById("chipsAdjuntos")
+        ];
 
-  if (originalAttachButton) {
-    originalAttachButton.click();
-  }
-});
-        planetsButton.addEventListener("click", () => {
-  const originalPlanetsButton = document.getElementById("menuBtn");
+        elementos.forEach(elemento => {
+          if (elemento && elemento.parentElement !== composer) {
+            composer.insertBefore(elemento, input);
+          }
+        });
+      };
 
-  if (originalPlanetsButton) {
-    originalPlanetsButton.click();
-  }
-});
-        micButton.addEventListener("click", () => {
-  const originalMicButton = document.getElementById("micBtn");
+      moverElementos();
 
-  if (originalMicButton) {
-    originalMicButton.click();
-  }
-});
+      const observer = new MutationObserver(moverElementos);
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true
+      });
+
+      attachButton.addEventListener("click", () => {
+        document.getElementById("plusBtn")?.click();
+      });
+
+      planetsButton.addEventListener("click", () => {
+        document.getElementById("menuBtn")?.click();
+      });
+
+      micButton.addEventListener("click", () => {
+        document.getElementById("micBtn")?.click();
+      });
+
+      const enviarMensaje = () => {
         const message = input.value.trim();
 
-        if (!message) return;
+        if (!message || !originalInput || !originalSendButton) return;
 
-        const originalInput = document.getElementById("userInput");
-        const originalSendButton = document.getElementById("sendBtn");
+        originalInput.value = message;
+        input.value = "";
 
-        if (!originalInput || !originalSendButton) {
-          console.error("No se encontró la barra original.");
-          return;
-        }
+        root.hidden = true;
+        document.body.classList.remove("planets-experience-active");
 
-      
-        // Ocultar inmediatamente la experiencia inicial.
-root.hidden = true;
-document.body.classList.remove("planets-experience-active");
+        observer.disconnect();
 
-// Pasar el mensaje a la barra original.
-originalInput.value = message;
-input.value = "";
+        originalSendButton.click();
+      };
 
-originalSendButton.click();
-      });
+      sendButton.addEventListener("click", enviarMensaje);
 
-      input.addEventListener("keydown", (event) => {
+      input.addEventListener("keydown", event => {
         if (event.key === "Enter" && !event.shiftKey) {
           event.preventDefault();
-          sendButton.click();
+          enviarMensaje();
         }
       });
+
       input.addEventListener("input", () => {
-  input.style.height = "auto";
-  input.style.height = `${input.scrollHeight}px`;
-});
+        input.style.height = "auto";
+        input.style.height = `${Math.min(input.scrollHeight, 220)}px`;
+      });
 
       this.initialized = true;
-
-      console.log("[Planets Experience] Inicializado");
     }
   };
 
