@@ -15,9 +15,10 @@
       const input = root.querySelector("#planetsExperienceInput");
       const sendButton = root.querySelector("#planetsExperienceSend");
       const attachButton = root.querySelector("#planetsExperienceAttach");
+      const planetsButton = root.querySelector("#planetsExperiencePlanets");
       document.body.classList.add("planets-experience-active");
 
-if (!input || !sendButton || !attachButton) return;
+if (!input || !sendButton || !attachButton || !planetsButton) return;
 
       sendButton.addEventListener("click", () => {
         attachButton.addEventListener("click", () => {
@@ -25,6 +26,13 @@ if (!input || !sendButton || !attachButton) return;
 
   if (originalAttachButton) {
     originalAttachButton.click();
+  }
+});
+        planetsButton.addEventListener("click", () => {
+  const originalPlanetsButton = document.getElementById("menuBtn");
+
+  if (originalPlanetsButton) {
+    originalPlanetsButton.click();
   }
 });
         const message = input.value.trim();
