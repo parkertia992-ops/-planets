@@ -6,34 +6,20 @@
   const esperar = ms =>
     new Promise(resolve => setTimeout(resolve, ms));
 
-  async function obtenerBienvenida() {
-    try {
-      const { data: { session } } = await db.auth.getSession();
+  function obtenerSaludoPlanets() {
+    const saludo = document
+      .getElementById("saludoHora")
+      ?.textContent?.trim();
 
-      if (!session?.access_token) {
-        throw new Error("Sesión no disponible");
-      }
+    if (saludo) return saludo;
 
-      const respuesta = await fetch("/api/saturno-bienvenida", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          accessToken: session.access_token
-        })
-      });
+    const hora = new Date().getHours();
 
-      if (!respuesta.ok) {
-        throw new Error("No se pudo generar la bienvenida");
-      }
+    if (hora >= 5 && hora < 12) return "Buenos días";
+    if (hora >= 12 && hora < 19) return "Buenas tardes";
+    if (hora >= 19 && hora < 23) return "Buenas noches";
 
-      const datos = await respuesta.json();
-      return String(datos.mensaje || "").trim();
-
-    } catch (error) {
-      console.warn("Bienvenida de Saturno:", error);
-
-      return "Aquí el código cobra vida. Puedo ayudarte a programar, construir proyectos y resolver problemas técnicos.";
-    }
+    return "Madrugada";
   }
 
   async function iniciar() {
@@ -43,6 +29,8 @@
 
     ejecutando = true;
     ultimaEntrada = ahora;
+
+    const saludo = obtenerSaludoPlanets();
 
     document.getElementById("saturnoIntro")?.remove();
 
@@ -55,104 +43,89 @@
       <div class="saturno-intro-escena">
 
         <div class="saturno-intro-planeta">
-          <span class="saturno-intro-anillo"></span>
+          <span class="saturno-intro-anillos"></span>
         </div>
 
         <div class="saturno-intro-nombre">
-          <span>S</span><span>A</span><span>T</span>
-          <span>U</span><span>R</span><span>N</span><span>O</span>
-        </div>
-
-        <div class="saturno-intro-mensaje">
-          <strong>PLANETA DE PROGRAMACIÓN</strong>
-          <div class="saturno-intro-cuerpo"></div>
+          SATURNO
         </div>
 
       </div>
 
-      <div class="saturno-intro-cortina"></div>
+      <div class="saturno-intro-bienvenida"></div>
     `;
+
+    overlay.querySelector(
+      ".saturno-intro-bienvenida"
+    ).textContent = saludo;
 
     document.body.appendChild(overlay);
 
-    const cuerpo = overlay.querySelector(".saturno-intro-cuerpo");
-    const letras = [
-      ...overlay.querySelectorAll(".saturno-intro-nombre span")
-    ];
+    try {
+      // 1. OSCURECIMIENTO.
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          overlay.classList.add("activo");
+        });
+      });
 
-    const bienvenida = obtenerBienvenida();
+      await esperar(950);
 
-    requestAnimationFrame(() => {
-      overlay.classList.add("activo");
-    });
+      // 2. APARICIÓN DEL PLANETA SIN ANILLOS.
+      overlay.classList.add("planeta-visible");
 
-    // Oscurecimiento de entrada.
-    await esperar(350);
+      await esperar(1150);
 
-    // Aparición de la esfera beige.
-    overlay.classList.add("planeta-visible");
+      // 3. ILUMINACIÓN BEIGE.
+      overlay.classList.add("planeta-iluminado");
 
-    await esperar(750);
+      await esperar(850);
 
-    // Iluminación de la superficie.
-    overlay.classList.add("planeta-brilla");
+      // 4. APARICIÓN DE LOS ANILLOS.
+      overlay.classList.add(
+        "anillos-visible",
+        "anillos-impacto",
+        "anillos-luz"
+      );
 
-    await esperar(350);
+      await esperar(900);
 
-    // Aparición explosiva de los anillos.
-    overlay.classList.add(
-      "anillos",
-      "impacto",
-      "resplandor"
-    );
+      // EL DESTELLO SE CALMA.
+      overlay.classList.remove("anillos-impacto");
+      overlay.classList.add("anillos-calma");
 
-    await esperar(650);
+      await esperar(900);
 
-    // El resplandor se calma.
-    overlay.classList.remove("impacto");
-    overlay.classList.add("calma");
+      // 5. COMPOSICIÓN PLANETA + SATURNO.
+      overlay.classList.add("composicion");
 
-    await esperar(300);
+      await esperar(2300);
 
-    // Se forma la composición final.
-    overlay.classList.add(
-      "composicion",
-      "planeta-lateral"
-    );
+      // 6. SATURNO SE RETIRA PARA DAR PASO AL SALUDO.
+      overlay.classList.add("reemplazando");
 
-    // El nombre aparece letra por letra.
-    for (const letra of letras) {
-      letra.classList.add("visible");
-      await esperar(65);
+      await esperar(650);
+
+      overlay.classList.add("saludo-visible");
+
+      await esperar(1750);
+
+      // 7. DESAPARECE LA PANTALLA OSCURA.
+      overlay.classList.add("salida");
+
+      await esperar(1350);
+
+      overlay.remove();
+
+    } catch (error) {
+      console.error("Entrada de Saturno:", error);
+      overlay.remove();
+
+    } finally {
+      ejecutando = false;
     }
-
-    // Mensaje generado por DeepSeek.
-    const texto = await bienvenida;
-
-    cuerpo.textContent = texto ||
-      "Aquí el código cobra vida. Construyamos algo extraordinario.";
-
-    await esperar(100);
-
-    overlay.querySelector(
-      ".saturno-intro-mensaje"
-    ).classList.add("visible");
-
-    // Mantener la composición visible.
-    await esperar(2900);
-
-    // La cortina consume la escena.
-    overlay.classList.add("cerrar");
-
-    await esperar(680);
-
-    overlay.classList.add("salir");
-
-    await esperar(380);
-
-    overlay.remove();
-    ejecutando = false;
   }
 
   window.saturnoIntro = { iniciar };
+
 })();
