@@ -1,3 +1,4 @@
+
 (function () {
   "use strict";
 
@@ -7,32 +8,49 @@
     init() {
       if (this.initialized) return;
 
-      this.initialized = true;
-
       const root = document.getElementById("planetsExperience");
 
-if (!root) {
-  this.initialized = false;
-  return;
-}
+      if (!root) return;
 
-const input = root.querySelector("#planetsExperienceInput");
-const sendButton = root.querySelector("#planetsExperienceSend");
+      const input = root.querySelector("#planetsExperienceInput");
+      const sendButton = root.querySelector("#planetsExperienceSend");
 
-sendButton.addEventListener("click", () => {
-  const message = input.value.trim();
+      if (!input || !sendButton) return;
 
-  if (!message) return;
+      sendButton.addEventListener("click", () => {
+        const message = input.value.trim();
 
-  if (typeof window.sendMessage === "function") {
-    input.value = message;
-    window.sendMessage();
-  } else {
-    console.error("[Planets Experience] No se encontró sendMessage.");
-  }
-});
+        if (!message) return;
 
-console.log("[Planets Experience] Inicializado");
+        const originalInput = document.getElementById("userInput");
+        const originalSendButton = document.getElementById("sendBtn");
+
+        if (!originalInput || !originalSendButton) {
+          console.error("No se encontró la barra original.");
+          return;
+        }
+
+        if (typeof window.sendMessage !== "function") {
+          console.error("El envío original no está disponible.");
+          return;
+        }
+
+        originalInput.value = message;
+        input.value = "";
+
+        originalSendButton.click();
+      });
+
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.shiftKey) {
+          event.preventDefault();
+          sendButton.click();
+        }
+      });
+
+      this.initialized = true;
+
+      console.log("[Planets Experience] Inicializado");
     }
   };
 
