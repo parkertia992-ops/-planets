@@ -28,7 +28,9 @@ function actualizarColorBarra() {
 
 // ═══════ BIENVENIDA ROTATIVA POR HORA (SIN EMOJIS) ═══════
 function obtenerNombreUsuario() {
-  const usuario = usuarioActual;
+  const usuario = typeof usuarioActual !== "undefined"
+    ? usuarioActual
+    : null;
 
   if (!usuario) return "";
 
