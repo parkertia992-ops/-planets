@@ -8,11 +8,11 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: rgba(5, 5, 7, .94);
+  background: #050506;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 380ms ease;
   isolation: isolate;
+  transition: opacity 650ms cubic-bezier(.22,.7,.18,1);
 }
 
 #saturnoIntro.activo {
@@ -20,84 +20,109 @@
   pointer-events: auto;
 }
 
+/* ILUMINACIÓN AMBIENTAL */
+
 #saturnoIntro::before {
   content: "";
   position: absolute;
-  inset: -20%;
+  inset: -25%;
   z-index: -1;
   opacity: 0;
-  background: radial-gradient(
-    ellipse at center,
-    rgba(164, 43, 35, .19),
-    transparent 53%
-  );
-  transition: opacity 900ms ease;
+
+  background:
+    radial-gradient(
+      ellipse at 48% 50%,
+      rgba(255,83,38,.19),
+      transparent 33%
+    ),
+    radial-gradient(
+      ellipse at 50% 50%,
+      rgba(231,190,137,.09),
+      transparent 58%
+    );
+
+  transition: opacity 1100ms ease;
 }
 
-#saturnoIntro.resplandor::before {
+#saturnoIntro.anillos-luz::before {
   opacity: 1;
 }
 
+/* ESCENA CENTRAL */
+
 .saturno-intro-escena {
-  width: min(1040px, 92vw);
+  position: relative;
+  width: min(980px, 90vw);
   min-height: 260px;
+
   display: grid;
-  grid-template-columns: 150px minmax(190px, 1fr) minmax(240px, 1.2fr);
+  grid-template-columns: 110px auto;
+
   align-items: center;
-  justify-items: center;
-  gap: 0;
-  transform: translateY(12px);
+  justify-content: center;
+
+  column-gap: clamp(28px, 5vw, 72px);
+
   opacity: 0;
-  transition: opacity 700ms ease, transform 700ms ease;
+  transform: scale(.97);
+
+  transition:
+    opacity 850ms ease,
+    transform 1000ms cubic-bezier(.16,.8,.2,1);
 }
 
 #saturnoIntro.composicion .saturno-intro-escena {
   opacity: 1;
-  transform: translateY(0);
+  transform: scale(1);
 }
 
-/* PLANETA */
+/* PLANETA BEIGE */
 
 .saturno-intro-planeta {
   position: relative;
-  width: 58px;
-  height: 58px;
+
+  width: 62px;
+  height: 62px;
+
+  justify-self: center;
   border-radius: 50%;
+
   opacity: 0;
-  transform: scale(.18);
+  transform: scale(.24);
 
   background:
     radial-gradient(
-      ellipse at 31% 27%,
-      rgba(255,255,231,.95) 0 3%,
-      transparent 17%
+      ellipse at 32% 24%,
+      rgba(255,250,225,.96) 0 3%,
+      transparent 18%
     ),
     radial-gradient(
-      ellipse at 68% 66%,
-      rgba(118,88,57,.38) 0 5%,
-      transparent 17%
+      ellipse at 67% 67%,
+      rgba(112,78,47,.34) 0 5%,
+      transparent 19%
     ),
     radial-gradient(
-      ellipse at 38% 70%,
-      rgba(124,91,59,.3) 0 4%,
-      transparent 13%
+      ellipse at 36% 72%,
+      rgba(133,96,59,.26) 0 4%,
+      transparent 15%
     ),
     radial-gradient(
-      circle at 35% 30%,
-      #f5e0b5,
-      #d9bd8d 48%,
-      #a98a61
+      circle at 34% 29%,
+      #fff0ce 0%,
+      #e4c99b 43%,
+      #c5a477 72%,
+      #8e704e 100%
     );
 
   box-shadow:
-    0 0 18px rgba(235,205,155,.4),
-    inset -9px -7px 14px rgba(70,48,30,.42),
-    inset 5px 4px 10px rgba(255,244,213,.72);
+    inset -10px -8px 17px rgba(65,43,25,.43),
+    inset 5px 4px 12px rgba(255,249,224,.82),
+    0 0 0 rgba(235,204,157,0);
 
   transition:
-    transform 950ms cubic-bezier(.16,.8,.25,1),
-    opacity 500ms ease,
-    box-shadow 800ms ease;
+    opacity 650ms ease,
+    transform 1050ms cubic-bezier(.16,.82,.2,1),
+    box-shadow 950ms ease;
 }
 
 #saturnoIntro.planeta-visible .saturno-intro-planeta {
@@ -105,194 +130,240 @@
   transform: scale(1);
 }
 
-#saturnoIntro.planeta-brilla .saturno-intro-planeta {
+#saturnoIntro.planeta-iluminado .saturno-intro-planeta {
   box-shadow:
-    0 0 24px 5px rgba(242,211,160,.42),
-    0 0 62px rgba(231,193,133,.3),
-    inset -9px -7px 14px rgba(70,48,30,.36),
-    inset 5px 4px 10px rgba(255,244,213,.82);
+    inset -10px -8px 17px rgba(65,43,25,.34),
+    inset 5px 4px 12px rgba(255,249,224,.92),
+    0 0 22px 5px rgba(239,207,157,.48),
+    0 0 66px 13px rgba(226,190,135,.22);
 }
 
-/* ANILLOS ROJOS */
+/* ANILLOS ROJOS Y NARANJAS */
 
-.saturno-intro-anillo {
+.saturno-intro-anillos {
   position: absolute;
+
   left: 50%;
   top: 50%;
-  width: 154px;
-  height: 49px;
-  border: 4px solid rgba(255,47,38,.95);
+
+  width: 158px;
+  height: 55px;
+
   border-radius: 50%;
-  border-left-color: rgba(255,91,65,.9);
-  border-right-color: rgba(255,30,25,.95);
-
-  transform:
-    translate(-50%,-50%)
-    rotate(-19deg)
-    scale(.18);
-
   opacity: 0;
 
-  filter:
-    drop-shadow(0 0 5px #ff352d)
-    drop-shadow(0 0 15px rgba(255,44,34,.9));
-
-  transition:
-    transform 850ms cubic-bezier(.12,.75,.2,1),
-    opacity 350ms ease;
-}
-
-.saturno-intro-anillo::after {
-  content: "";
-  position: absolute;
-  inset: 7px 2px;
-  border: 2px solid rgba(255,171,130,.72);
-  border-radius: 50%;
-}
-
-#saturnoIntro.anillos .saturno-intro-anillo {
-  opacity: 1;
   transform:
     translate(-50%,-50%)
-    rotate(-19deg)
+    rotate(-18deg)
+    scale(.12);
+
+  border: 5px solid #ff382b;
+  border-left-color: #ff8a32;
+  border-right-color: #ff2d24;
+
+  box-shadow:
+    0 0 7px #ff3c2e,
+    0 0 20px rgba(255,63,39,.95),
+    0 0 42px rgba(255,91,35,.55);
+
+  transition:
+    opacity 420ms ease,
+    transform 1050ms cubic-bezier(.12,.78,.18,1),
+    filter 700ms ease;
+}
+
+.saturno-intro-anillos::before {
+  content: "";
+
+  position: absolute;
+  inset: 7px -3px;
+
+  border: 3px solid rgba(255,151,65,.92);
+  border-left-color: rgba(255,76,40,.35);
+  border-right-color: rgba(255,190,91,.95);
+
+  border-radius: 50%;
+
+  filter:
+    drop-shadow(0 0 8px rgba(255,119,43,.95));
+}
+
+.saturno-intro-anillos::after {
+  content: "";
+
+  position: absolute;
+  inset: 15px 8px;
+
+  border-top: 2px solid rgba(255,221,154,.85);
+  border-radius: 50%;
+
+  filter: drop-shadow(0 0 7px #ff8a38);
+}
+
+#saturnoIntro.anillos-visible .saturno-intro-anillos {
+  opacity: 1;
+
+  transform:
+    translate(-50%,-50%)
+    rotate(-18deg)
     scale(1);
 }
 
-#saturnoIntro.impacto .saturno-intro-anillo {
+/* DESTELLO INICIAL */
+
+#saturnoIntro.anillos-impacto .saturno-intro-anillos {
   filter:
-    drop-shadow(0 0 9px #ff4b38)
-    drop-shadow(0 0 28px rgba(255,47,35,1))
-    drop-shadow(0 0 55px rgba(255,47,35,.65));
+    brightness(1.55)
+    saturate(1.35)
+    drop-shadow(0 0 12px #ff4a2d)
+    drop-shadow(0 0 30px rgba(255,74,35,.95))
+    drop-shadow(0 0 58px rgba(255,111,42,.75));
 }
 
-#saturnoIntro.calma .saturno-intro-anillo {
+/* RESPLANDOR ESTABLE */
+
+#saturnoIntro.anillos-calma .saturno-intro-anillos {
   filter:
-    drop-shadow(0 0 5px #e94b3e)
-    drop-shadow(0 0 14px rgba(255,47,35,.55));
+    brightness(1.08)
+    drop-shadow(0 0 7px #ff4933)
+    drop-shadow(0 0 18px rgba(255,92,43,.6));
 }
 
-/* NOMBRE: TIPOGRAFÍA PERSONALIZABLE */
+/* PALABRA SATURNO */
 
 .saturno-intro-nombre {
-  min-width: 0;
-  color: #f1d7ad;
+  color: #f0d7b0;
 
-  /* Sustituye TIPOGRAFIA_SATURNO por la fuente que elijas. */
-  font-family: "TIPOGRAFIA_SATURNO", "Space Grotesk", sans-serif;
+  font-family:
+    "Space Grotesk",
+    "Inter",
+    sans-serif;
 
-  font-size: clamp(34px, 6vw, 72px);
-  font-weight: 600;
-  letter-spacing: .16em;
+  font-size: clamp(48px, 7.4vw, 88px);
+  font-weight: 500;
+
+  letter-spacing: .035em;
   line-height: 1;
-  text-shadow:
-    0 0 9px rgba(239,196,143,.65),
-    0 0 25px rgba(255,67,48,.45);
   white-space: nowrap;
-}
 
-.saturno-intro-nombre span {
-  display: inline-block;
   opacity: 0;
-  transform: translateY(12px);
-  transition: opacity 180ms ease, transform 220ms ease;
+  transform: translateX(24px);
+
+  text-shadow:
+    0 0 12px rgba(245,210,163,.32),
+    0 0 34px rgba(255,74,44,.24);
+
+  transition:
+    opacity 850ms ease,
+    transform 950ms cubic-bezier(.16,.8,.2,1);
 }
 
-.saturno-intro-nombre span.visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* MENSAJE DE DEEPSEEK */
-
-.saturno-intro-mensaje {
-  width: 100%;
-  max-width: 370px;
-  min-height: 110px;
-  color: rgba(250,245,237,.92);
-  opacity: 0;
-  transform: translateX(22px);
-  transition: opacity 650ms ease, transform 650ms ease;
-  font-family: "Inter", sans-serif;
-  font-size: clamp(14px, 1.5vw, 17px);
-  line-height: 1.75;
-  text-align: left;
-}
-
-.saturno-intro-mensaje.visible {
+#saturnoIntro.composicion .saturno-intro-nombre {
   opacity: 1;
   transform: translateX(0);
 }
 
-.saturno-intro-mensaje strong {
-  display: block;
-  margin-bottom: 9px;
-  color: #e8c99d;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: .22em;
-  text-transform: uppercase;
-}
+/* SATURNO SE RETIRA */
 
-/* TRANSICIÓN FINAL */
-
-.saturno-intro-cortina {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  background: #080809;
-  transform: scaleY(0);
-  transform-origin: bottom;
-}
-
-#saturnoIntro.cerrar .saturno-intro-cortina {
-  transform: scaleY(1);
-  transition: transform 650ms cubic-bezier(.75,0,.2,1);
-}
-
-#saturnoIntro.salir {
+#saturnoIntro.reemplazando .saturno-intro-planeta {
   opacity: 0;
-  transition: opacity 350ms ease 250ms;
+  transform: translate(72px, 0) scale(.58);
+}
+
+#saturnoIntro.reemplazando .saturno-intro-nombre {
+  opacity: 0;
+  transform: translateX(100px);
+
+  clip-path: inset(0 0 0 100%);
+
+  transition:
+    opacity 900ms ease,
+    transform 1050ms cubic-bezier(.65,0,.25,1),
+    clip-path 1050ms cubic-bezier(.65,0,.25,1);
+}
+
+/* BIENVENIDA ORIGINAL DE PLANETS */
+
+.saturno-intro-bienvenida {
+  position: absolute;
+
+  left: 50%;
+  top: 50%;
+
+  width: min(90vw, 760px);
+
+  color: #f4f0e9;
+
+  font-family: "Inter", sans-serif;
+  font-size: clamp(34px, 5.8vw, 66px);
+  font-weight: 500;
+
+  letter-spacing: -.045em;
+  text-align: center;
+
+  opacity: 0;
+
+  transform:
+    translate(-50%, calc(-50% + 20px));
+
+  text-shadow:
+    0 0 30px rgba(238,205,164,.13);
+
+  transition:
+    opacity 1000ms ease,
+    transform 1100ms cubic-bezier(.16,.8,.2,1);
+}
+
+#saturnoIntro.saludo-visible .saturno-intro-bienvenida {
+  opacity: 1;
+  transform: translate(-50%, -50%);
+}
+
+/* DESAPARICIÓN DE LA PANTALLA OSCURA */
+
+#saturnoIntro.salida {
+  opacity: 0;
+  pointer-events: none;
+
+  transition:
+    opacity 1250ms cubic-bezier(.4,0,.2,1);
 }
 
 /* MÓVILES */
 
-@media (max-width: 650px) {
+@media (max-width: 600px) {
   .saturno-intro-escena {
-    width: 92vw;
-    min-height: 310px;
-    grid-template-columns: 70px 1fr;
-    grid-template-rows: auto auto;
-    gap: 0;
+    width: 94vw;
+
+    grid-template-columns: 82px auto;
+    column-gap: 20px;
+
+    min-height: 210px;
   }
 
   .saturno-intro-planeta {
-    width: 48px;
-    height: 48px;
+    width: 50px;
+    height: 50px;
   }
 
-  .saturno-intro-anillo {
-    width: 126px;
-    height: 42px;
+  .saturno-intro-anillos {
+    width: 128px;
+    height: 44px;
+    border-width: 4px;
   }
 
   .saturno-intro-nombre {
-    font-size: clamp(27px, 8vw, 42px);
-    letter-spacing: .1em;
-  }
-
-  .saturno-intro-mensaje {
-    grid-column: 1 / -1;
-    max-width: 420px;
-    text-align: center;
+    font-size: clamp(34px, 9vw, 52px);
+    letter-spacing: .015em;
   }
 }
+
+/* ACCESIBILIDAD */
 
 @media (prefers-reduced-motion: reduce) {
   #saturnoIntro,
   #saturnoIntro *,
   #saturnoIntro::before {
     transition-duration: 1ms !important;
-    animation-duration: 1ms !important;
   }
 }
