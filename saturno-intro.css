@@ -263,7 +263,7 @@
     min-height: 310px;
     grid-template-columns: 70px 1fr;
     grid-template-rows: auto auto;
-    gap: 20px 14px;
+    gap: 0;
   }
 
   .saturno-intro-planeta {
