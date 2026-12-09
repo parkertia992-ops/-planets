@@ -14,11 +14,19 @@
 
       const input = root.querySelector("#planetsExperienceInput");
       const sendButton = root.querySelector("#planetsExperienceSend");
+      const attachButton = root.querySelector("#planetsExperienceAttach");
       document.body.classList.add("planets-experience-active");
 
-      if (!input || !sendButton) return;
+if (!input || !sendButton || !attachButton) return;
 
       sendButton.addEventListener("click", () => {
+        attachButton.addEventListener("click", () => {
+  const originalAttachButton = document.getElementById("plusBtn");
+
+  if (originalAttachButton) {
+    originalAttachButton.click();
+  }
+});
         const message = input.value.trim();
 
         if (!message) return;
