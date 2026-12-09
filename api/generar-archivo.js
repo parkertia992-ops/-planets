@@ -961,7 +961,7 @@ DISEÑO DE PORTADA:
 - Crea una primera diapositiva editorial independiente.
 - Adapta la composición al propósito y tema de la presentación.
 - Selecciona una paleta coherente de cuatro colores HEX.
-- Solicita como máximo una imagen horizontal si aporta valor.
+- Solicita imagen solo si una fotografía real aporta valor único; para temas abstractos o corporativos deja imageQuery vacío y se usará el mosaico geométrico editorial.
 - No incluyas texto dentro de la imagen.
 - La portada no sustituye ninguna diapositiva de contenido.
 Desarrolla cada diapositiva con información sustancial.
@@ -1064,7 +1064,7 @@ DISEÑO EDITORIAL DE PORTADA:
 - Diseña una portada completa, no una página blanca con un título.
 - Elige una dirección visual coherente con el tema: académica, histórica, científica, corporativa o moderna.
 - Selecciona cuatro colores HEX coherentes y legibles.
-- Solicita una sola imagen horizontal si realmente mejora la portada.
+- Solicita una imagen de portada solo para temas donde una fotografía real aporte valor único (lugares, personas históricas, especies, obras). Para temas abstractos, financieros, técnicos o conceptuales, deja imageQuery vacío: la portada usará una composición geométrica editorial.
 - imageQuery debe ser una consulta concreta relacionada con el contenido.
 - No incluyas texto dentro de la imagen.
 - La portada nunca debe reducir el contenido solicitado.
@@ -1683,27 +1683,109 @@ if (datos.portadaImagen?.bytes) {
   });
 
 } else {
+  // ===== PORTADA EDITORIAL: MOSAICO GEOMÉTRICO =====
+  const tituloSemilla = String(datos.title || "Planets");
+  let semilla = 2166136261;
+  for (const caracter of tituloSemilla) {
+    semilla ^= caracter.codePointAt(0);
+    semilla = Math.imul(semilla, 16777619) >>> 0;
+  }
+  const azar = () => {
+    semilla ^= semilla << 13; semilla >>>= 0;
+    semilla ^= semilla >> 17;
+    semilla ^= semilla << 5; semilla >>>= 0;
+    return semilla / 4294967296;
+  };
+
+  const grisClaro = { r: 0.85, g: 0.87, b: 0.89 };
+  const lineaFina = { r: 0.75, g: 0.77, b: 0.8 };
+  const coloresMosaico = [primary, accent, grisClaro];
+
+  const zonaX = margen;
+  const zonaY = alto - 350;
+  const zonaAncho = ancho - margen * 2;
+  const zonaAlto = 235;
+  const celdas = 6;
+  const lado = Math.min(zonaAncho / celdas, zonaAlto / 4);
+  const filas = Math.floor(zonaAlto / lado);
+  const columnas = Math.floor(zonaAncho / lado);
+  const offsetX = zonaX + (zonaAncho - columnas * lado) / 2;
+  const offsetY = zonaY + (zonaAlto - filas * lado) / 2;
+
+  // Fondo blanco de la zona de arte
   pagina.drawRectangle({
-    x: margen,
-    y: alto - 350,
-    width: ancho - margen * 2,
-    height: 235,
-    color: rgb(primary.r, primary.g, primary.b)
+    x: zonaX, y: zonaY, width: zonaAncho, height: zonaAlto,
+    color: rgb(1, 1, 1)
   });
 
+  for (let fila = 0; fila < filas; fila++) {
+    for (let columna = 0; columna < columnas; columna++) {
+      const cx = offsetX + columna * lado;
+      const cy = offsetY + fila * lado;
+      const dado = azar();
+      const color = coloresMosaico[Math.floor(azar() * coloresMosaico.length)];
+      const orientacion = Math.floor(azar() * 4);
+
+      if (dado < 0.34) {
+        // Triángulo rectángulo (4 orientaciones)
+        const esquinas = [
+          `M 0 0 L ${lado} 0 L 0 ${lado} Z`,
+          `M 0 0 L ${lado} 0 L ${lado} ${lado} Z`,
+          `M 0 0 L 0 ${lado} L ${lado} ${lado} Z`,
+          `M ${lado} 0 L ${lado} ${lado} L 0 ${lado} Z`
+        ];
+        pagina.drawSvgPath(esquinas[orientacion], {
+          x: cx, y: cy + lado,
+          color: rgb(color.r, color.g, color.b)
+        });
+      } else if (dado < 0.52) {
+        // Cuadrado sólido
+        pagina.drawRectangle({
+          x: cx, y: cy, width: lado, height: lado,
+          color: rgb(color.r, color.g, color.b)
+        });
+      } else if (dado < 0.68) {
+        // Cuarto de círculo
+        const cuartos = [
+          `M 0 0 L ${lado} 0 A ${lado} ${lado} 0 0 1 0 ${lado} Z`,
+          `M ${lado} 0 L ${lado} ${lado} A ${lado} ${lado} 0 0 1 0 0 Z`,
+          `M ${lado} ${lado} L 0 ${lado} A ${lado} ${lado} 0 0 1 ${lado} 0 Z`,
+          `M 0 ${lado} L 0 0 A ${lado} ${lado} 0 0 1 ${lado} ${lado} Z`
+        ];
+        pagina.drawSvgPath(cuartos[orientacion], {
+          x: cx, y: cy + lado,
+          color: rgb(color.r, color.g, color.b)
+        });
+      } else if (dado < 0.84) {
+        // Celda vacía con diagonal fina
+        pagina.drawLine({
+          start: orientacion % 2 === 0
+            ? { x: cx, y: cy + lado }
+            : { x: cx, y: cy },
+          end: orientacion % 2 === 0
+            ? { x: cx + lado, y: cy }
+            : { x: cx + lado, y: cy + lado },
+          thickness: 0.7,
+          color: rgb(lineaFina.r, lineaFina.g, lineaFina.b)
+        });
+      }
+      // else: celda en blanco (respiro visual)
+    }
+  }
+
+  // Marco fino de la zona de arte
+  pagina.drawRectangle({
+    x: zonaX, y: zonaY, width: zonaAncho, height: zonaAlto,
+    borderColor: rgb(lineaFina.r, lineaFina.g, lineaFina.b),
+    borderWidth: 0.8
+  });
+
+  // Franja de acento bajo el mosaico
   pagina.drawRectangle({
     x: margen + 24,
     y: alto - 326,
     width: 72,
     height: 5,
-    color: rgb(accent.r, accent.g, accent.b)
-  });
-
-  pagina.drawRectangle({
-    x: ancho - margen - 105,
-    y: alto - 350,
-    width: 105,
-    height: 105,
     color: rgb(accent.r, accent.g, accent.b)
   });
 }
@@ -2281,33 +2363,70 @@ async function crearPowerPoint(datos) {
     });
 
   } else {
-    portada.addShape(pptx.ShapeType.rect, {
-      x: 7.2,
-      y: 1.0,
-      w: 5.25,
-      h: 5.1,
-      line: {
-        color: primary,
-        transparency: 100
-      },
-      fill: {
-        color: primary
-      }
-    });
+    // ===== PORTADA EDITORIAL: MOSAICO GEOMÉTRICO EDITABLE =====
+    const tituloSemilla = String(datos.title || "Planets");
+    let semilla = 2166136261;
+    for (const caracter of tituloSemilla) {
+      semilla ^= caracter.codePointAt(0);
+      semilla = Math.imul(semilla, 16777619) >>> 0;
+    }
+    const azar = () => {
+      semilla ^= semilla << 13; semilla >>>= 0;
+      semilla ^= semilla >> 17;
+      semilla ^= semilla << 5; semilla >>>= 0;
+      return semilla / 4294967296;
+    };
+
+    const grisClaro = "D9DEE3";
+    const coloresMosaico = [primary, accent, grisClaro];
+    const zonaX = 7.2, zonaY = 1.0, zonaW = 5.25, zonaH = 5.1;
+    const celdasX = 5, celdasY = 5;
+    const ladoX = zonaW / celdasX, ladoY = zonaH / celdasY;
 
     portada.addShape(pptx.ShapeType.rect, {
-      x: 10.8,
-      y: 1.0,
-      w: 1.65,
-      h: 1.65,
-      line: {
-        color: accent,
-        transparency: 100
-      },
-      fill: {
-        color: accent
-      }
+      x: zonaX, y: zonaY, w: zonaW, h: zonaH,
+      line: { color: "BFC5CB", width: 0.8 },
+      fill: { color: "FFFFFF" }
     });
+
+    for (let fila = 0; fila < celdasY; fila++) {
+      for (let columna = 0; columna < celdasX; columna++) {
+        const cx = zonaX + columna * ladoX;
+        const cy = zonaY + fila * ladoY;
+        const dado = azar();
+        const color = coloresMosaico[Math.floor(azar() * coloresMosaico.length)];
+        const orientacion = Math.floor(azar() * 4);
+
+        if (dado < 0.38) {
+          portada.addShape(pptx.ShapeType.rtTriangle, {
+            x: cx, y: cy, w: ladoX, h: ladoY,
+            rotate: orientacion * 90,
+            flipH: orientacion === 1 || orientacion === 3,
+            line: { color, transparency: 100 },
+            fill: { color }
+          });
+        } else if (dado < 0.58) {
+          portada.addShape(pptx.ShapeType.rect, {
+            x: cx, y: cy, w: ladoX, h: ladoY,
+            line: { color, transparency: 100 },
+            fill: { color }
+          });
+        } else if (dado < 0.72) {
+          portada.addShape(pptx.ShapeType.quarterCircle || "ellipse", {
+            x: cx, y: cy, w: ladoX, h: ladoY,
+            rotate: orientacion * 90,
+            line: { color, transparency: 100 },
+            fill: { color }
+          });
+        } else if (dado < 0.86) {
+          portada.addShape(pptx.ShapeType.line, {
+            x: cx, y: cy, w: ladoX, h: ladoY,
+            flipV: orientacion % 2 === 1,
+            line: { color: "BFC5CB", width: 0.7 }
+          });
+        }
+      }
+    }
   }
 
   // Categoría
