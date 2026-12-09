@@ -691,6 +691,9 @@ document.querySelectorAll(".planet-card").forEach(card => {
     card.classList.add("active");
     messages[0] = { role: "system", content: planetaActual.instrucciones };
     planetPanel.classList.add("hidden");
+    if (card.dataset.planet === "saturno") {
+  window.saturnoIntro?.iniciar();
+}
     
 actualizarColorBarra();
 
