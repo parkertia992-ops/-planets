@@ -46,9 +46,9 @@
           <span class="saturno-intro-anillos"></span>
         </div>
 
-        <div class="saturno-intro-nombre">
-          SATURNO
-        </div>
+       <div class="saturno-intro-nombre" aria-label="Saturno">
+  <span>S</span><span>A</span><span>T</span><span>U</span><span>R</span><span>N</span><span>O</span>
+</div>
 
       </div>
 
