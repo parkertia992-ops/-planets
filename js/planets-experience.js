@@ -45,6 +45,26 @@
         childList: true,
         subtree: true
       });
+      this.mostrarInicio = () => {
+  root.hidden = false;
+  document.body.classList.add("planets-experience-active");
+
+  moverElementos();
+
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true
+  });
+};
+
+this.mostrarConversacion = () => {
+  root.hidden = true;
+  document.body.classList.remove("planets-experience-active");
+  observer.disconnect();
+
+  document.getElementById("planetPanel")?.classList.add("hidden");
+  document.getElementById("attachPanel")?.classList.add("hidden");
+};
 const colocarPanel = (panel, boton) => {
   if (!panel || !boton) return;
 
@@ -88,7 +108,18 @@ botonPlanetasOriginal?.addEventListener("click", () => {
   const panel = document.getElementById("planetPanel");
 
   if (!panel?.classList.contains("hidden")) {
-    colocarPanel(panel, botonPlanetasOriginal);
+    const botonVisible = document.body.classList.contains("planets-experience-active")
+      ? planetsButton
+      : botonPlanetasOriginal;
+
+    colocarPanel(panel, botonVisible);
+  }
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    document.getElementById("planetPanel")?.classList.add("hidden");
+    document.getElementById("quickBar")?.classList.remove("quick-suspendida");
   }
 });
       micButton.addEventListener("click", () => {
@@ -103,10 +134,7 @@ botonPlanetasOriginal?.addEventListener("click", () => {
         originalInput.value = message;
         input.value = "";
 
-        root.hidden = true;
-        document.body.classList.remove("planets-experience-active");
-
-        observer.disconnect();
+        window.PlanetsExperience.mostrarConversacion();
 
         originalSendButton.click();
       };
