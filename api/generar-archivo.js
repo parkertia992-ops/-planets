@@ -962,7 +962,7 @@ DISEÑO DE PORTADA:
 - Adapta la composición al propósito y tema de la presentación.
 - Selecciona una paleta coherente de cuatro colores HEX.
 - Solicita imagen solo si una fotografía real aporta valor único; para temas abstractos o corporativos deja imageQuery vacío y se usará el mosaico geométrico editorial.
-- No incluyas texto dentro de la imagen.
+- No incluyas texto dentro de la imagen: la consulta debe pedir escenas limpias sin logos, letreros, marcas de agua ni portadas de publicaciones.
 - La portada no sustituye ninguna diapositiva de contenido.
 Desarrolla cada diapositiva con información sustancial.
 No generes diapositivas que contengan solamente un título.
@@ -1065,7 +1065,7 @@ DISEÑO EDITORIAL DE PORTADA:
 - Elige una dirección visual coherente con el tema: académica, histórica, científica, corporativa o moderna.
 - Selecciona cuatro colores HEX coherentes y legibles.
 - Solicita una imagen de portada solo para temas donde una fotografía real aporte valor único (lugares, personas históricas, especies, obras). Para temas abstractos, financieros, técnicos o conceptuales, deja imageQuery vacío: la portada usará una composición geométrica editorial.
-- imageQuery debe ser una consulta concreta relacionada con el contenido.
+- imageQuery debe describir una escena fotográfica limpia, sin marcas, logos, letreros ni texto: por ejemplo "skyline de Madrid atardecer" en vez de "guía de negocios España". Evita consultas que atraigan portadas de revistas, informes o publicidad.
 - No incluyas texto dentro de la imagen.
 - La portada nunca debe reducir el contenido solicitado.
 Para PDF y Word:
@@ -1843,11 +1843,9 @@ nuevaPagina();
     escribir(seccion.heading || "", { bold: true, size: 15 });
     y -= 3;
 
-      for (const parrafo of (seccion.paragraphs || [])) {
+       for (const parrafo of (seccion.paragraphs || [])) {
       escribir(parrafo);
-      // Aire elástico: más separación cuando hay holgura, menos cuando la página se llena
-      const holgura = y - margen;
-      y -= holgura > 400 ? 9 : holgura > 200 ? 6 : 4;
+      y -= 5 + aireElastico;
     }
 
       for (const elemento of (seccion.bullets || [])) {
@@ -2325,6 +2323,68 @@ async function crearPowerPoint(datos) {
     bodyFontFace: "Aptos",
     lang: "es-ES"
   };
+    // ===== BALANCEO DE PÁGINAS: reparte el aire sobrante de la última página =====
+  function calcularAireElastico() {
+    const renglon = tamano + 7;
+    const anchoTexto = ancho - margen * 2;
+    let cursor = alto - margen;
+    let parrafos = 0;
+
+    const simularLineas = (texto, size, xExtra = 0) => {
+      const fuenteSim = size > tamano ? negrita : normal;
+      const palabras = normalizarTextoPDF(String(texto || "")).split(/\s+/);
+      let linea = "";
+      let lineas = 1;
+      for (const palabra of palabras) {
+        const prueba = linea ? `${linea} ${palabra}` : palabra;
+        if (fuenteSim.widthOfTextAtSize(prueba, size) > anchoTexto - xExtra && linea) {
+          lineas++;
+          linea = palabra;
+        } else {
+          linea = prueba;
+        }
+      }
+      return lineas;
+    };
+
+    for (const seccion of (datos.sections || [])) {
+      if (cursor - (45 + 3 * renglon) < margen) cursor = alto - margen;
+      cursor -= 45;
+      cursor -= simularLineas(seccion.heading || "", 15) * (15 + 7);
+      cursor -= 3;
+
+      for (const parrafo of (seccion.paragraphs || [])) {
+        const lineas = simularLineas(parrafo, tamano);
+        const altoParrafo = lineas * renglon + 5;
+        if (cursor - renglon < margen) cursor = alto - margen;
+        cursor -= altoParrafo;
+        parrafos++;
+      }
+
+      for (const elemento of (seccion.bullets || [])) {
+        const lineas = simularLineas("- " + elemento, tamano, 10);
+        if (cursor - lineas * renglon < margen) cursor = alto - margen;
+        cursor -= lineas * renglon;
+      }
+
+      for (const grafico of (seccion.charts || [])) {
+        const n = normalizarGrafico(grafico);
+        if (!n) continue;
+        const altoG = n.type === "pie" ? 300 : 380;
+        if (cursor - altoG < margen) cursor = alto - margen;
+        cursor -= altoG;
+      }
+
+      cursor -= 12;
+    }
+
+    // Holgura de la última página simulada, repartida entre todos los párrafos
+    const holgura = cursor - margen;
+    if (parrafos === 0 || holgura < 60) return 0;
+    return Math.min(9, holgura / parrafos);
+  }
+
+  const aireElastico = calcularAireElastico();
   // PORTADA EDITORIAL
   const cover = datos.cover || {};
 
