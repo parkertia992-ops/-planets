@@ -45,15 +45,52 @@
         childList: true,
         subtree: true
       });
+const colocarPanel = (panel, boton) => {
+  if (!panel || !boton) return;
+
+  requestAnimationFrame(() => {
+    const rect = boton.getBoundingClientRect();
+    const ancho = panel.offsetWidth || (panel.id === "attachPanel" ? 202 : 200);
+
+    const izquierda = Math.max(
+      12,
+      Math.min(rect.left, window.innerWidth - ancho - 12)
+    );
+
+    panel.style.left = `${izquierda}px`;
+    panel.style.right = "auto";
+    panel.style.bottom = `${window.innerHeight - rect.top + 8}px`;
+  });
+};
+
+const botonMasOriginal = document.getElementById("plusBtn");
+const botonPlanetasOriginal = document.getElementById("menuBtn");
+
 attachButton.addEventListener("click", event => {
   event.stopPropagation();
-  document.getElementById("plusBtn")?.click();
+  botonMasOriginal?.click();
 });
-    
-      planetsButton.addEventListener("click", () => {
-        document.getElementById("menuBtn")?.click();
-      });
 
+planetsButton.addEventListener("click", event => {
+  event.stopPropagation();
+  botonPlanetasOriginal?.click();
+});
+
+botonMasOriginal?.addEventListener("click", () => {
+  const panel = document.getElementById("attachPanel");
+
+  if (!panel?.classList.contains("hidden")) {
+    colocarPanel(panel, botonMasOriginal);
+  }
+});
+
+botonPlanetasOriginal?.addEventListener("click", () => {
+  const panel = document.getElementById("planetPanel");
+
+  if (!panel?.classList.contains("hidden")) {
+    colocarPanel(panel, botonPlanetasOriginal);
+  }
+});
       micButton.addEventListener("click", () => {
         document.getElementById("micBtn")?.click();
       });
