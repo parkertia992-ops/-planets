@@ -43,18 +43,19 @@
 .planets-experience__input {
   display: block;
   width: 100%;
-  min-height: 60px;
-  resize: vertical;
+  min-height: 48px;
+  max-height: 100px;
+  padding: 6px 4px;
+  resize: none;
+  overflow-y: hidden;
   border: 0;
   outline: none;
-   resize: none;
-overflow-y: auto;
-min-height: 48px;
-max-height: 220px;
   background: transparent;
   color: #18181b;
   font: inherit;
   font-size: 16px;
+  line-height: 1.4;
+  scrollbar-width: thin;
 }
 
 .planets-experience__input::placeholder {
@@ -113,9 +114,7 @@ max-height: 220px;
   }
 }
 
-body.planets-experience-active .input-bar {
-  display: none !important;
-}
+
 
 #planetsExperience[hidden] {
   display: none !important;
@@ -188,4 +187,123 @@ body.planets-experience-active #bienvenida {
 
 #quickBar {
   padding: 4px 0 10px !important;
+}
+.input-bar {
+  position: fixed !important;
+  left: 260px !important;
+  right: 16px !important;
+  bottom: 38px !important;
+  width: auto !important;
+  max-width: 900px;
+  margin: 0 auto !important;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 12px 14px 10px;
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 20px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.045);
+  z-index: 50;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.input-bar textarea#userInput {
+  order: 0 !important;
+  flex: 0 0 100% !important;
+  width: 100% !important;
+  min-width: 0;
+  height: 48px;
+  min-height: 48px;
+  max-height: 100px;
+  padding: 6px 4px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: none;
+  background: transparent !important;
+  color: #18181b;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  resize: none;
+  overflow-y: hidden;
+  box-shadow: none !important;
+  scrollbar-width: thin;
+}
+
+.input-bar textarea#userInput.lleno {
+  overflow-y: auto;
+}
+
+.input-bar #menuBtn {
+  order: 1 !important;
+  width: 40px;
+  height: 40px;
+}
+
+.input-bar #plusBtn {
+  order: 2 !important;
+  width: 40px;
+  height: 40px;
+}
+
+.input-bar #micBtn {
+  order: 3 !important;
+  width: 40px;
+  height: 40px;
+}
+
+.input-bar #sendBtn {
+  order: 4 !important;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  margin-left: auto;
+}
+
+.input-bar #chipLimite {
+  order: 5 !important;
+  align-self: center;
+}
+
+.input-bar #plusBtn,
+.input-bar #micBtn,
+.input-bar #menuBtn {
+  background: transparent !important;
+}
+
+body.planets-experience-active .input-bar {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(8px);
+}
+
+body:not(.planets-experience-active) .input-bar {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+body.sidebar-colapsado .input-bar {
+  left: 16px !important;
+}
+
+@media (max-width: 768px) {
+  .input-bar {
+    left: 10px !important;
+    right: 10px !important;
+    bottom: calc(38px + env(safe-area-inset-bottom)) !important;
+    width: auto !important;
+    max-width: none;
+    margin: 0 !important;
+    padding: 10px 12px;
+    border-radius: 20px;
+  }
+
+  .input-bar textarea#userInput {
+    max-height: 100px;
+  }
 }
