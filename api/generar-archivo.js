@@ -626,8 +626,17 @@ function normalizarGrafico(grafico) {
       hoja.getCell(filaInicial, columna).value =
         String(serie.name || `Serie ${serieIndice + 1}`);
 
+            const maximoSerie = Math.max(...serie.values.map(v => Math.abs(v)));
+      const formatoSerie = maximoSerie >= 1e9
+        ? '#,##0.0,,," mil M"'
+        : maximoSerie >= 1e6
+          ? '#,##0.0,," M"'
+          : "#,##0.##";
+
       serie.values.forEach((valor, i) => {
-        hoja.getCell(filaInicial + i + 1, columna).value = valor;
+        const celda = hoja.getCell(filaInicial + i + 1, columna);
+        celda.value = valor;
+        celda.numFmt = formatoSerie;
       });
 
       referenciasSeries.push({
@@ -822,7 +831,9 @@ REGLAS DE GENERACIÓN DE GRÁFICOS:
 - Utiliza primero los datos proporcionados por el usuario.
 - Si faltan datos, utiliza información numérica verificable de la investigación disponible.
 - Nunca inventes cifras, porcentajes, fechas ni resultados.
-- Si no existen datos suficientes y verificables, no fabriques un gráfico.
+- Si no existen datos suficientes y verificables y el usuario no pidió el gráfico explícitamente, omítelo.
+- Si el usuario pidió el gráfico explícitamente pero no hay datos verificables, créalo como ILUSTRATIVO: usa valores de ejemplo razonables y coherentes con el tema, escribe en "source" exactamente "Datos ilustrativos, no estadísticos" y aclara en "context" que los valores son solo demostrativos.
+- Nunca presentes datos ilustrativos como si fueran cifras reales u oficiales.
 
 `;
   if (tipo === "xlsx") {
@@ -2366,7 +2377,12 @@ async function crearPowerPoint(datos) {
     margin: 0
   });
   
-  for (const [indice, contenido] of (datos.slides || []).entries()) {
+   for (const [indice, contenido] of (datos.slides || []).entries()) {
+    const tieneBullets = (contenido.bullets || []).some(t => String(t || "").trim());
+    const tieneCharts = Array.isArray(contenido.charts) && contenido.charts.length > 0;
+    const tieneVisual = Boolean(String(contenido.visual?.query || "").trim());
+    if (!tieneBullets && !tieneCharts && !tieneVisual) continue;
+
     const diapositiva = pptx.addSlide();
 
         diapositiva.background = { color: "F5F5F5" };
