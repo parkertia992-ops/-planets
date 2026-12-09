@@ -382,6 +382,9 @@ sidebarBackdropEl?.addEventListener("click", cerrarSidebarMovil);
 db.auth.onAuthStateChange((evento, session) => {
  if (session && session.user) {
         usuarioActual = session.user;
+   if (typeof actualizarBienvenida === "function") {
+  actualizarBienvenida();
+}
    if (typeof persistirTextosLargos === "function") {
   persistirTextosLargos();
 }
@@ -404,6 +407,9 @@ db.auth.onAuthStateChange((evento, session) => {
 } else {
     usuarioActual = null;
     conversacionActualId = null;
+   if (typeof actualizarBienvenida === "function") {
+  actualizarBienvenida();
+}
     authOverlay.classList.remove("oculto");
     if (listaConv) listaConv.innerHTML = "";
    Array.from(chat.children).forEach(elemento => {
