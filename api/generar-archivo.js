@@ -682,7 +682,11 @@ function normalizarGrafico(grafico) {
       },
       horizontal: tipo === "bar" && normalizado.orientation === "horizontal",
       dataLabels: tipo === "pie" || tipo === "bar",
-      numberFormat: "#,##0.##",
+            numberFormat: Math.max(...seriesValidas.flatMap(s => s.values)) >= 1e9
+        ? '#,##0.0,,," mil M"'
+        : Math.max(...seriesValidas.flatMap(s => s.values)) >= 1e6
+          ? '#,##0.0,," M"'
+          : "#,##0.##",
       width: 640,
       height: 380,
       legend: seriesValidas.length > 1 ? "b" : false
@@ -781,6 +785,9 @@ CAPACIDAD DE GRÁFICOS:
 - Utiliza exclusivamente los tipos bar, pie y line.
 - Todo gráfico debe incluir "unit" (unidad de medida: %, USD, millones de personas, etc.), "source" (fuente real de los datos tomada de la investigación, o "Elaboración propia con datos del usuario") y "context" (una frase que explique qué demuestra el gráfico).
 - Si el gráfico presenta estadísticas, los valores deben provenir de la información de apoyo o del usuario; prohibido inventarlos.
+- Prefiere siempre la fuente más reciente disponible en la investigación; descarta estudios con más de 5 años si existe uno más nuevo.
+- Verifica que la escala de los datos coincida con el título del gráfico: si el gráfico dice "mundial" o "global", prohibido usar datos de una sola empresa, país o muestra local como si fueran totales.
+- Si solo encuentras datos de una muestra o empresa, el título y el contexto del gráfico deben decirlo explícitamente (por ejemplo "Capacidad instalada de ACCIONA", no "mundial").
 - Cada gráfico debe tener un título descriptivo.
 - Cada categoría debe corresponder a un valor de datos.
 - Las series deben contener valores numéricos reales.
@@ -1285,8 +1292,11 @@ async function crearPDF(datos) {
     y -= 15;
 
     // Subtítulo: unidad + eje
-    const subtitulo = [n.unit ? "Unidad: " + n.unit : "", String(grafico.yAxisTitle || "")]
-      .filter(Boolean).join(" · ");
+    const ejeY = String(grafico.yAxisTitle || "");
+    const subtitulo = [
+      n.unit ? "Unidad: " + n.unit : "",
+      ejeY && (!n.unit || !ejeY.toLowerCase().includes(n.unit.toLowerCase())) ? ejeY : ""
+    ].filter(Boolean).join(" · ");
     if (subtitulo) {
       pagina.drawText(normalizarTextoPDF(subtitulo), {
         x: margen, y, size: 8.5, font: normal, color: rgb(0.45, 0.45, 0.48)
@@ -2529,7 +2539,15 @@ const fuenteAdaptativa = Math.max(
         opciones.dataLabelColor = "3F3F46";
         opciones.valAxisLabelFontSize = 9;
         opciones.catAxisLabelFontSize = 10;
-        opciones.barGapWidthPct = 60;
+                opciones.barGapWidthPct = 60;
+        const maximoBarra = Math.max(...seriesValidas.flatMap(s => s.values));
+        if (maximoBarra >= 1e9) {
+          opciones.valAxisLabelFormatCode = '#,##0.0,,," mil M"';
+          opciones.dataLabelFormatCode = '#,##0.0,,," mil M"';
+        } else if (maximoBarra >= 1e6) {
+          opciones.valAxisLabelFormatCode = '#,##0.0,," M"';
+          opciones.dataLabelFormatCode = '#,##0.0,," M"';
+        }
       }
 
       if (tipo === "line") {
