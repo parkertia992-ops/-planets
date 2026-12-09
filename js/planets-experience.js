@@ -14,6 +14,7 @@
 
       const input = root.querySelector("#planetsExperienceInput");
       const sendButton = root.querySelector("#planetsExperienceSend");
+      document.body.classList.add("planets-experience-active");
 
       if (!input || !sendButton) return;
 
@@ -35,10 +36,15 @@
           return;
         }
 
-        originalInput.value = message;
-        input.value = "";
+        // Ocultar inmediatamente la experiencia inicial.
+root.hidden = true;
+document.body.classList.remove("planets-experience-active");
 
-        originalSendButton.click();
+// Pasar el mensaje a la barra original.
+originalInput.value = message;
+input.value = "";
+
+originalSendButton.click();
       });
 
       input.addEventListener("keydown", (event) => {
