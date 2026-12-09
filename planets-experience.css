@@ -123,3 +123,69 @@ body.planets-experience-active .input-bar {
 body.planets-experience-active #bienvenida {
   display: none !important;
 }
+.planets-experience__content {
+  max-width: 900px;
+}
+
+.planets-experience__composer {
+  width: 100%;
+}
+
+.planets-experience__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.planets-experience__button {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  padding: 8px;
+}
+
+.planets-experience__button svg {
+  width: 21px;
+  height: 21px;
+}
+
+#planetsExperiencePlanets {
+  flex-direction: column;
+  gap: 3px;
+}
+
+#planetsExperiencePlanets span {
+  display: block;
+  width: 17px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+#sugerenciasBar,
+#quickBar,
+#chipsAdjuntos {
+  position: static !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+#chipsAdjuntos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 0 10px;
+}
+
+#sugerenciasBar {
+  padding: 4px 0 10px;
+}
+
+#quickBar {
+  padding: 4px 0 10px !important;
+}
