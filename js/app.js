@@ -180,9 +180,18 @@ micBtn.addEventListener("click", async () => {
         }
 
         if (data.texto && data.texto.trim()) {
-          userInput.value = data.texto;
-          userInput.placeholder = "Escribe tu pregunta...";
-          userInput.focus();
+         const initialInput = document.getElementById("planetsExperienceInput");
+
+if (document.body.classList.contains("planets-experience-active") && initialInput) {
+  initialInput.value = data.texto;
+  initialInput.dispatchEvent(new Event("input", { bubbles: true }));
+  initialInput.focus();
+} else {
+  userInput.value = data.texto;
+  userInput.focus();
+}
+
+userInput.placeholder = "Escribe tu pregunta...";
         } else {
           userInput.placeholder = "No se detectó ninguna voz. Intenta de nuevo.";
           setTimeout(() => {
