@@ -4944,6 +4944,7 @@ body.texto-largo-activo #sugerenciasBar {
   line-height: 1.5;
   text-align: center;
   background: none;
+  font-family: "Arima", system-ui;
   border: 0;
   border-radius: 0;
   animation: aparecerAvisoPlaneta 180ms ease-out both;
