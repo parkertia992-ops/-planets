@@ -10,15 +10,10 @@
 
 function crearBarra() {
     if (barraSug) return barraSug;
-
-    const footer = document.querySelector(".input-bar");
-    if (!footer) return null;
-
     barraSug = document.createElement("div");
     barraSug.id = "sugerenciasBar";
-
-    footer.insertBefore(barraSug, footer.firstChild);
-
+    const footer = document.querySelector(".input-bar");
+    footer.parentNode.insertBefore(barraSug, footer); // justo ENCIMA de la barra, en el flujo
     return barraSug;
 }
     // Color del planeta activo (mismos colores que actualizarColorBarra)
