@@ -2384,6 +2384,10 @@ body {
   flex-shrink: 0;                /* que no se la coma el #chat con flex:1 */
   display: flex;
   flex-wrap: wrap;
+    order: -2;
+  flex: 0 0 100%;
+  width: 100%;
+  box-sizing: border-box;
   gap: 8px;
   padding: 8px 16px;
   background: transparent;
