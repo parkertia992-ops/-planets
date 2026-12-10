@@ -4931,3 +4931,60 @@ body.texto-largo-activo #sugerenciasBar {
   margin: 0 0 4px !important;
   z-index: auto !important;
 }
+#chat {
+  background-color: #030817;
+  background-image:
+    radial-gradient(circle at 14% 20%, rgba(255,255,255,.95) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 72% 34%, rgba(220,235,255,.8) 0 1px, transparent 1.7px),
+    radial-gradient(circle at 38% 76%, rgba(255,255,255,.9) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 86% 82%, rgba(220,235,255,.75) 0 1px, transparent 1.7px),
+    radial-gradient(circle at 48% 48%, rgba(255,255,255,.65) 0 .8px, transparent 1.5px),
+    radial-gradient(ellipse at 15% 15%, rgba(13,55,112,.28), transparent 55%),
+    radial-gradient(ellipse at 85% 75%, rgba(10,35,83,.3), transparent 58%),
+    linear-gradient(145deg, #030817, #071329 48%, #020713);
+
+  background-size:
+    900px 700px,
+    1100px 850px,
+    1250px 900px,
+    1450px 1050px,
+    1650px 1200px,
+    140% 140%,
+    150% 150%,
+    100% 100%;
+
+  background-position:
+    0 0, 0 0, 0 0, 0 0, 0 0,
+    0 0, 0 0, 0 0;
+
+  background-repeat: repeat, repeat, repeat, repeat, repeat,
+    no-repeat, no-repeat, no-repeat;
+
+  animation: planets-chat-stars 180s linear infinite;
+}
+
+@keyframes planets-chat-stars {
+  from {
+    background-position:
+      0 0, 0 0, 0 0, 0 0, 0 0,
+      0 0, 0 0, 0 0;
+  }
+
+  to {
+    background-position:
+      18px 12px,
+      -14px 16px,
+      12px -10px,
+      -16px -12px,
+      10px 14px,
+      5px 8px,
+      -6px 5px,
+      0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #chat {
+    animation: none;
+  }
+}
