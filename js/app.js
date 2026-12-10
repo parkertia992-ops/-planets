@@ -1,17 +1,15 @@
 
-// ═══════ COLOR DINÁMICO DE LA BARRA SEGÚN PLANETA ═══════
 function actualizarColorBarra() {
   const input = document.getElementById("userInput");
   if (!input) return;
   
-  let color = "#9D4EDD"; // Violeta por defecto (Tierra)
-  
-  if (planetaActual === TIERRA)   color = "#9D4EDD";   // Morado biológico
-  else if (planetaActual === MERCURIO) color = "#00C3FF";   // Cian matemático
-  else if (planetaActual === SATURNO)  color = "#FFC145";   // Ámbar programación
-  else if (planetaActual === VENUS)    color = "#4ECDC4";   // Turquesa química
-  else if (typeof MARTES !== "undefined" && planetaActual === MARTES) color = "#FF6B9D"; // Rojo marciano marketing
-  else if (typeof NEPTUNO !== "undefined" && planetaActual === NEPTUNO) color = "#00C3FF"; // Azul profundo innovación
+  let color = "#9D4EDD"; 
+  if (planetaActual === TIERRA)   color = "#9D4EDD";   
+  else if (planetaActual === MERCURIO) color = "#00C3FF";   
+  else if (planetaActual === SATURNO)  color = "#FFC145";   
+  else if (planetaActual === VENUS)    color = "#4ECDC4";
+  else if (typeof MARTES !== "undefined" && planetaActual === MARTES) color = "#FF6B9D"; 
+  else if (typeof NEPTUNO !== "undefined" && planetaActual === NEPTUNO) color = "#00C3FF"; 
 
   // Aplica el color al borde del input
   input.style.borderColor = color;
@@ -753,43 +751,49 @@ document.querySelectorAll(".planet-card").forEach(card => {
       window.saturnoIntro?.iniciar();
     }
 
-    if (planetaAnterior !== planetaNuevo && messages.some(m => m.role === "assistant")) {
-      const nombres = {
-        tierra: "Tierra",
-        mercurio: "Mercurio",
-        saturno: "Saturno",
-        venus: "Venus",
-        martes: "Martes",
-        neptuno: "Neptuno"
-      };
+  if (planetaAnterior !== planetaNuevo && messages.some(m => m.role === "assistant")) {
+  const nombres = {
+    tierra: "Tierra",
+    mercurio: "Mercurio",
+    saturno: "Saturno",
+    venus: "Venus",
+    martes: "Martes",
+    neptuno: "Neptuno"
+  };
 
-      const colores = {
-        tierra: "#9D4EDD",
-        mercurio: "#00C3FF",
-        saturno: "#FFC145",
-        venus: "#4ECDC4",
-        martes: "#FF6B9D",
-        neptuno: "#00C3FF"
-      };
+  const colores = {
+    tierra: "#9D4EDD",
+    mercurio: "#00C3FF",
+    saturno: "#FFC145",
+    venus: "#4ECDC4",
+    martes: "#FF6B9D",
+    neptuno: "#00C3FF"
+  };
 
-      const aviso = {
-        role: "planet-change",
-        planeta: planetaNuevo,
-        nombre: nombres[planetaNuevo],
-        color: colores[planetaNuevo]
-      };
-
-      messages.push(aviso);
-      pintarAvisoCambioPlaneta(aviso);
-
-      if (typeof guardarConversacion === "function" &&
-          typeof usuarioActual !== "undefined" && usuarioActual) {
-        guardarConversacion(
-          messages.filter(m => m.role !== "system"),
-          planetaNuevo
-        );
-      }
+  messages.forEach(m => {
+    if (m.role === "planet-change") {
+      m.role = "planet-change-hidden";
     }
+  });
+
+  const aviso = {
+    role: "planet-change",
+    planeta: planetaNuevo,
+    nombre: nombres[planetaNuevo],
+    color: colores[planetaNuevo]
+  };
+
+  messages.push(aviso);
+  pintarAvisoCambioPlaneta(aviso);
+
+  if (typeof guardarConversacion === "function" &&
+      typeof usuarioActual !== "undefined" && usuarioActual) {
+    guardarConversacion(
+      messages.filter(m => m.role !== "system"),
+      planetaNuevo
+    );
+  }
+}
 
     actualizarColorBarra();
 
@@ -814,21 +818,17 @@ document.querySelectorAll(".planet-card").forEach(card => {
 });
 
 function pintarAvisoCambioPlaneta(aviso) {
-  const marca = document.createElement("div");
-  marca.className = "aviso-cambio-planeta";
-  marca.style.setProperty("--planeta-color", aviso.color || "#9D4EDD");
+  chat.querySelector(".aviso-cambio-planeta")?.remove();
 
-  const punto = document.createElement("span");
-  punto.className = "aviso-cambio-planeta__punto";
+  const mensaje = document.createElement("p");
+  mensaje.className = "aviso-cambio-planeta";
+  mensaje.style.setProperty("--planeta-color", aviso.color || "#9D4EDD");
+  mensaje.textContent = "Ahora estás en " + aviso.nombre;
 
-  const texto = document.createElement("span");
-  texto.textContent = "Ahora estás en " + aviso.nombre;
-
-  marca.append(punto, texto);
-  chat.appendChild(marca);
+  chat.appendChild(mensaje);
   chat.scrollTop = chat.scrollHeight;
 
-  return marca;
+  return mensaje;
 }
 
 // Abre las páginas y saca solo el texto limpio
