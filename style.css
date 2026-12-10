@@ -4917,3 +4917,16 @@ body.texto-largo-activo #sugerenciasBar {
   flex-direction: column;
   align-items: flex-end;
 }
+
+.input-bar #quickBar {
+  position: static !important;
+  inset: auto !important;
+  order: -2 !important;
+  flex: 0 0 100% !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box;
+  padding: 0 !important;
+  margin: 0 0 4px !important;
+  z-index: auto !important;
+}
