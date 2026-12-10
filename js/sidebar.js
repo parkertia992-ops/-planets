@@ -1,4 +1,5 @@
-// ═══════ PLANETS AI: SIDEBAR DE CONVERSACIONES + AUTH UI ═══════
+
+var chat = document.getElementById("chat");
 const listaConv = document.getElementById("listaConversaciones");
 const authOverlay = document.getElementById("authOverlay");
 const authEmail = document.getElementById("authEmail");
