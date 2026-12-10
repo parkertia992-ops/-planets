@@ -190,8 +190,9 @@ body.planets-experience-active #bienvenida {
   flex-direction: row !important;
   flex-wrap: wrap !important;
   align-items: center;
-  gap: 6px !important;
-  padding: 2px 0 8px !important;
+  gap: 4px !important;
+  padding: 0 !important;
+  margin: 0 !important;
 }
 
 #quickBar .quick-chip-vertical {
@@ -200,12 +201,13 @@ body.planets-experience-active #bienvenida {
   width: auto !important;
   max-width: 100%;
   min-height: 0;
-  padding: 4px 8px !important;
-  border-radius: 10px !important;
-  font-size: 10.5px !important;
-  line-height: 1.2 !important;
+  padding: 3px 7px !important;
+  border-radius: 8px !important;
+  font-size: 10px !important;
+  line-height: 1.15 !important;
   white-space: normal;
   overflow-wrap: anywhere;
+  box-shadow: none !important;
 }
 .input-bar {
   position: relative !important;
@@ -220,7 +222,7 @@ margin: 0 16px 12px 276px !important;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
+  gap: 0 8px;
   padding: 12px 14px 10px;
   background: #ffffff;
   border: 1px solid #e4e4e7;
