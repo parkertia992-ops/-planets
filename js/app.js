@@ -730,48 +730,106 @@ menuBtn.addEventListener("click", () => {
   }
 });
 
+
 document.querySelectorAll(".planet-card").forEach(card => {
   card.addEventListener("click", () => {
+    const planetaAnterior = clavePlaneta();
+
     if (card.dataset.planet === "tierra") planetaActual = TIERRA;
     if (card.dataset.planet === "mercurio") planetaActual = MERCURIO;
     if (card.dataset.planet === "saturno") planetaActual = SATURNO;
     if (card.dataset.planet === "venus") planetaActual = VENUS;
     if (card.dataset.planet === "martes") planetaActual = MARTES;
     if (card.dataset.planet === "neptuno") planetaActual = NEPTUNO;
-    
+
+    const planetaNuevo = clavePlaneta();
+
     document.querySelectorAll(".planet-card").forEach(c => c.classList.remove("active"));
     card.classList.add("active");
     messages[0] = { role: "system", content: planetaActual.instrucciones };
     planetPanel.classList.add("hidden");
+
     if (card.dataset.planet === "saturno") {
-  window.saturnoIntro?.iniciar();
-}
-    
-actualizarColorBarra();
+      window.saturnoIntro?.iniciar();
+    }
 
-if (typeof actualizarSugerencias === "function") {
-  actualizarSugerencias(clavePlaneta());
-}
+    if (planetaAnterior !== planetaNuevo && messages.some(m => m.role === "assistant")) {
+      const nombres = {
+        tierra: "Tierra",
+        mercurio: "Mercurio",
+        saturno: "Saturno",
+        venus: "Venus",
+        martes: "Martes",
+        neptuno: "Neptuno"
+      };
 
-// Invalidar solicitudes pertenecientes al planeta anterior.
-quickRequestId++;
-clearTimeout(quickTimer);
+      const colores = {
+        tierra: "#9D4EDD",
+        mercurio: "#00C3FF",
+        saturno: "#FFC145",
+        venus: "#4ECDC4",
+        martes: "#FF6B9D",
+        neptuno: "#00C3FF"
+      };
 
-// Reactivar la barra después de seleccionar un planeta.
-const barraQuick = document.getElementById("quickBar");
+      const aviso = {
+        role: "planet-change",
+        planeta: planetaNuevo,
+        nombre: nombres[planetaNuevo],
+        color: colores[planetaNuevo]
+      };
 
-if (barraQuick) {
-  barraQuick.classList.remove("quick-suspendida");
-  barraQuick.innerHTML = "";
-}
+      messages.push(aviso);
+      pintarAvisoCambioPlaneta(aviso);
 
-// Volver a generar sugerencias para el planeta seleccionado
-// utilizando el texto que ya esté escrito.
-if (userInput.value.trim().length >= 2) {
-  userInput.dispatchEvent(new Event("input", { bubbles: true }));
-}
+      if (typeof guardarConversacion === "function" &&
+          typeof usuarioActual !== "undefined" && usuarioActual) {
+        guardarConversacion(
+          messages.filter(m => m.role !== "system"),
+          planetaNuevo
+        );
+      }
+    }
+
+    actualizarColorBarra();
+
+    if (typeof actualizarSugerencias === "function") {
+      actualizarSugerencias(clavePlaneta());
+    }
+
+    quickRequestId++;
+    clearTimeout(quickTimer);
+
+    const barraQuick = document.getElementById("quickBar");
+
+    if (barraQuick) {
+      barraQuick.classList.remove("quick-suspendida");
+      barraQuick.innerHTML = "";
+    }
+
+    if (userInput.value.trim().length >= 2) {
+      userInput.dispatchEvent(new Event("input", { bubbles: true }));
+    }
   });
 });
+
+function pintarAvisoCambioPlaneta(aviso) {
+  const marca = document.createElement("div");
+  marca.className = "aviso-cambio-planeta";
+  marca.style.setProperty("--planeta-color", aviso.color || "#9D4EDD");
+
+  const punto = document.createElement("span");
+  punto.className = "aviso-cambio-planeta__punto";
+
+  const texto = document.createElement("span");
+  texto.textContent = "Ahora estás en " + aviso.nombre;
+
+  marca.append(punto, texto);
+  chat.appendChild(marca);
+  chat.scrollTop = chat.scrollHeight;
+
+  return marca;
+}
 
 // Abre las páginas y saca solo el texto limpio
 // Abre las páginas a través del proxy lector (evita el bloqueo CORS)
@@ -2827,8 +2885,8 @@ let imagenesGateway = [];
     const mensajeFinal = contexto ? `${contexto}\n\nPregunta del usuario: ${text}` : text;
 
     // 2. Historial (sin el mensaje que ya va aparte en "mensaje")
-    const historial = messages
-      .filter(m => m.role !== "system")
+const historial = messages
+      .filter(m => m.role === "user" || m.role === "assistant")
       .slice(0, -1)
       .map(m => ({ role: m.role, content: m.content }));
 
