@@ -2948,14 +2948,15 @@ width: 100%;
  /* ═══════ QUICK PROMPTS CONTEXTUALES ═══════ */
 
 #quickBar {
-  position: fixed;
+  position: static !important;
   background: transparent !important; /* ← MATA EL CUADRADO FEO */
   border: none !important;            /* ← SIN BORDES */
   box-shadow: none !important;        /* ← SIN SOMBRAS */
   padding: 8px 16px;                  /* Solo espacio interno */
-  z-index: 999;
+  z-index: auto;
   display: flex;
-  flex-direction: column;
+ flex-direction: row !important;
+flex-wrap: wrap !important;
   gap: 6px;                           /* Separación entre chips */
   
   /* Animaciones nativas para entrada/salida fluida */
