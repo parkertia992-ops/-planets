@@ -4933,38 +4933,26 @@ body.texto-largo-activo #sugerenciasBar {
 }
 
 .aviso-cambio-planeta {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  align-self: center;
   width: fit-content;
   max-width: 90%;
-  margin: -8px 0 4px;
-  padding: 5px 10px;
-  border: 1px solid color-mix(in srgb, var(--planeta-color) 24%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--planeta-color) 7%, transparent);
+  margin: 8px auto 12px;
+  padding: 0;
   color: var(--planeta-color);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: .01em;
-  animation: aparecerAvisoPlaneta 220ms ease-out both;
-}
-
-.aviso-cambio-planeta__punto {
-  width: 6px;
-  height: 6px;
-  flex: 0 0 6px;
-  border-radius: 50%;
-  background: var(--planeta-color);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--planeta-color) 45%, transparent);
+  line-height: 1.5;
+  text-align: center;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  animation: aparecerAvisoPlaneta 180ms ease-out both;
 }
 
 @keyframes aparecerAvisoPlaneta {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(3px);
   }
   to {
     opacity: 1;
