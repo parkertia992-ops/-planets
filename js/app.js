@@ -3067,16 +3067,12 @@ footer.appendChild(quickContenedor);
 // POSICIONAMIENTO INTELIGENTE DE QUICK BAR
 function posicionarQuickBarra() {
   const barra = document.getElementById("quickBar");
-  const input = document.getElementById("userInput");
-  if (!barra || !input) return;
+  if (!barra) return;
 
-  requestAnimationFrame(() => {
-    const rect = input.getBoundingClientRect();
-    barra.style.left = `${rect.left}px`;
-    barra.style.width = `${rect.width}px`;
-    barra.style.right = "auto";
-    barra.style.bottom = `${Math.max(0, window.innerHeight - rect.top + 8)}px`;
-  });
+  barra.style.left = "";
+  barra.style.width = "";
+  barra.style.right = "";
+  barra.style.bottom = "";
 }
 
 
