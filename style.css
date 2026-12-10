@@ -2780,23 +2780,21 @@ width: 100%;
   }
 
    /* Sugerencias móviles: mostrar las cuatro completas */
-  #sugerenciasBar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: stretch;
-    justify-content: center;
+#sugerenciasBar {
+  flex-shrink: 0;                /* que no se la coma el #chat con flex:1 */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 16px;
+  background: transparent;
+  --sug-color: #9D4EDD;
 
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    max-height: none;
-
-    padding: 6px 10px 10px;
-    gap: 8px;
-
-    overflow: visible;
-    box-sizing: border-box;
-  }
+  /* Asegura que no tape el texto si hay mucho scroll */
+  max-height: 120px;
+  overflow-y: auto;
+  scrollbar-width: none;        /* Oculta scroll para estética limpia */
+}
 
   #sugerenciasBar .sug-chip {
     flex: 1 1 calc(50% - 8px);
