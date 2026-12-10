@@ -170,7 +170,9 @@ body.planets-experience-active #bienvenida {
   bottom: auto !important;
   width: 100%;
   max-width: 100%;
-  margin: 0;
+  margin-top: 0;
+  margin-right: 0;
+  margin-bottom: 0;
   box-sizing: border-box;
 }
 
