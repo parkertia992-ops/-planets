@@ -8,15 +8,19 @@
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   };
 
-  function crearBarra() {
+function crearBarra() {
     if (barraSug) return barraSug;
+
+    const footer = document.querySelector(".input-bar");
+    if (!footer) return null;
+
     barraSug = document.createElement("div");
     barraSug.id = "sugerenciasBar";
-    const footer = document.querySelector(".input-bar");
-    footer.parentNode.insertBefore(barraSug, footer); // justo ENCIMA de la barra, en el flujo
-    return barraSug;
-  }
 
+    footer.insertBefore(barraSug, footer.firstChild);
+
+    return barraSug;
+}
     // Color del planeta activo (mismos colores que actualizarColorBarra)
   function colorPlaneta() {
     if (typeof planetaActual === "undefined") return "#9D4EDD";
