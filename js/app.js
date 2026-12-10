@@ -293,7 +293,7 @@ function detenerGrabacion() {
   }
 }
 
-const chat = document.getElementById("chat");
+var chat = document.getElementById("chat");
 const userInput = document.getElementById("userInput");
 const sendBtn = document.getElementById("sendBtn");
 
@@ -334,7 +334,7 @@ userInput.addEventListener("input", () => {
 let textoLargoFila = null;
 let textoLargoOverlay = null;
 let textoLargoContenido = null;
-let textosLargos = [];
+var textosLargos = [];
 let siguienteTextoLargoId = 1;
 let avisoLimiteTextoLargoMostrado = false;
 var restaurandoTextosLargos = false;
