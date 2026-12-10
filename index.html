@@ -295,37 +295,61 @@
   <button id="linkOk">Listo</button>
 </div>
 
-<!-- Panel de planetas -->
-<div id="planetPanel" class="planet-panel hidden">
-  <h3>Planetas</h3>
+<div id="planetPanel" class="planet-panel hidden" aria-label="Selector de planetas">
+  <div class="planet-panel__header">
+    <div>
+      <span class="planet-panel__eyebrow">PLANETS AI</span>
+      <h3>Elige tu planeta</h3>
+    </div>
+    <span class="planet-panel__hint">Explora y selecciona</span>
+  </div>
+
   <div class="planet-list">
-    <button class="planet-card active tierra-card" data-planet="tierra">
-      <span>🌍 La Tierra</span>
-      <small>Biología, ecología y anatomía</small>
+
+    <button type="button" class="planet-card active tierra-card" data-planet="tierra">
+      <span class="planet-card__visual planet-card__visual--tierra"></span>
+      <span class="planet-card__name">La Tierra</span>
+      <small class="planet-card__specialty">Biología · Ecología · Anatomía</small>
+      <span class="planet-card__phrase">Exploremos cómo funciona la vida.</span>
     </button>
-    <button class="planet-card mercurio-card" data-planet="mercurio">
-      <span>🌑 Mercurio</span>
-      <small>Cálculo, Álgebra y Estadística</small>
+
+    <button type="button" class="planet-card mercurio-card" data-planet="mercurio">
+      <span class="planet-card__visual planet-card__visual--mercurio"></span>
+      <span class="planet-card__name">Mercurio</span>
+      <small class="planet-card__specialty">Cálculo · Álgebra · Estadística</small>
+      <span class="planet-card__phrase">Pon los números sobre la mesa.</span>
     </button>
-    <div class="planet-card saturno-card" data-planet="saturno">
-      <span>🪐 Saturno</span>
-      <small>Programación e Informática</small>
-    </div>
-    <div class="planet-card venus-card" data-planet="venus">
-      <span>🌟 Venus</span>
-      <small>Química completa</small>
-    </div>
-    <div class="planet-card martes-card" data-planet="martes">
-      <span>♂ Martes</span>
-      <small>Marketing y Ventas</small>
-    </div>
-    <div class="planet-card neptuno-card" data-planet="neptuno">
-      <span>🔱 Neptuno</span>
-      <small>Innovación y Estrategia</small>
-    </div>
+
+    <button type="button" class="planet-card saturno-card" data-planet="saturno">
+      <span class="planet-card__visual planet-card__visual--saturno"></span>
+      <span class="planet-card__name">Saturno</span>
+      <small class="planet-card__specialty">Programación · Informática</small>
+      <span class="planet-card__phrase">Soy Saturno… cuéntame tu bug.</span>
+    </button>
+
+    <button type="button" class="planet-card venus-card" data-planet="venus">
+      <span class="planet-card__visual planet-card__visual--venus"></span>
+      <span class="planet-card__name">Venus</span>
+      <small class="planet-card__specialty">Química</small>
+      <span class="planet-card__phrase">Vamos a entender cada reacción.</span>
+    </button>
+
+    <button type="button" class="planet-card martes-card" data-planet="martes">
+      <span class="planet-card__visual planet-card__visual--martes"></span>
+      <span class="planet-card__name">Martes</span>
+      <small class="planet-card__specialty">Marketing · Ventas</small>
+      <span class="planet-card__phrase">Hagamos que tus ideas conecten.</span>
+    </button>
+
+    <button type="button" class="planet-card neptuno-card" data-planet="neptuno">
+      <span class="planet-card__visual planet-card__visual--neptuno"></span>
+      <span class="planet-card__name">Neptuno</span>
+      <small class="planet-card__specialty">Innovación · Estrategia</small>
+      <span class="planet-card__phrase">Pensemos más allá de lo evidente.</span>
+    </button>
+
   </div>
 </div>
-
   <script src="/js/planetas/martes.js"></script>
   <script src="/js/planetas/mercurio.js"></script>
   <script src="/js/planetas/neptuno.js"></script>
