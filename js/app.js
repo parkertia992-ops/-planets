@@ -3059,8 +3059,8 @@ function crearQuickBarra() {
   quickContenedor = document.createElement("div");
   quickContenedor.id = "quickBar";
   // Insertarlo JUSTO ANTES del footer.input-bar (encima, mismo margen)
-  const footer = document.querySelector(".input-bar");
-  footer.parentNode.insertBefore(quickContenedor, footer);
+const footer = document.querySelector(".input-bar");
+footer.appendChild(quickContenedor);
   if (typeof actualizarColorBarra === "function") actualizarColorBarra();
   return quickContenedor;
 }
