@@ -217,9 +217,13 @@ document.body.classList.remove("chat-con-sugerencias");
     let idxRestaurado = 1;
   const archivosConversacion = Array.isArray(conv.archivos) ? conv.archivos : [];
   let indiceNoSistema = 0;
-  for (const m of conv.mensajes) {
+    for (const m of conv.mensajes) {
     const indiceMensajeActual = indiceNoSistema++;
-    if (m.role === "user") {
+
+    if (m.role === "planet-change") {
+      pintarAvisoCambioPlaneta(m);
+    }
+    else if (m.role === "user") {
       idxRestaurado++;
            const burbuja = addMessage(
   m.content,
