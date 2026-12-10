@@ -3067,29 +3067,22 @@ footer.appendChild(quickContenedor);
 // POSICIONAMIENTO INTELIGENTE DE QUICK BAR
 function posicionarQuickBarra() {
   const barra = document.getElementById("quickBar");
-  if (!barra) return;
+  const footer = document.querySelector(".input-bar");
 
-  barra.style.left = "";
-  barra.style.width = "";
-  barra.style.right = "";
-  barra.style.bottom = "";
+  if (!barra || !footer) return;
+
+  if (barra.parentElement !== footer) {
+    footer.insertBefore(barra, footer.firstChild);
+  }
+
+ 
+  barra.style.setProperty("position", "static", "important");
+  barra.style.setProperty("inset", "auto", "important");
+  barra.style.setProperty("order", "-2", "important");
+  barra.style.setProperty("flex", "0 0 100%", "important");
+  barra.style.setProperty("width", "100%", "important");
+  barra.style.setProperty("max-width", "100%", "important");
 }
-
-
-window.addEventListener("resize", posicionarQuickBarra);
-
-// Recalcular mientras se escribe.
-userInput.addEventListener("input", posicionarQuickBarra);
-
-// Detectar cambios de tamaño del propio input.
-if (window.ResizeObserver) {
-  const quickInputObserver = new ResizeObserver(() => {
-    posicionarQuickBarra();
-  });
-
-  quickInputObserver.observe(userInput);
-}
-
 async function cargarQuickPromptsContextuales(planetaClave, primeraPalabra) {
   const barra = crearQuickBarra();
   
