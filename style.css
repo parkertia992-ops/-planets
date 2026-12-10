@@ -2385,7 +2385,7 @@ body {
   display: flex !important;
   flex-wrap: wrap;
   justify-content: flex-end !important;
-  gap: 8px;
+  gap: 23spx;
   padding: 8px 16px;
   background: transparent;
   --sug-color: #9D4EDD;
