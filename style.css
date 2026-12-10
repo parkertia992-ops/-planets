@@ -2381,7 +2381,7 @@ body {
 
 /* ═══════ SUGERENCIAS DIARIAS (en el flujo, pegadas arriba del input) ═══════ */
 #sugerenciasBar {
-  flex-shrink: 0;                /* que no se la coma el #chat con flex:1 */
+  flex-shrink: 8;                /* que no se la coma el #chat con flex:1 */
   display: flex !important;
   flex-wrap: wrap;
   justify-content: flex-end !important;
