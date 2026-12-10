@@ -6,8 +6,8 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true }
 });
 
-let usuarioActual = null;
-let conversacionActualId = null;
+var usuarioActual = null;
+var conversacionActualId = null;
 
 // ═══ Persistencia de la conversación activa entre recargas ═══
 function claveConvActiva() {
