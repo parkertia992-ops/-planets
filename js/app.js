@@ -3056,12 +3056,21 @@ let ultimaPalabraProcesada = "";
 
 function crearQuickBarra() {
   if (quickContenedor) return quickContenedor;
+
+  const footer = document.querySelector(".input-bar");
+  if (!footer) return null;
+
   quickContenedor = document.createElement("div");
   quickContenedor.id = "quickBar";
-  // Insertarlo JUSTO ANTES del footer.input-bar (encima, mismo margen)
-const footer = document.querySelector(".input-bar");
-footer.appendChild(quickContenedor);
-  if (typeof actualizarColorBarra === "function") actualizarColorBarra();
+
+  footer.insertBefore(quickContenedor, footer.firstChild);
+
+  posicionarQuickBarra();
+
+  if (typeof actualizarColorBarra === "function") {
+    actualizarColorBarra();
+  }
+
   return quickContenedor;
 }
 // POSICIONAMIENTO INTELIGENTE DE QUICK BAR
@@ -3111,21 +3120,27 @@ async function cargarQuickPromptsContextuales(planetaClave, primeraPalabra) {
 }
 
 function pintarQuickVertical(items) {
-    posicionarQuickBarra();
   const barra = crearQuickBarra();
+  if (!barra) return;
+
   barra.innerHTML = "";
+
   items.forEach(texto => {
     const chip = document.createElement("button");
     chip.className = "quick-chip-vertical";
     chip.type = "button";
     chip.textContent = texto;
+
     chip.addEventListener("click", () => {
       if (typeof enviando !== "undefined" && enviando) return;
       userInput.value = texto;
       enviar();
     });
+
     barra.appendChild(chip);
   });
+
+  posicionarQuickBarra();
 }
 
 function vaciarQuickBar() {
