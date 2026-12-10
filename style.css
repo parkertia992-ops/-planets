@@ -2408,19 +2408,20 @@ body {
   }
 }
 
+
 .sug-chip {
   border: 1px solid color-mix(in srgb, var(--sug-color) 40%, transparent);
   background: #ffffff;
   color: #555;
   border-radius: 999px;
-  padding: 8px 14px;
-  font-size: 13px;
+  padding: 5px 10px;
+  font-size: 11px;
   font-family: inherit;
   cursor: pointer;
   transition: all 0.15s ease;
   white-space: normal;
   text-align: center;
-  max-width: 320px;
+  max-width: 240px;
 }
 .sug-chip:hover {
   border-color: var(--sug-color);
