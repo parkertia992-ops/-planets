@@ -2382,12 +2382,11 @@ body {
 /* ═══════ SUGERENCIAS DIARIAS (en el flujo, pegadas arriba del input) ═══════ */
 #sugerenciasBar {
   flex-shrink: 0;                /* que no se la coma el #chat con flex:1 */
-  display: flex;
+  display: flex !important;
   flex-wrap: wrap;
-    
-  box-sizing: border-box;
+  justify-content: flex-end !important;
   gap: 8px;
-  padding: 19px 40px;
+  padding: 8px 16px;
   background: transparent;
   --sug-color: #9D4EDD;
 
