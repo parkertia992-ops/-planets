@@ -216,14 +216,20 @@ document.body.classList.remove("chat-con-sugerencias");
   if (bienvenida) bienvenida.remove();
     let idxRestaurado = 1;
   const archivosConversacion = Array.isArray(conv.archivos) ? conv.archivos : [];
-  let indiceNoSistema = 0;
-    for (const m of conv.mensajes) {
-    const indiceMensajeActual = indiceNoSistema++;
+let indiceNoSistema = 0;
 
-    if (m.role === "planet-change") {
-      pintarAvisoCambioPlaneta(m);
-    }
-    else if (m.role === "user") {
+const ultimoAvisoPlaneta = conv.mensajes.reduce(
+  (ultimo, m, i) => m.role === "planet-change" ? i : ultimo,
+  -1
+);
+
+for (const m of conv.mensajes) {
+  const indiceMensajeActual = indiceNoSistema++;
+
+  if (m.role === "planet-change" && indiceMensajeActual === ultimoAvisoPlaneta) {
+    pintarAvisoCambioPlaneta(m);
+  }
+  else if (m.role === "user") {
       idxRestaurado++;
            const burbuja = addMessage(
   m.content,
